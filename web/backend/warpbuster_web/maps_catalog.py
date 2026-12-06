@@ -50,54 +50,59 @@ def _local_path(name):
     return name
 
 
+def read_pmtiles_metadata(stream, file_size, bounds):
+    """Read bounded metadata and verify the extent of a PMTiles v3 vector archive."""
+    header = stream.read(127)
+    if len(header) != 127 or header[:8] != b"PMTiles\x03" or header[99] != 1:
+        raise ValueError("a PMTiles v3 MVT archive is required")
+    root, root_size, meta, meta_size, leaf, leaf_size, tile, tile_size = struct.unpack_from(
+        "<8Q", header, 8
+    )
+    if (
+        not root_size
+        or root + root_size > 16_384
+        or not meta_size
+        or not tile_size
+        or any(
+            start < 127 or start + size > file_size
+            for start, size in (
+                (root, root_size),
+                (meta, meta_size),
+                (leaf, leaf_size),
+                (tile, tile_size),
+            )
+            if size
+        )
+        or meta_size > JSON_LIMIT
+        or header[97] not in {1, 2}
+    ):
+        raise ValueError("invalid PMTiles sections")
+    west, south, east, north = struct.unpack_from("<4i", header, 102)
+    if west > east or south > north:
+        raise ValueError("invalid PMTiles bounds")
+    # A writer can truncate a bounding coordinate when encoding degrees as integers.
+    archive_bounds = BoundingBox(
+        (west - 1) / PMTILES_BOUNDS_SCALE,
+        (south - 1) / PMTILES_BOUNDS_SCALE,
+        (east + 1) / PMTILES_BOUNDS_SCALE,
+        (north + 1) / PMTILES_BOUNDS_SCALE,
+    )
+    if not contains(archive_bounds, bounds):
+        raise ValueError("catalog bounds exceed the PMTiles extent")
+    stream.seek(meta)
+    metadata = io.BytesIO(stream.read(meta_size))
+    if header[97] == 2:
+        with gzip.GzipFile(fileobj=metadata) as decoded:
+            data = _json(decoded)
+    else:
+        data = _json(metadata)
+    return data
+
+
 def _pmtiles_layers(archive, name, bounds):
-    # PMTiles v3 header and its vector layer inventory.
     info = archive.getinfo(name)
     with archive.open(info) as stream:
-        header = stream.read(127)
-        if len(header) != 127 or header[:8] != b"PMTiles\x03" or header[99] != 1:
-            raise ValueError("a PMTiles v3 MVT archive is required")
-        root, root_size, meta, meta_size, leaf, leaf_size, tile, tile_size = struct.unpack_from(
-            "<8Q", header, 8
-        )
-        if (
-            not root_size
-            or root + root_size > 16_384
-            or not meta_size
-            or not tile_size
-            or any(
-                start < 127 or start + size > info.file_size
-                for start, size in (
-                    (root, root_size),
-                    (meta, meta_size),
-                    (leaf, leaf_size),
-                    (tile, tile_size),
-                )
-                if size
-            )
-            or meta_size > JSON_LIMIT
-            or header[97] not in {1, 2}
-        ):
-            raise ValueError("invalid PMTiles sections")
-        west, south, east, north = struct.unpack_from("<4i", header, 102)
-        if west > east or south > north:
-            raise ValueError("invalid PMTiles bounds")
-        # A writer can truncate a bounding coordinate when encoding degrees as integers.
-        archive_bounds = BoundingBox(
-            (west - 1) / PMTILES_BOUNDS_SCALE,
-            (south - 1) / PMTILES_BOUNDS_SCALE,
-            (east + 1) / PMTILES_BOUNDS_SCALE,
-            (north + 1) / PMTILES_BOUNDS_SCALE,
-        )
-        if not contains(archive_bounds, bounds):
-            raise ValueError("catalog bounds exceed the PMTiles extent")
-        stream.seek(meta)
-        metadata = io.BytesIO(stream.read(meta_size))
-        if header[97] == 2:
-            with gzip.GzipFile(fileobj=metadata) as decoded:
-                data = _json(decoded)
-        else:
-            data = _json(metadata)
+        data = read_pmtiles_metadata(stream, info.file_size, bounds)
     return {layer["id"] for layer in data["vector_layers"]}
 
 

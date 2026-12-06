@@ -36,8 +36,19 @@
       "source": "base",
       "source-layer": "landuse",
       "paint": {
-        "fill-color": "#dde5d2",
-        "fill-opacity": 0.55
+        "fill-color": [
+          "match",
+          ["get", "kind"],
+          ["wood", "forest"], "#b3c9a5",
+          "farmland", "#f4edcf",
+          ["grass", "grassland", "meadow"], "#dfebbf",
+          "scrub", "#cbd8ad",
+          ["orchard", "vineyard"], "#ccdcb6",
+          "bare_rock", "#e7e0d4",
+          "wetland", "#c8ddd2",
+          ["national_park", "nature_reserve", "protected_area"], "rgba(0,0,0,0)",
+          "rgba(221,229,210,0.55)"
+        ]
       }
     },
     {

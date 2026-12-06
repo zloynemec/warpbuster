@@ -12,7 +12,8 @@ import urllib.error
 import urllib.request
 import zipfile
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
@@ -22,7 +23,7 @@ from warpbuster_osm_manager.errors import OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
 from warpbuster_osm_manager.overpass import OverpassClient
 
-from .maps_catalog import MapCatalog, PackageUnavailable, verify_inventory
+from .maps_catalog import MapCatalog, PackageUnavailable, read_pmtiles_metadata, verify_inventory
 
 LOG = logging.getLogger(__name__)
 CACHE_SECONDS = 25 * 60 * 60  # Covers a preparation's 24 hours plus allowed clock skew.
@@ -34,7 +35,17 @@ BUILD_SECONDS = 120
 MIN_ZOOM = 9
 MAX_ZOOM = 15
 CONTOUR_INTERVAL_M = 20
-STYLE_VERSION = "topographic-3"
+STYLE_VERSION = "topographic-4"
+PROTOMAPS_INDEX = "https://build-metadata.protomaps.dev/builds.json"
+PROTOMAPS_BUILDS = "https://build.protomaps.com"
+MAPS_USER_AGENT = "warpbuster-maps/0.1 (+https://github.com/zloynemec/warpbuster)"
+BUILD_INDEX_AGE_SECONDS = 10 * 60
+BUILD_INDEX_TIMEOUT_SECONDS = 8
+BUILD_INDEX_BYTES = 256 * 1024
+BUILD_FILENAME = re.compile(r"[0-9]{8}\.pmtiles")
+BUILD_VERSION = re.compile(r"4\.[0-9]+\.[0-9]+")
+BUILD_HASH = re.compile(r"[0-9a-f]{64}")
+OSM_REPLICATION_TIME = "planetiler:osm:osmosisreplicationtime"
 PEAKS_ORIGIN = "https://overpass.private.coffee/api/interpreter"
 PEAKS_TIMEOUT_SECONDS = 60
 PEAKS_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -61,6 +72,13 @@ class BuildError(Exception):
     def __init__(self, code):
         super().__init__(code)
         self.code = code
+
+
+@dataclass(frozen=True)
+class BasemapBuild:
+    url: str
+    version: str | None = None
+    checksum: str | None = None
 
 
 @contextmanager
@@ -136,6 +154,58 @@ def _remaining(deadline):
     if remaining <= 0:
         raise BuildError("MAP_SOURCE_UNAVAILABLE")
     return remaining
+
+
+def _latest_basemap(deadline):
+    request = urllib.request.Request(
+        PROTOMAPS_INDEX, headers={"Accept": "application/json", "User-Agent": MAPS_USER_AGENT}
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=min(BUILD_INDEX_TIMEOUT_SECONDS, _remaining(deadline))
+        ) as response:
+            raw = response.read(BUILD_INDEX_BYTES + 1)
+        if len(raw) > BUILD_INDEX_BYTES:
+            raise ValueError("Protomaps build index exceeds byte limit")
+        entries = json.loads(raw)
+        if not isinstance(entries, list):
+            raise ValueError("Protomaps build index must be a list")
+        latest = None
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            key, version, checksum = (entry.get(field) for field in ("key", "version", "b3sum"))
+            if not all(isinstance(value, str) for value in (key, version, checksum)) or not (
+                BUILD_FILENAME.fullmatch(key)
+                and BUILD_VERSION.fullmatch(version)
+                and BUILD_HASH.fullmatch(checksum)
+            ):
+                continue
+            try:
+                date.fromisoformat(key[:8])
+            except ValueError:
+                continue
+            if latest is None or key > latest[0]:
+                latest = (key, version, checksum)
+        if latest is None:
+            raise ValueError("No compatible global Protomaps build in the index")
+    except (OSError, ValueError) as error:
+        raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
+    key, version, checksum = latest
+    return BasemapBuild(f"{PROTOMAPS_BUILDS}/{key}", version, checksum)
+
+
+def _osm_timestamp(metadata):
+    value = metadata.get(OSM_REPLICATION_TIME)
+    if not isinstance(value, str):
+        return None
+    try:
+        timestamp = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if timestamp.tzinfo is None:
+        return None
+    return timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _download_dem(tile, path, deadline):
@@ -261,6 +331,20 @@ class MapGenerator:
         self.private_directory = private_directory
         self.cache = MapCatalog(private_directory / "generated")
         self.last_pruned = 0.0
+        self.basemap_build = None
+        self.basemap_checked_at = 0.0
+
+    def _basemap(self, deadline):
+        if self.config.maps_basemap_url is not None:
+            return BasemapBuild(self.config.maps_basemap_url)
+        if (
+            self.basemap_build is None
+            or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS
+        ):
+            with _stage("protomaps_index", timeout_seconds=BUILD_INDEX_TIMEOUT_SECONDS):
+                self.basemap_build = _latest_basemap(deadline)
+                self.basemap_checked_at = time.monotonic()
+        return self.basemap_build
 
     def prune(self, *, force=False):
         now = time.time()
@@ -283,9 +367,10 @@ class MapGenerator:
                 self.cache.verified.pop(archive.stem, None)
 
     def prepare(self, cells, coverage_config):
+        deadline = time.monotonic() + BUILD_SECONDS
         bounds = _bounds(cells, coverage_config)
         tiles = _dem_tiles(bounds)
-        source = self.config.maps_basemap_url
+        source = self._basemap(deadline)
         peaks_origin = self.config.maps_overpass_url or self.config.osm_overpass_url or PEAKS_ORIGIN
         bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
         style_path = self.config.static_dir / "assets" / "maps" / "topographic.style.json"
@@ -293,7 +378,9 @@ class MapGenerator:
         key = hashlib.sha256(
             json.dumps(
                 [
-                    source,
+                    source.url,
+                    source.version,
+                    source.checksum,
                     bbox,
                     STYLE_VERSION,
                     hashlib.sha256(style).hexdigest(),
@@ -322,7 +409,6 @@ class MapGenerator:
         if not shutil.which("pmtiles") or not shutil.which("tippecanoe"):
             LOG.warning("Maps stage=toolchain status=FAILED code=MAP_PACKAGE_UNAVAILABLE")
             raise BuildError("MAP_PACKAGE_UNAVAILABLE")
-        deadline = time.monotonic() + BUILD_SECONDS
         with TemporaryDirectory(prefix="map-build-", dir=self.private_directory) as work:
             directory = Path(work)
             basemap = directory / "map.pmtiles"
@@ -332,7 +418,7 @@ class MapGenerator:
                     [
                         "pmtiles",
                         "extract",
-                        source,
+                        source.url,
                         str(basemap),
                         "--bbox=" + ",".join(map(str, bbox)),
                         f"--minzoom={MIN_ZOOM}",
@@ -341,8 +427,17 @@ class MapGenerator:
                     deadline,
                     source=True,
                 )
-                if basemap.stat().st_size > PACKAGE_BYTES:
+                basemap_size = basemap.stat().st_size
+                if basemap_size > PACKAGE_BYTES:
                     raise BuildError("MAP_LIMIT_EXCEEDED")
+                with basemap.open("rb") as stream:
+                    basemap_metadata = read_pmtiles_metadata(stream, basemap_size, bounds)
+                version = basemap_metadata.get("version")
+                if not isinstance(version, str):
+                    version = None
+                osm_timestamp = _osm_timestamp(basemap_metadata)
+                if source.version is not None and (source.version != version or not osm_timestamp):
+                    raise BuildError("MAP_SOURCE_UNAVAILABLE")
             peak_config = replace(
                 coverage_config,
                 overpass_url=peaks_origin,
@@ -412,6 +507,13 @@ class MapGenerator:
                 archive.write(basemap, "map.pmtiles")
                 archive.write(contours, "contours.pmtiles")
                 archive.writestr("style.json", style)
+                archive.writestr(
+                    "metadata.json",
+                    json.dumps(
+                        {"basemapVersion": version, "osmDataTimestamp": osm_timestamp},
+                        indent=2,
+                    ) + "\n",
+                )
                 archive.writestr("ATTRIBUTION.txt", ATTRIBUTION_NOTICE)
                 for suffix in (".json", ".png", "@2x.json", "@2x.png"):
                     sprite = "summit" + suffix

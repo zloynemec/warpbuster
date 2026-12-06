@@ -113,6 +113,15 @@ def test_maps_overpass_can_be_configured_separately(monkeypatch):
     assert "WARPBUSTER_WEB_MAPS_OVERPASS_URL" not in config.processor_environment()
 
 
+def test_maps_basemap_follows_daily_builds_unless_pinned(monkeypatch):
+    key = "WARPBUSTER_WEB_MAPS_BASEMAP_URL"
+    monkeypatch.delenv(key, raising=False)
+    assert WebConfig.from_environment().maps_basemap_url is None
+    endpoint = "https://maps.example.test/versioned.pmtiles"
+    monkeypatch.setenv(key, endpoint)
+    assert WebConfig.from_environment().maps_basemap_url == endpoint
+
+
 @pytest.mark.parametrize("endpoint", ["http://osm.test/api", "https://osm.test/api?key=value"])
 def test_maps_overpass_rejects_unsafe_urls(endpoint):
     with pytest.raises(ValueError, match="maps_overpass_url"):

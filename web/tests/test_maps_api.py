@@ -34,6 +34,8 @@ from warpbuster_web.maps_catalog import verify_inventory
 ORIGIN = "http://127.0.0.1:8000"
 BASE = "/api/maps/v1"
 GPX = b"<gpx><rte><rtept lat='45' lon='10'/><rtept lat='45.001' lon='10'/></rte></gpx>"
+BASEMAP_VERSION = "4.20.1"
+OSM_DATA_TIMESTAMP = "2026-01-02T04:00:00Z"
 
 
 @pytest.fixture(autouse=True)
@@ -42,6 +44,17 @@ def isolate_map_sources(monkeypatch):
         raise maps_generation.BuildError("MAP_PACKAGE_UNAVAILABLE")
 
     monkeypatch.setattr(maps_generation, "_run", unavailable)
+    builds = [{"key": "20260102.pmtiles", "version": BASEMAP_VERSION, "b3sum": "1" * 64}]
+
+    def open_index(request, *, timeout):
+        assert request.full_url == maps_generation.PROTOMAPS_INDEX
+        assert request.get_header("Accept") == "application/json"
+        assert request.get_header("User-agent") == maps_generation.MAPS_USER_AGENT
+        assert 0 < timeout <= maps_generation.BUILD_INDEX_TIMEOUT_SECONDS
+        return io.BytesIO(json.dumps(builds).encode())
+
+    monkeypatch.setattr(maps_generation.urllib.request, "urlopen", open_index)
+    return builds
 
 
 def headers():
@@ -91,7 +104,13 @@ def pmtiles(bounds, *, include_contours=True, layers=None):
         for name in layers
     )
     directory = bytes([1, 0, 1, len(tile), 1])
-    metadata = json.dumps({"vector_layers": [{"id": layer} for layer in layers]}).encode()
+    metadata = json.dumps(
+        {
+            "vector_layers": [{"id": layer} for layer in layers],
+            "version": BASEMAP_VERSION,
+            maps_generation.OSM_REPLICATION_TIME: OSM_DATA_TIMESTAMP,
+        }
+    ).encode()
     header = bytearray(127)
     header[:8] = b"PMTiles\x03"
     metadata_offset = len(header) + len(directory)
@@ -346,7 +365,7 @@ def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monke
 
 @pytest.mark.parametrize("with_peaks", [True, False])
 def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
-    tmp_path, monkeypatch, with_peaks
+    tmp_path, monkeypatch, with_peaks, isolate_map_sources
 ):
     maps_endpoint = "https://maps-overpass.example.test/api/interpreter"
     config = WebConfig(
@@ -428,14 +447,27 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             assert result["gpxSha256"] == hashlib.sha256(update_file).hexdigest()
             assert result["map"]["coverage"]["kind"] == "CORRIDOR"
             assert result["map"]["coverage"]["geometry"]["type"] == "Polygon"
-            assert result["map"]["styleVersion"] == "topographic-3"
+            assert result["map"]["styleVersion"] == "topographic-4"
             assert "_generated" not in result["map"]
             archive = client.get(result["map"]["downloadPath"], headers=owner)
             assert archive.status_code == 200
             assert hashlib.sha256(archive.content).hexdigest() == result["map"]["sha256"]
             with zipfile.ZipFile(io.BytesIO(archive.content)) as bundle:
                 assert {"map.pmtiles", "contours.pmtiles", "style.json"} <= set(bundle.namelist())
+                assert json.loads(bundle.read("metadata.json")) == {
+                    "basemapVersion": BASEMAP_VERSION,
+                    "osmDataTimestamp": OSM_DATA_TIMESTAMP,
+                }
                 layers = {layer["id"]: layer for layer in json.loads(bundle.read("style.json"))["layers"]}
+                fill = layers["landuse"]["paint"]["fill-color"]
+                assert fill[:2] == ["match", ["get", "kind"]]
+                colors = {
+                    kind: color
+                    for kinds, color in zip(fill[2:-1:2], fill[3:-1:2], strict=True)
+                    for kind in (kinds if isinstance(kinds, list) else [kinds])
+                }
+                assert colors["wood"] == colors["forest"]
+                assert len({colors[kind] for kind in ("wood", "farmland", "grassland", "scrub")}) == 4
                 assert layers["water-names"]["source-layer"] == "water"
                 assert layers["waterway-names"]["layout"]["symbol-placement"] == "line"
                 assert layers["landmark-names"]["source-layer"] == "pois"
@@ -451,9 +483,38 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                 assert all(not name.endswith(".gpx") for name in bundle.namelist())
             assert client.delete(endpoint, headers=owner).status_code == 204
             assert client.get(result["map"]["downloadPath"], headers=owner).status_code == 404
+            isolate_map_sources[0]["b3sum"] = "2" * 64
         assert len([item for item in source_requests if isinstance(item, list)]) == 1
         assert len(peak_requests) == 1
         assert client.get(f"{BASE}/regions").json() == {"regions": []}
+
+        # A republished build at the same URL can still invalidate a cached ZIP.
+        app.state.maps.generator.basemap_checked_at -= maps_generation.BUILD_INDEX_AGE_SECONDS
+        endpoint, owner = map_endpoint(), headers()
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        assert client.get(endpoint, headers=owner).json()["state"] == "READY"
+        assert len([item for item in source_requests if isinstance(item, list)]) == 2
+        assert len(peak_requests) == 2
+
+
+def test_protomaps_index_selects_the_latest_compatible_global_build(isolate_map_sources):
+    isolate_map_sources.extend(
+        [
+            {"key": "20260101.pmtiles", "version": "4.21.1", "b3sum": "a" * 64},
+            {"key": "20260103.pmtiles", "version": "5.1.0", "b3sum": "b" * 64},
+            {"key": "20260104-region.pmtiles", "version": BASEMAP_VERSION, "b3sum": "c" * 64},
+            {"key": "20260105.pmtiles", "version": BASEMAP_VERSION, "b3sum": "invalid"},
+            {"key": "20260230.pmtiles", "version": BASEMAP_VERSION, "b3sum": "e" * 64},
+        ]
+    )
+    selected = maps_generation._latest_basemap(time.monotonic() + 10)
+    assert selected == maps_generation.BasemapBuild(
+        "https://build.protomaps.com/20260102.pmtiles", BASEMAP_VERSION, "1" * 64
+    )
+    isolate_map_sources.clear()
+    with pytest.raises(maps_generation.BuildError, match="MAP_SOURCE_UNAVAILABLE"):
+        maps_generation._latest_basemap(time.monotonic() + 10)
 
 
 @pytest.mark.parametrize(
@@ -471,7 +532,7 @@ def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplo
 
     def extract(command, deadline, *, source=False):
         assert command[1] == "extract"
-        Path(command[3]).touch()
+        Path(command[3]).write_bytes(pmtiles([9, 44, 11, 46]))
 
     def fetch_peaks(client, bounds, destination):
         assert client.config.network_timeout_seconds == 60

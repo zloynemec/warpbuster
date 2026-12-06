@@ -69,7 +69,7 @@ class WebConfig(PipelineConfig):
     max_pending_jobs: int = 50  # Queued + processing jobs across all owners.
     maps_max_jobs: int = 1_000  # Preparations and deletion markers.
     maps_max_pending_jobs: int = 16  # Queued + running map preparations.
-    maps_basemap_url: str = "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"
+    maps_basemap_url: str | None = None  # Pin a source instead of following daily Protomaps builds.
     maps_overpass_url: str | None = None  # Prefer this endpoint for map peak tags.
     max_sessions: int = 10_000  # Bound anonymous-session storage.
     log_max_bytes: int = 5 * 1024 * 1024  # Rotate each local event journal at 5 MiB.
@@ -80,15 +80,16 @@ class WebConfig(PipelineConfig):
         super().__post_init__()
         if self.fit_altitude_datum is not None:
             raise ValueError("web cannot assert FIT altitude datum for arbitrary uploads")
-        basemap = urlsplit(self.maps_basemap_url)
-        if (
-            basemap.scheme != "https"
-            or not basemap.hostname
-            or basemap.username is not None
-            or basemap.password is not None
-            or basemap.fragment
-        ):
-            raise ValueError("maps_basemap_url must be an HTTPS PMTiles source")
+        if self.maps_basemap_url is not None:
+            basemap = urlsplit(self.maps_basemap_url)
+            if (
+                basemap.scheme != "https"
+                or not basemap.hostname
+                or basemap.username is not None
+                or basemap.password is not None
+                or basemap.fragment
+            ):
+                raise ValueError("maps_basemap_url must be an HTTPS PMTiles source")
         if self.maps_overpass_url is not None:
             overpass = urlsplit(self.maps_overpass_url)
             if (
@@ -336,8 +337,6 @@ class WebConfig(PipelineConfig):
             maps_max_pending_jobs=positive_integer_environment(
                 "WARPBUSTER_WEB_MAPS_MAX_PENDING_JOBS", defaults.maps_max_pending_jobs
             ),
-            maps_basemap_url=os.environ.get(
-                "WARPBUSTER_WEB_MAPS_BASEMAP_URL", defaults.maps_basemap_url
-            ),
+            maps_basemap_url=os.environ.get("WARPBUSTER_WEB_MAPS_BASEMAP_URL") or None,
             maps_overpass_url=os.environ.get("WARPBUSTER_WEB_MAPS_OVERPASS_URL") or None,
         )
