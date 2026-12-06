@@ -24,11 +24,12 @@ from starlette.testclient import TestClient
 from tests.test_repair_cli import _repairable_fixture
 from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.errors import ErrorCode, OsmManagerError
-from warpbuster_osm_manager.models import CellId
+from warpbuster_osm_manager.models import BoundingBox, CellId
 from warpbuster_web import maps_generation, maps_store
 from warpbuster_web.app import create_app
 from warpbuster_web.config import WebConfig
 from warpbuster_web.maps import GPX_LIMIT_BYTES, GPX_MAX_POINTS
+from warpbuster_web.maps_catalog import verify_inventory
 
 ORIGIN = "http://127.0.0.1:8000"
 BASE = "/api/maps/v1"
@@ -275,6 +276,17 @@ def test_invalid_catalog_package_is_never_published(tmp_path, fault):
     assert status["state"] == "FAILED"
     assert status["error"] == {"code": "MAP_PACKAGE_UNAVAILABLE"}
     assert "map" not in status
+
+
+@pytest.mark.parametrize("east", [10.01954, 10.0195401])
+def test_pmtiles_extent_allows_one_header_unit_of_rounding(tmp_path, east):
+    package = publish_region(tmp_path, bounds=[9, 44, 10.0195399, 46])
+    requested = BoundingBox(9, 44, east, 46)
+    if east == 10.01954:
+        verify_inventory(package, requested, "contours", ["0-255"])
+    else:
+        with pytest.raises(ValueError, match="bounds exceed the PMTiles extent"):
+            verify_inventory(package, requested, "contours", ["0-255"])
 
 
 def test_catalog_update_preserves_prepared_version_and_missing_zip_is_reported(tmp_path):

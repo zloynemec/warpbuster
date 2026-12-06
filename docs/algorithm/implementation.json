@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "fb17da506fb42037f38398770bb739a078b6ecb09060d68c61b1bdad41486065",
+  "source_digest_sha256": "124f322bf2cc556bc83f0f3869df29e51d7ffdfac9a41f3f50220ecdebbc686e",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -49,7 +49,7 @@
   "counts": {
     "python_modules": 133,
     "symbols": 1266,
-    "decision_points": 9879,
+    "decision_points": 9883,
     "resources": 17
   },
   "modules": [
@@ -245260,14 +245260,14 @@
     },
     {
       "path": "web/backend/warpbuster_web/maps_catalog.py",
-      "sha256": "a2183f28644462b84e1007c111a505d612bfd4215b60be8303adf33239c84b78",
+      "sha256": "1ff7df0c257978ea55217a4c0c8bc3d65df023807a41f3393648bb4facc36b18",
       "description": "Validate and select prebuilt, content-addressed offline region packages.",
       "symbols": [
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::PackageUnavailable",
           "kind": "ClassDef",
-          "line": 23,
-          "end_line": 24,
+          "line": 24,
+          "end_line": 25,
           "description": "The catalog or a published package cannot be used.",
           "decorators": [],
           "bases": [
@@ -245279,8 +245279,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::contains",
           "kind": "FunctionDef",
-          "line": 27,
-          "end_line": 31,
+          "line": 28,
+          "end_line": 32,
           "description": null,
           "decorators": [],
           "arguments": "outer, inner",
@@ -245289,8 +245289,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::_json",
           "kind": "FunctionDef",
-          "line": 34,
-          "end_line": 38,
+          "line": 35,
+          "end_line": 39,
           "description": null,
           "decorators": [],
           "arguments": "stream",
@@ -245299,8 +245299,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::_local_path",
           "kind": "FunctionDef",
-          "line": 41,
-          "end_line": 49,
+          "line": 42,
+          "end_line": 50,
           "description": null,
           "decorators": [],
           "arguments": "name",
@@ -245309,8 +245309,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::_pmtiles_layers",
           "kind": "FunctionDef",
-          "line": 52,
-          "end_line": 93,
+          "line": 53,
+          "end_line": 101,
           "description": null,
           "decorators": [],
           "arguments": "archive, name, bounds",
@@ -245319,8 +245319,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::verify_inventory",
           "kind": "FunctionDef",
-          "line": 96,
-          "end_line": 183,
+          "line": 104,
+          "end_line": 191,
           "description": null,
           "decorators": [],
           "arguments": "path, bounds, contour_layer, glyph_ranges",
@@ -245329,8 +245329,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::MapCatalog",
           "kind": "ClassDef",
-          "line": 186,
-          "end_line": 300,
+          "line": 194,
+          "end_line": 308,
           "description": null,
           "decorators": [],
           "bases": [],
@@ -245340,8 +245340,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::MapCatalog.__init__",
           "kind": "FunctionDef",
-          "line": 187,
-          "end_line": 205,
+          "line": 195,
+          "end_line": 213,
           "description": null,
           "decorators": [],
           "arguments": "self, directory",
@@ -245350,8 +245350,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::MapCatalog._load",
           "kind": "FunctionDef",
-          "line": 207,
-          "end_line": 267,
+          "line": 215,
+          "end_line": 275,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -245360,8 +245360,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::MapCatalog.archive",
           "kind": "FunctionDef",
-          "line": 269,
-          "end_line": 283,
+          "line": 277,
+          "end_line": 291,
           "description": null,
           "decorators": [],
           "arguments": "self, digest, *, size=None",
@@ -245370,8 +245370,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_catalog.py::MapCatalog.select",
           "kind": "FunctionDef",
-          "line": 285,
-          "end_line": 300,
+          "line": 293,
+          "end_line": 308,
           "description": null,
           "decorators": [],
           "arguments": "self, cells",
@@ -245380,981 +245380,1005 @@
       ],
       "decision_points": [
         {
-          "node": 85,
+          "node": 89,
           "kind": "BoolOp",
-          "line": 29,
+          "line": 30,
           "python": "outer.west <= inner.west <= inner.east <= outer.east and outer.south <= inner.south <= inner.north <= outer.north"
         },
         {
-          "node": 171,
+          "node": 177,
           "kind": "Compare",
-          "line": 29,
+          "line": 30,
           "python": "outer.west <= inner.west <= inner.east <= outer.east"
         },
         {
-          "node": 172,
+          "node": 178,
           "kind": "Compare",
-          "line": 30,
+          "line": 31,
           "python": "outer.south <= inner.south <= inner.north <= outer.north"
-        },
-        {
-          "node": 53,
-          "kind": "If",
-          "line": 36,
-          "python": "len(raw) > JSON_LIMIT"
-        },
-        {
-          "node": 89,
-          "kind": "Compare",
-          "line": 36,
-          "python": "len(raw) > JSON_LIMIT"
-        },
-        {
-          "node": 90,
-          "kind": "Raise",
-          "line": 37,
-          "python": "raise ValueError('JSON exceeds the package metadata budget')"
         },
         {
           "node": 56,
           "kind": "If",
-          "line": 42,
-          "python": "not isinstance(name, str) or not name or re.search('[:%?#\\\\\\\\\\\\x00-\\\\x1f]', name) or any((part in {'', '.', '..'} for part in name.split('/')))"
+          "line": 37,
+          "python": "len(raw) > JSON_LIMIT"
         },
         {
           "node": 93,
-          "kind": "BoolOp",
-          "line": 43,
-          "python": "not isinstance(name, str) or not name or re.search('[:%?#\\\\\\\\\\\\x00-\\\\x1f]', name) or any((part in {'', '.', '..'} for part in name.split('/')))"
-        },
-        {
-          "node": 659,
           "kind": "Compare",
-          "line": 46,
-          "python": "part in {'', '.', '..'}"
-        },
-        {
-          "node": 660,
-          "kind": "comprehension",
-          "line": 46,
-          "python": " for part in name.split('/')"
+          "line": 37,
+          "python": "len(raw) > JSON_LIMIT"
         },
         {
           "node": 94,
           "kind": "Raise",
-          "line": 48,
+          "line": 38,
+          "python": "raise ValueError('JSON exceeds the package metadata budget')"
+        },
+        {
+          "node": 59,
+          "kind": "If",
+          "line": 43,
+          "python": "not isinstance(name, str) or not name or re.search('[:%?#\\\\\\\\\\\\x00-\\\\x1f]', name) or any((part in {'', '.', '..'} for part in name.split('/')))"
+        },
+        {
+          "node": 97,
+          "kind": "BoolOp",
+          "line": 44,
+          "python": "not isinstance(name, str) or not name or re.search('[:%?#\\\\\\\\\\\\x00-\\\\x1f]', name) or any((part in {'', '.', '..'} for part in name.split('/')))"
+        },
+        {
+          "node": 685,
+          "kind": "Compare",
+          "line": 47,
+          "python": "part in {'', '.', '..'}"
+        },
+        {
+          "node": 686,
+          "kind": "comprehension",
+          "line": 47,
+          "python": " for part in name.split('/')"
+        },
+        {
+          "node": 98,
+          "kind": "Raise",
+          "line": 49,
           "python": "raise ValueError('package paths must be relative')"
-        },
-        {
-          "node": 103,
-          "kind": "If",
-          "line": 57,
-          "python": "len(header) != 127 or header[:8] != b'PMTiles\\x03' or header[99] != 1"
-        },
-        {
-          "node": 196,
-          "kind": "BoolOp",
-          "line": 57,
-          "python": "len(header) != 127 or header[:8] != b'PMTiles\\x03' or header[99] != 1"
-        },
-        {
-          "node": 387,
-          "kind": "Compare",
-          "line": 57,
-          "python": "len(header) != 127"
-        },
-        {
-          "node": 388,
-          "kind": "Compare",
-          "line": 57,
-          "python": "header[:8] != b'PMTiles\\x03'"
-        },
-        {
-          "node": 389,
-          "kind": "Compare",
-          "line": 57,
-          "python": "header[99] != 1"
-        },
-        {
-          "node": 197,
-          "kind": "Raise",
-          "line": 58,
-          "python": "raise ValueError('a PMTiles v3 MVT archive is required')"
-        },
-        {
-          "node": 105,
-          "kind": "If",
-          "line": 62,
-          "python": "not root_size or root + root_size > 16384 or (not meta_size) or (not tile_size) or any((start < 127 or start + size > info.file_size for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size)) or (meta_size > JSON_LIMIT) or (header[97] not in {1, 2})"
-        },
-        {
-          "node": 200,
-          "kind": "BoolOp",
-          "line": 63,
-          "python": "not root_size or root + root_size > 16384 or (not meta_size) or (not tile_size) or any((start < 127 or start + size > info.file_size for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size)) or (meta_size > JSON_LIMIT) or (header[97] not in {1, 2})"
-        },
-        {
-          "node": 406,
-          "kind": "Compare",
-          "line": 64,
-          "python": "root + root_size > 16384"
-        },
-        {
-          "node": 1058,
-          "kind": "BoolOp",
-          "line": 68,
-          "python": "start < 127 or start + size > info.file_size"
-        },
-        {
-          "node": 1396,
-          "kind": "Compare",
-          "line": 68,
-          "python": "start < 127"
-        },
-        {
-          "node": 1397,
-          "kind": "Compare",
-          "line": 68,
-          "python": "start + size > info.file_size"
-        },
-        {
-          "node": 1059,
-          "kind": "comprehension",
-          "line": 69,
-          "python": " for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size"
-        },
-        {
-          "node": 410,
-          "kind": "Compare",
-          "line": 77,
-          "python": "meta_size > JSON_LIMIT"
-        },
-        {
-          "node": 411,
-          "kind": "Compare",
-          "line": 78,
-          "python": "header[97] not in {1, 2}"
-        },
-        {
-          "node": 201,
-          "kind": "Raise",
-          "line": 80,
-          "python": "raise ValueError('invalid PMTiles sections')"
-        },
-        {
-          "node": 1069,
-          "kind": "comprehension",
-          "line": 82,
-          "python": " for value in struct.unpack_from('<4i', header, 102)"
         },
         {
           "node": 107,
           "kind": "If",
+          "line": 58,
+          "python": "len(header) != 127 or header[:8] != b'PMTiles\\x03' or header[99] != 1"
+        },
+        {
+          "node": 202,
+          "kind": "BoolOp",
+          "line": 58,
+          "python": "len(header) != 127 or header[:8] != b'PMTiles\\x03' or header[99] != 1"
+        },
+        {
+          "node": 397,
+          "kind": "Compare",
+          "line": 58,
+          "python": "len(header) != 127"
+        },
+        {
+          "node": 398,
+          "kind": "Compare",
+          "line": 58,
+          "python": "header[:8] != b'PMTiles\\x03'"
+        },
+        {
+          "node": 399,
+          "kind": "Compare",
+          "line": 58,
+          "python": "header[99] != 1"
+        },
+        {
+          "node": 203,
+          "kind": "Raise",
+          "line": 59,
+          "python": "raise ValueError('a PMTiles v3 MVT archive is required')"
+        },
+        {
+          "node": 109,
+          "kind": "If",
+          "line": 63,
+          "python": "not root_size or root + root_size > 16384 or (not meta_size) or (not tile_size) or any((start < 127 or start + size > info.file_size for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size)) or (meta_size > JSON_LIMIT) or (header[97] not in {1, 2})"
+        },
+        {
+          "node": 206,
+          "kind": "BoolOp",
+          "line": 64,
+          "python": "not root_size or root + root_size > 16384 or (not meta_size) or (not tile_size) or any((start < 127 or start + size > info.file_size for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size)) or (meta_size > JSON_LIMIT) or (header[97] not in {1, 2})"
+        },
+        {
+          "node": 416,
+          "kind": "Compare",
+          "line": 65,
+          "python": "root + root_size > 16384"
+        },
+        {
+          "node": 1109,
+          "kind": "BoolOp",
+          "line": 69,
+          "python": "start < 127 or start + size > info.file_size"
+        },
+        {
+          "node": 1467,
+          "kind": "Compare",
+          "line": 69,
+          "python": "start < 127"
+        },
+        {
+          "node": 1468,
+          "kind": "Compare",
+          "line": 69,
+          "python": "start + size > info.file_size"
+        },
+        {
+          "node": 1110,
+          "kind": "comprehension",
+          "line": 70,
+          "python": " for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size"
+        },
+        {
+          "node": 420,
+          "kind": "Compare",
+          "line": 78,
+          "python": "meta_size > JSON_LIMIT"
+        },
+        {
+          "node": 421,
+          "kind": "Compare",
+          "line": 79,
+          "python": "header[97] not in {1, 2}"
+        },
+        {
+          "node": 207,
+          "kind": "Raise",
+          "line": 81,
+          "python": "raise ValueError('invalid PMTiles sections')"
+        },
+        {
+          "node": 111,
+          "kind": "If",
+          "line": 83,
+          "python": "west > east or south > north"
+        },
+        {
+          "node": 210,
+          "kind": "BoolOp",
+          "line": 83,
+          "python": "west > east or south > north"
+        },
+        {
+          "node": 433,
+          "kind": "Compare",
+          "line": 83,
+          "python": "west > east"
+        },
+        {
+          "node": 434,
+          "kind": "Compare",
+          "line": 83,
+          "python": "south > north"
+        },
+        {
+          "node": 211,
+          "kind": "Raise",
           "line": 84,
+          "python": "raise ValueError('invalid PMTiles bounds')"
+        },
+        {
+          "node": 113,
+          "kind": "If",
+          "line": 92,
           "python": "not contains(archive_bounds, bounds)"
         },
         {
-          "node": 205,
+          "node": 215,
           "kind": "Raise",
-          "line": 85,
+          "line": 93,
           "python": "raise ValueError('catalog bounds exceed the PMTiles extent')"
         },
         {
-          "node": 110,
+          "node": 116,
           "kind": "If",
-          "line": 88,
+          "line": 96,
           "python": "header[97] == 2"
         },
         {
-          "node": 209,
+          "node": 219,
           "kind": "Compare",
-          "line": 88,
+          "line": 96,
           "python": "header[97] == 2"
-        },
-        {
-          "node": 213,
-          "kind": "comprehension",
-          "line": 93,
-          "python": " for layer in data['vector_layers']"
-        },
-        {
-          "node": 119,
-          "kind": "For",
-          "line": 100,
-          "python": "member in archive.infolist()"
         },
         {
           "node": 223,
-          "kind": "If",
-          "line": 102,
-          "python": "name in inventory or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1"
+          "kind": "comprehension",
+          "line": 101,
+          "python": " for layer in data['vector_layers']"
         },
         {
-          "node": 447,
-          "kind": "BoolOp",
-          "line": 103,
-          "python": "name in inventory or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1"
-        },
-        {
-          "node": 750,
-          "kind": "Compare",
-          "line": 103,
-          "python": "name in inventory"
-        },
-        {
-          "node": 448,
-          "kind": "Raise",
-          "line": 107,
-          "python": "raise ValueError('unsafe ZIP entry')"
-        },
-        {
-          "node": 225,
-          "kind": "If",
-          "line": 109,
-          "python": "not member.is_dir() and member.file_size"
-        },
-        {
-          "node": 450,
-          "kind": "BoolOp",
-          "line": 109,
-          "python": "not member.is_dir() and member.file_size"
-        },
-        {
-          "node": 121,
-          "kind": "If",
-          "line": 113,
-          "python": "type(style['version']) is not int or style['version'] != 8 or style.get('imports')"
-        },
-        {
-          "node": 228,
-          "kind": "BoolOp",
-          "line": 113,
-          "python": "type(style['version']) is not int or style['version'] != 8 or style.get('imports')"
-        },
-        {
-          "node": 457,
-          "kind": "Compare",
-          "line": 113,
-          "python": "type(style['version']) is not int"
-        },
-        {
-          "node": 458,
-          "kind": "Compare",
-          "line": 113,
-          "python": "style['version'] != 8"
-        },
-        {
-          "node": 229,
-          "kind": "Raise",
-          "line": 114,
-          "python": "raise ValueError('a self-contained MapLibre style v8 is required')"
-        },
-        {
-          "node": 124,
+          "node": 125,
           "kind": "For",
-          "line": 117,
-          "python": "(source_id, source) in style['sources'].items()"
+          "line": 108,
+          "python": "member in archive.infolist()"
         },
         {
-          "node": 237,
+          "node": 233,
           "kind": "If",
-          "line": 119,
-          "python": "source['type'] != 'vector' or not url.startswith('pmtiles://') or 'tiles' in source"
-        },
-        {
-          "node": 469,
-          "kind": "BoolOp",
-          "line": 119,
-          "python": "source['type'] != 'vector' or not url.startswith('pmtiles://') or 'tiles' in source"
-        },
-        {
-          "node": 785,
-          "kind": "Compare",
-          "line": 119,
-          "python": "source['type'] != 'vector'"
-        },
-        {
-          "node": 787,
-          "kind": "Compare",
-          "line": 119,
-          "python": "'tiles' in source"
-        },
-        {
-          "node": 470,
-          "kind": "Raise",
-          "line": 120,
-          "python": "raise ValueError('map sources must be local vector PMTiles')"
-        },
-        {
-          "node": 239,
-          "kind": "If",
-          "line": 122,
-          "python": "name not in files"
+          "line": 110,
+          "python": "name in inventory or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1"
         },
         {
           "node": 473,
+          "kind": "BoolOp",
+          "line": 111,
+          "python": "name in inventory or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1"
+        },
+        {
+          "node": 801,
           "kind": "Compare",
-          "line": 122,
-          "python": "name not in files"
+          "line": 111,
+          "python": "name in inventory"
         },
         {
           "node": 474,
           "kind": "Raise",
-          "line": 123,
-          "python": "raise ValueError('missing PMTiles resource')"
+          "line": 115,
+          "python": "raise ValueError('unsafe ZIP entry')"
         },
         {
-          "node": 240,
+          "node": 235,
           "kind": "If",
-          "line": 124,
-          "python": "name not in datasets"
+          "line": 117,
+          "python": "not member.is_dir() and member.file_size"
         },
         {
-          "node": 475,
-          "kind": "Compare",
-          "line": 124,
-          "python": "name not in datasets"
+          "node": 476,
+          "kind": "BoolOp",
+          "line": 117,
+          "python": "not member.is_dir() and member.file_size"
         },
         {
-          "node": 125,
+          "node": 127,
           "kind": "If",
-          "line": 127,
-          "python": "'map.pmtiles' not in datasets"
+          "line": 121,
+          "python": "type(style['version']) is not int or style['version'] != 8 or style.get('imports')"
         },
         {
-          "node": 242,
+          "node": 238,
+          "kind": "BoolOp",
+          "line": 121,
+          "python": "type(style['version']) is not int or style['version'] != 8 or style.get('imports')"
+        },
+        {
+          "node": 483,
           "kind": "Compare",
-          "line": 127,
-          "python": "'map.pmtiles' not in datasets"
+          "line": 121,
+          "python": "type(style['version']) is not int"
         },
         {
-          "node": 243,
+          "node": 484,
+          "kind": "Compare",
+          "line": 121,
+          "python": "style['version'] != 8"
+        },
+        {
+          "node": 239,
           "kind": "Raise",
-          "line": 128,
-          "python": "raise ValueError('style must reference map.pmtiles')"
-        },
-        {
-          "node": 129,
-          "kind": "For",
-          "line": 133,
-          "python": "layer in style['layers']"
-        },
-        {
-          "node": 252,
-          "kind": "If",
-          "line": 134,
-          "python": "'source' in layer and layer.get('source-layer') not in sources[layer['source']]"
-        },
-        {
-          "node": 491,
-          "kind": "BoolOp",
-          "line": 134,
-          "python": "'source' in layer and layer.get('source-layer') not in sources[layer['source']]"
-        },
-        {
-          "node": 813,
-          "kind": "Compare",
-          "line": 134,
-          "python": "'source' in layer"
-        },
-        {
-          "node": 814,
-          "kind": "Compare",
-          "line": 134,
-          "python": "layer.get('source-layer') not in sources[layer['source']]"
-        },
-        {
-          "node": 492,
-          "kind": "Raise",
-          "line": 135,
-          "python": "raise ValueError('style references an unknown vector layer')"
-        },
-        {
-          "node": 253,
-          "kind": "If",
-          "line": 136,
-          "python": "layer['type'] == 'line' and layer.get('source-layer') == contour_layer"
-        },
-        {
-          "node": 493,
-          "kind": "BoolOp",
-          "line": 136,
-          "python": "layer['type'] == 'line' and layer.get('source-layer') == contour_layer"
-        },
-        {
-          "node": 817,
-          "kind": "Compare",
-          "line": 136,
-          "python": "layer['type'] == 'line'"
-        },
-        {
-          "node": 818,
-          "kind": "Compare",
-          "line": 136,
-          "python": "layer.get('source-layer') == contour_layer"
-        },
-        {
-          "node": 499,
-          "kind": "BoolOp",
-          "line": 139,
-          "python": "'icon-image' in layout or any((key.endswith('-pattern') for key in layer.get('paint', {})))"
-        },
-        {
-          "node": 827,
-          "kind": "Compare",
-          "line": 139,
-          "python": "'icon-image' in layout"
-        },
-        {
-          "node": 1473,
-          "kind": "comprehension",
-          "line": 140,
-          "python": " for key in layer.get('paint', {})"
-        },
-        {
-          "node": 256,
-          "kind": "If",
-          "line": 142,
-          "python": "'text-field' in layout"
-        },
-        {
-          "node": 500,
-          "kind": "Compare",
-          "line": 142,
-          "python": "'text-field' in layout"
-        },
-        {
-          "node": 502,
-          "kind": "If",
-          "line": 144,
-          "python": "not isinstance(stack, list) or not stack or any((not isinstance(font, str) or not font or '/' in font for font in stack))"
-        },
-        {
-          "node": 834,
-          "kind": "BoolOp",
-          "line": 145,
-          "python": "not isinstance(stack, list) or not stack or any((not isinstance(font, str) or not font or '/' in font for font in stack))"
-        },
-        {
-          "node": 1700,
-          "kind": "BoolOp",
-          "line": 147,
-          "python": "not isinstance(font, str) or not font or '/' in font"
-        },
-        {
-          "node": 1701,
-          "kind": "comprehension",
-          "line": 147,
-          "python": " for font in stack"
-        },
-        {
-          "node": 1863,
-          "kind": "Compare",
-          "line": 147,
-          "python": "'/' in font"
-        },
-        {
-          "node": 835,
-          "kind": "Raise",
-          "line": 149,
-          "python": "raise ValueError('labels need an explicit font stack')"
+          "line": 122,
+          "python": "raise ValueError('a self-contained MapLibre style v8 is required')"
         },
         {
           "node": 130,
-          "kind": "If",
-          "line": 151,
-          "python": "not contours"
+          "kind": "For",
+          "line": 125,
+          "python": "(source_id, source) in style['sources'].items()"
         },
         {
-          "node": 258,
+          "node": 247,
+          "kind": "If",
+          "line": 127,
+          "python": "source['type'] != 'vector' or not url.startswith('pmtiles://') or 'tiles' in source"
+        },
+        {
+          "node": 495,
+          "kind": "BoolOp",
+          "line": 127,
+          "python": "source['type'] != 'vector' or not url.startswith('pmtiles://') or 'tiles' in source"
+        },
+        {
+          "node": 836,
+          "kind": "Compare",
+          "line": 127,
+          "python": "source['type'] != 'vector'"
+        },
+        {
+          "node": 838,
+          "kind": "Compare",
+          "line": 127,
+          "python": "'tiles' in source"
+        },
+        {
+          "node": 496,
           "kind": "Raise",
-          "line": 152,
-          "python": "raise ValueError('style must draw the declared contour layer')"
+          "line": 128,
+          "python": "raise ValueError('map sources must be local vector PMTiles')"
+        },
+        {
+          "node": 249,
+          "kind": "If",
+          "line": 130,
+          "python": "name not in files"
+        },
+        {
+          "node": 499,
+          "kind": "Compare",
+          "line": 130,
+          "python": "name not in files"
+        },
+        {
+          "node": 500,
+          "kind": "Raise",
+          "line": 131,
+          "python": "raise ValueError('missing PMTiles resource')"
+        },
+        {
+          "node": 250,
+          "kind": "If",
+          "line": 132,
+          "python": "name not in datasets"
+        },
+        {
+          "node": 501,
+          "kind": "Compare",
+          "line": 132,
+          "python": "name not in datasets"
         },
         {
           "node": 131,
           "kind": "If",
-          "line": 154,
-          "python": "fonts or 'glyphs' in style"
+          "line": 135,
+          "python": "'map.pmtiles' not in datasets"
         },
         {
-          "node": 259,
-          "kind": "BoolOp",
-          "line": 154,
-          "python": "fonts or 'glyphs' in style"
-        },
-        {
-          "node": 509,
+          "node": 252,
           "kind": "Compare",
-          "line": 154,
-          "python": "'glyphs' in style"
+          "line": 135,
+          "python": "'map.pmtiles' not in datasets"
         },
         {
-          "node": 261,
-          "kind": "If",
-          "line": 156,
-          "python": "'{fontstack}' not in template or '{range}' not in template or (not isinstance(glyph_ranges, list)) or ('0-255' not in glyph_ranges)"
-        },
-        {
-          "node": 512,
-          "kind": "BoolOp",
-          "line": 157,
-          "python": "'{fontstack}' not in template or '{range}' not in template or (not isinstance(glyph_ranges, list)) or ('0-255' not in glyph_ranges)"
-        },
-        {
-          "node": 848,
-          "kind": "Compare",
-          "line": 157,
-          "python": "'{fontstack}' not in template"
-        },
-        {
-          "node": 849,
-          "kind": "Compare",
-          "line": 158,
-          "python": "'{range}' not in template"
-        },
-        {
-          "node": 851,
-          "kind": "Compare",
-          "line": 160,
-          "python": "'0-255' not in glyph_ranges"
-        },
-        {
-          "node": 513,
+          "node": 253,
           "kind": "Raise",
-          "line": 162,
-          "python": "raise ValueError('invalid glyph inventory')"
-        },
-        {
-          "node": 262,
-          "kind": "For",
-          "line": 163,
-          "python": "block in glyph_ranges"
-        },
-        {
-          "node": 517,
-          "kind": "If",
-          "line": 165,
-          "python": "left < 0 or left % 256 or right != left + 255"
-        },
-        {
-          "node": 857,
-          "kind": "BoolOp",
-          "line": 165,
-          "python": "left < 0 or left % 256 or right != left + 255"
-        },
-        {
-          "node": 1221,
-          "kind": "Compare",
-          "line": 165,
-          "python": "left < 0"
-        },
-        {
-          "node": 1223,
-          "kind": "Compare",
-          "line": 165,
-          "python": "right != left + 255"
-        },
-        {
-          "node": 858,
-          "kind": "Raise",
-          "line": 166,
-          "python": "raise ValueError('invalid glyph range')"
-        },
-        {
-          "node": 518,
-          "kind": "For",
-          "line": 167,
-          "python": "font in fonts"
-        },
-        {
-          "node": 862,
-          "kind": "If",
-          "line": 169,
-          "python": "glyph not in files"
-        },
-        {
-          "node": 1229,
-          "kind": "Compare",
-          "line": 169,
-          "python": "glyph not in files"
-        },
-        {
-          "node": 1230,
-          "kind": "Raise",
-          "line": 170,
-          "python": "raise ValueError('missing offline glyph')"
-        },
-        {
-          "node": 133,
-          "kind": "If",
-          "line": 172,
-          "python": "isinstance(sprites, str)"
-        },
-        {
-          "node": 134,
-          "kind": "If",
-          "line": 174,
-          "python": "uses_sprites and (not sprites)"
-        },
-        {
-          "node": 267,
-          "kind": "BoolOp",
-          "line": 174,
-          "python": "uses_sprites and (not sprites)"
-        },
-        {
-          "node": 268,
-          "kind": "Raise",
-          "line": 175,
-          "python": "raise ValueError('style requires an offline sprite')"
+          "line": 136,
+          "python": "raise ValueError('style must reference map.pmtiles')"
         },
         {
           "node": 135,
           "kind": "For",
-          "line": 176,
-          "python": "sprite in sprites"
+          "line": 141,
+          "python": "layer in style['layers']"
         },
         {
-          "node": 272,
+          "node": 262,
           "kind": "If",
-          "line": 178,
-          "python": "any((base + suffix not in files for suffix in ('.json', '.png', '@2x.json', '@2x.png')))"
+          "line": 142,
+          "python": "'source' in layer and layer.get('source-layer') not in sources[layer['source']]"
         },
         {
-          "node": 1241,
+          "node": 517,
+          "kind": "BoolOp",
+          "line": 142,
+          "python": "'source' in layer and layer.get('source-layer') not in sources[layer['source']]"
+        },
+        {
+          "node": 864,
           "kind": "Compare",
-          "line": 179,
-          "python": "base + suffix not in files"
+          "line": 142,
+          "python": "'source' in layer"
         },
         {
-          "node": 1242,
-          "kind": "comprehension",
-          "line": 179,
-          "python": " for suffix in ('.json', '.png', '@2x.json', '@2x.png')"
+          "node": 865,
+          "kind": "Compare",
+          "line": 142,
+          "python": "layer.get('source-layer') not in sources[layer['source']]"
         },
         {
-          "node": 537,
+          "node": 518,
           "kind": "Raise",
-          "line": 181,
-          "python": "raise ValueError('missing offline sprite')"
+          "line": 143,
+          "python": "raise ValueError('style references an unknown vector layer')"
+        },
+        {
+          "node": 263,
+          "kind": "If",
+          "line": 144,
+          "python": "layer['type'] == 'line' and layer.get('source-layer') == contour_layer"
+        },
+        {
+          "node": 519,
+          "kind": "BoolOp",
+          "line": 144,
+          "python": "layer['type'] == 'line' and layer.get('source-layer') == contour_layer"
+        },
+        {
+          "node": 868,
+          "kind": "Compare",
+          "line": 144,
+          "python": "layer['type'] == 'line'"
+        },
+        {
+          "node": 869,
+          "kind": "Compare",
+          "line": 144,
+          "python": "layer.get('source-layer') == contour_layer"
+        },
+        {
+          "node": 525,
+          "kind": "BoolOp",
+          "line": 147,
+          "python": "'icon-image' in layout or any((key.endswith('-pattern') for key in layer.get('paint', {})))"
+        },
+        {
+          "node": 878,
+          "kind": "Compare",
+          "line": 147,
+          "python": "'icon-image' in layout"
+        },
+        {
+          "node": 1543,
+          "kind": "comprehension",
+          "line": 148,
+          "python": " for key in layer.get('paint', {})"
+        },
+        {
+          "node": 266,
+          "kind": "If",
+          "line": 150,
+          "python": "'text-field' in layout"
+        },
+        {
+          "node": 526,
+          "kind": "Compare",
+          "line": 150,
+          "python": "'text-field' in layout"
+        },
+        {
+          "node": 528,
+          "kind": "If",
+          "line": 152,
+          "python": "not isinstance(stack, list) or not stack or any((not isinstance(font, str) or not font or '/' in font for font in stack))"
+        },
+        {
+          "node": 885,
+          "kind": "BoolOp",
+          "line": 153,
+          "python": "not isinstance(stack, list) or not stack or any((not isinstance(font, str) or not font or '/' in font for font in stack))"
+        },
+        {
+          "node": 1764,
+          "kind": "BoolOp",
+          "line": 155,
+          "python": "not isinstance(font, str) or not font or '/' in font"
+        },
+        {
+          "node": 1765,
+          "kind": "comprehension",
+          "line": 155,
+          "python": " for font in stack"
+        },
+        {
+          "node": 1924,
+          "kind": "Compare",
+          "line": 155,
+          "python": "'/' in font"
+        },
+        {
+          "node": 886,
+          "kind": "Raise",
+          "line": 157,
+          "python": "raise ValueError('labels need an explicit font stack')"
         },
         {
           "node": 136,
           "kind": "If",
-          "line": 182,
-          "python": "archive.testzip() is not None"
+          "line": 159,
+          "python": "not contours"
         },
         {
-          "node": 273,
-          "kind": "Compare",
-          "line": 182,
-          "python": "archive.testzip() is not None"
-        },
-        {
-          "node": 274,
+          "node": 268,
           "kind": "Raise",
-          "line": 183,
-          "python": "raise ValueError('ZIP checksum validation failed')"
+          "line": 160,
+          "python": "raise ValueError('style must draw the declared contour layer')"
+        },
+        {
+          "node": 137,
+          "kind": "If",
+          "line": 162,
+          "python": "fonts or 'glyphs' in style"
+        },
+        {
+          "node": 269,
+          "kind": "BoolOp",
+          "line": 162,
+          "python": "fonts or 'glyphs' in style"
+        },
+        {
+          "node": 535,
+          "kind": "Compare",
+          "line": 162,
+          "python": "'glyphs' in style"
+        },
+        {
+          "node": 271,
+          "kind": "If",
+          "line": 164,
+          "python": "'{fontstack}' not in template or '{range}' not in template or (not isinstance(glyph_ranges, list)) or ('0-255' not in glyph_ranges)"
+        },
+        {
+          "node": 538,
+          "kind": "BoolOp",
+          "line": 165,
+          "python": "'{fontstack}' not in template or '{range}' not in template or (not isinstance(glyph_ranges, list)) or ('0-255' not in glyph_ranges)"
+        },
+        {
+          "node": 899,
+          "kind": "Compare",
+          "line": 165,
+          "python": "'{fontstack}' not in template"
+        },
+        {
+          "node": 900,
+          "kind": "Compare",
+          "line": 166,
+          "python": "'{range}' not in template"
+        },
+        {
+          "node": 902,
+          "kind": "Compare",
+          "line": 168,
+          "python": "'0-255' not in glyph_ranges"
+        },
+        {
+          "node": 539,
+          "kind": "Raise",
+          "line": 170,
+          "python": "raise ValueError('invalid glyph inventory')"
+        },
+        {
+          "node": 272,
+          "kind": "For",
+          "line": 171,
+          "python": "block in glyph_ranges"
+        },
+        {
+          "node": 543,
+          "kind": "If",
+          "line": 173,
+          "python": "left < 0 or left % 256 or right != left + 255"
+        },
+        {
+          "node": 908,
+          "kind": "BoolOp",
+          "line": 173,
+          "python": "left < 0 or left % 256 or right != left + 255"
+        },
+        {
+          "node": 1292,
+          "kind": "Compare",
+          "line": 173,
+          "python": "left < 0"
+        },
+        {
+          "node": 1294,
+          "kind": "Compare",
+          "line": 173,
+          "python": "right != left + 255"
+        },
+        {
+          "node": 909,
+          "kind": "Raise",
+          "line": 174,
+          "python": "raise ValueError('invalid glyph range')"
+        },
+        {
+          "node": 544,
+          "kind": "For",
+          "line": 175,
+          "python": "font in fonts"
+        },
+        {
+          "node": 913,
+          "kind": "If",
+          "line": 177,
+          "python": "glyph not in files"
+        },
+        {
+          "node": 1300,
+          "kind": "Compare",
+          "line": 177,
+          "python": "glyph not in files"
+        },
+        {
+          "node": 1301,
+          "kind": "Raise",
+          "line": 178,
+          "python": "raise ValueError('missing offline glyph')"
+        },
+        {
+          "node": 139,
+          "kind": "If",
+          "line": 180,
+          "python": "isinstance(sprites, str)"
         },
         {
           "node": 140,
-          "kind": "Try",
-          "line": 190,
-          "python": "handlers, orelse and finalbody are recorded in program"
+          "kind": "If",
+          "line": 182,
+          "python": "uses_sprites and (not sprites)"
+        },
+        {
+          "node": 277,
+          "kind": "BoolOp",
+          "line": 182,
+          "python": "uses_sprites and (not sprites)"
+        },
+        {
+          "node": 278,
+          "kind": "Raise",
+          "line": 183,
+          "python": "raise ValueError('style requires an offline sprite')"
+        },
+        {
+          "node": 141,
+          "kind": "For",
+          "line": 184,
+          "python": "sprite in sprites"
         },
         {
           "node": 282,
-          "kind": "ExceptHandler",
-          "line": 192,
-          "python": "(OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error, PackageUnavailable)"
-        },
-        {
-          "node": 143,
           "kind": "If",
-          "line": 209,
-          "python": "not manifest.exists()"
+          "line": 186,
+          "python": "any((base + suffix not in files for suffix in ('.json', '.png', '@2x.json', '@2x.png')))"
         },
         {
-          "node": 147,
-          "kind": "For",
-          "line": 215,
-          "python": "entry in entries"
-        },
-        {
-          "node": 299,
-          "kind": "If",
-          "line": 219,
-          "python": "not REGION_ID.fullmatch(uid) or uid in ids or (not SHA256.fullmatch(digest)) or (type(entry['packageVersion']) is not int) or (entry['packageVersion'] != 1) or any((not isinstance(entry[name], str) or not entry[name].strip() for name in names))"
-        },
-        {
-          "node": 575,
-          "kind": "BoolOp",
-          "line": 220,
-          "python": "not REGION_ID.fullmatch(uid) or uid in ids or (not SHA256.fullmatch(digest)) or (type(entry['packageVersion']) is not int) or (entry['packageVersion'] != 1) or any((not isinstance(entry[name], str) or not entry[name].strip() for name in names))"
-        },
-        {
-          "node": 934,
+          "node": 1312,
           "kind": "Compare",
-          "line": 221,
-          "python": "uid in ids"
+          "line": 187,
+          "python": "base + suffix not in files"
         },
         {
-          "node": 936,
-          "kind": "Compare",
-          "line": 223,
-          "python": "type(entry['packageVersion']) is not int"
-        },
-        {
-          "node": 937,
-          "kind": "Compare",
-          "line": 224,
-          "python": "entry['packageVersion'] != 1"
-        },
-        {
-          "node": 1553,
-          "kind": "BoolOp",
-          "line": 226,
-          "python": "not isinstance(entry[name], str) or not entry[name].strip()"
-        },
-        {
-          "node": 1554,
+          "node": 1313,
           "kind": "comprehension",
-          "line": 226,
-          "python": " for name in names"
+          "line": 187,
+          "python": " for suffix in ('.json', '.png', '@2x.json', '@2x.png')"
         },
         {
-          "node": 576,
+          "node": 563,
           "kind": "Raise",
-          "line": 229,
-          "python": "raise ValueError('invalid region manifest')"
+          "line": 189,
+          "python": "raise ValueError('missing offline sprite')"
         },
         {
-          "node": 301,
+          "node": 142,
           "kind": "If",
-          "line": 231,
-          "python": "not isinstance(values, list) or any((type(value) not in {int, float} for value in values))"
+          "line": 190,
+          "python": "archive.testzip() is not None"
         },
         {
-          "node": 579,
-          "kind": "BoolOp",
-          "line": 231,
-          "python": "not isinstance(values, list) or any((type(value) not in {int, float} for value in values))"
-        },
-        {
-          "node": 1560,
+          "node": 283,
           "kind": "Compare",
-          "line": 232,
-          "python": "type(value) not in {int, float}"
+          "line": 190,
+          "python": "archive.testzip() is not None"
         },
         {
-          "node": 1561,
-          "kind": "comprehension",
-          "line": 232,
-          "python": " for value in values"
-        },
-        {
-          "node": 580,
+          "node": 284,
           "kind": "Raise",
-          "line": 234,
-          "python": "raise ValueError('invalid region bounds')"
+          "line": 191,
+          "python": "raise ValueError('ZIP checksum validation failed')"
         },
         {
-          "node": 303,
-          "kind": "If",
-          "line": 236,
-          "python": "not (-180 <= west < east <= 180 and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE)"
-        },
-        {
-          "node": 955,
-          "kind": "BoolOp",
-          "line": 237,
-          "python": "-180 <= west < east <= 180 and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE"
-        },
-        {
-          "node": 1305,
-          "kind": "Compare",
-          "line": 237,
-          "python": "-180 <= west < east <= 180"
-        },
-        {
-          "node": 1306,
-          "kind": "Compare",
-          "line": 238,
-          "python": "-WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE"
-        },
-        {
-          "node": 584,
-          "kind": "Raise",
-          "line": 240,
-          "python": "raise ValueError('invalid region bounds')"
-        },
-        {
-          "node": 1780,
-          "kind": "comprehension",
-          "line": 256,
-          "python": " for name in ('packageVersion', 'styleVersion', 'dataVersion', 'attribution')"
-        },
-        {
-          "node": 151,
+          "node": 146,
           "kind": "Try",
-          "line": 271,
+          "line": 198,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 317,
-          "kind": "If",
-          "line": 273,
-          "python": "not stat.S_ISREG(info.st_mode) or (size is not None and size != info.st_size)"
+          "node": 292,
+          "kind": "ExceptHandler",
+          "line": 200,
+          "python": "(OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error, PackageUnavailable)"
         },
         {
-          "node": 599,
+          "node": 149,
+          "kind": "If",
+          "line": 217,
+          "python": "not manifest.exists()"
+        },
+        {
+          "node": 153,
+          "kind": "For",
+          "line": 223,
+          "python": "entry in entries"
+        },
+        {
+          "node": 309,
+          "kind": "If",
+          "line": 227,
+          "python": "not REGION_ID.fullmatch(uid) or uid in ids or (not SHA256.fullmatch(digest)) or (type(entry['packageVersion']) is not int) or (entry['packageVersion'] != 1) or any((not isinstance(entry[name], str) or not entry[name].strip() for name in names))"
+        },
+        {
+          "node": 601,
           "kind": "BoolOp",
-          "line": 273,
-          "python": "not stat.S_ISREG(info.st_mode) or (size is not None and size != info.st_size)"
+          "line": 228,
+          "python": "not REGION_ID.fullmatch(uid) or uid in ids or (not SHA256.fullmatch(digest)) or (type(entry['packageVersion']) is not int) or (entry['packageVersion'] != 1) or any((not isinstance(entry[name], str) or not entry[name].strip() for name in names))"
         },
         {
           "node": 985,
+          "kind": "Compare",
+          "line": 229,
+          "python": "uid in ids"
+        },
+        {
+          "node": 987,
+          "kind": "Compare",
+          "line": 231,
+          "python": "type(entry['packageVersion']) is not int"
+        },
+        {
+          "node": 988,
+          "kind": "Compare",
+          "line": 232,
+          "python": "entry['packageVersion'] != 1"
+        },
+        {
+          "node": 1623,
           "kind": "BoolOp",
-          "line": 273,
+          "line": 234,
+          "python": "not isinstance(entry[name], str) or not entry[name].strip()"
+        },
+        {
+          "node": 1624,
+          "kind": "comprehension",
+          "line": 234,
+          "python": " for name in names"
+        },
+        {
+          "node": 602,
+          "kind": "Raise",
+          "line": 237,
+          "python": "raise ValueError('invalid region manifest')"
+        },
+        {
+          "node": 311,
+          "kind": "If",
+          "line": 239,
+          "python": "not isinstance(values, list) or any((type(value) not in {int, float} for value in values))"
+        },
+        {
+          "node": 605,
+          "kind": "BoolOp",
+          "line": 239,
+          "python": "not isinstance(values, list) or any((type(value) not in {int, float} for value in values))"
+        },
+        {
+          "node": 1630,
+          "kind": "Compare",
+          "line": 240,
+          "python": "type(value) not in {int, float}"
+        },
+        {
+          "node": 1631,
+          "kind": "comprehension",
+          "line": 240,
+          "python": " for value in values"
+        },
+        {
+          "node": 606,
+          "kind": "Raise",
+          "line": 242,
+          "python": "raise ValueError('invalid region bounds')"
+        },
+        {
+          "node": 313,
+          "kind": "If",
+          "line": 244,
+          "python": "not (-180 <= west < east <= 180 and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE)"
+        },
+        {
+          "node": 1006,
+          "kind": "BoolOp",
+          "line": 245,
+          "python": "-180 <= west < east <= 180 and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE"
+        },
+        {
+          "node": 1376,
+          "kind": "Compare",
+          "line": 245,
+          "python": "-180 <= west < east <= 180"
+        },
+        {
+          "node": 1377,
+          "kind": "Compare",
+          "line": 246,
+          "python": "-WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE"
+        },
+        {
+          "node": 610,
+          "kind": "Raise",
+          "line": 248,
+          "python": "raise ValueError('invalid region bounds')"
+        },
+        {
+          "node": 1844,
+          "kind": "comprehension",
+          "line": 264,
+          "python": " for name in ('packageVersion', 'styleVersion', 'dataVersion', 'attribution')"
+        },
+        {
+          "node": 157,
+          "kind": "Try",
+          "line": 279,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 327,
+          "kind": "If",
+          "line": 281,
+          "python": "not stat.S_ISREG(info.st_mode) or (size is not None and size != info.st_size)"
+        },
+        {
+          "node": 625,
+          "kind": "BoolOp",
+          "line": 281,
+          "python": "not stat.S_ISREG(info.st_mode) or (size is not None and size != info.st_size)"
+        },
+        {
+          "node": 1036,
+          "kind": "BoolOp",
+          "line": 281,
           "python": "size is not None and size != info.st_size"
         },
         {
-          "node": 1342,
+          "node": 1413,
           "kind": "Compare",
-          "line": 273,
+          "line": 281,
           "python": "size is not None"
         },
         {
-          "node": 1343,
+          "node": 1414,
           "kind": "Compare",
-          "line": 273,
+          "line": 281,
           "python": "size != info.st_size"
         },
         {
-          "node": 600,
-          "kind": "Raise",
-          "line": 274,
-          "python": "raise PackageUnavailable"
-        },
-        {
-          "node": 319,
-          "kind": "If",
-          "line": 276,
-          "python": "self.verified.get(digest) != signature"
-        },
-        {
-          "node": 603,
-          "kind": "Compare",
-          "line": 276,
-          "python": "self.verified.get(digest) != signature"
-        },
-        {
-          "node": 998,
-          "kind": "If",
-          "line": 278,
-          "python": "hashlib.file_digest(file, 'sha256').hexdigest() != digest"
-        },
-        {
-          "node": 1360,
-          "kind": "Compare",
-          "line": 278,
-          "python": "hashlib.file_digest(file, 'sha256').hexdigest() != digest"
-        },
-        {
-          "node": 1361,
-          "kind": "Raise",
-          "line": 279,
-          "python": "raise PackageUnavailable"
-        },
-        {
-          "node": 320,
-          "kind": "ExceptHandler",
-          "line": 281,
-          "python": "OSError"
-        },
-        {
-          "node": 607,
+          "node": 626,
           "kind": "Raise",
           "line": 282,
-          "python": "raise PackageUnavailable from None"
+          "python": "raise PackageUnavailable"
         },
         {
-          "node": 154,
+          "node": 329,
+          "kind": "If",
+          "line": 284,
+          "python": "self.verified.get(digest) != signature"
+        },
+        {
+          "node": 629,
+          "kind": "Compare",
+          "line": 284,
+          "python": "self.verified.get(digest) != signature"
+        },
+        {
+          "node": 1049,
           "kind": "If",
           "line": 286,
-          "python": "self.entries is None"
+          "python": "hashlib.file_digest(file, 'sha256').hexdigest() != digest"
         },
         {
-          "node": 324,
+          "node": 1431,
           "kind": "Compare",
           "line": 286,
-          "python": "self.entries is None"
+          "python": "hashlib.file_digest(file, 'sha256').hexdigest() != digest"
         },
         {
-          "node": 325,
+          "node": 1432,
           "kind": "Raise",
           "line": 287,
           "python": "raise PackageUnavailable"
         },
         {
-          "node": 157,
-          "kind": "For",
-          "line": 290,
-          "python": "(region, entry) in self.entries"
-        },
-        {
-          "node": 332,
-          "kind": "If",
-          "line": 291,
-          "python": "all((contains(region, cell) for cell in bounds))"
-        },
-        {
-          "node": 1373,
-          "kind": "comprehension",
-          "line": 291,
-          "python": " for cell in bounds"
-        },
-        {
-          "node": 625,
-          "kind": "Try",
-          "line": 292,
-          "python": "handlers, orelse and finalbody are recorded in program"
-        },
-        {
-          "node": 1019,
+          "node": 330,
           "kind": "ExceptHandler",
-          "line": 294,
-          "python": "PackageUnavailable"
+          "line": 289,
+          "python": "OSError"
         },
         {
-          "node": 1377,
-          "kind": "Continue",
-          "line": 296,
-          "python": "continue"
+          "node": 633,
+          "kind": "Raise",
+          "line": 290,
+          "python": "raise PackageUnavailable from None"
         },
         {
-          "node": 1380,
-          "kind": "comprehension",
-          "line": 297,
-          "python": " for key, value in entry.items() if key not in {'id', 'name'}"
-        },
-        {
-          "node": 1641,
-          "kind": "Compare",
-          "line": 297,
-          "python": "key not in {'id', 'name'}"
-        },
-        {
-          "node": 158,
+          "node": 160,
           "kind": "If",
-          "line": 298,
-          "python": "missing_package"
+          "line": 294,
+          "python": "self.entries is None"
         },
         {
           "node": 334,
+          "kind": "Compare",
+          "line": 294,
+          "python": "self.entries is None"
+        },
+        {
+          "node": 335,
           "kind": "Raise",
+          "line": 295,
+          "python": "raise PackageUnavailable"
+        },
+        {
+          "node": 163,
+          "kind": "For",
+          "line": 298,
+          "python": "(region, entry) in self.entries"
+        },
+        {
+          "node": 342,
+          "kind": "If",
           "line": 299,
+          "python": "all((contains(region, cell) for cell in bounds))"
+        },
+        {
+          "node": 1444,
+          "kind": "comprehension",
+          "line": 299,
+          "python": " for cell in bounds"
+        },
+        {
+          "node": 651,
+          "kind": "Try",
+          "line": 300,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 1070,
+          "kind": "ExceptHandler",
+          "line": 302,
+          "python": "PackageUnavailable"
+        },
+        {
+          "node": 1448,
+          "kind": "Continue",
+          "line": 304,
+          "python": "continue"
+        },
+        {
+          "node": 1451,
+          "kind": "comprehension",
+          "line": 305,
+          "python": " for key, value in entry.items() if key not in {'id', 'name'}"
+        },
+        {
+          "node": 1711,
+          "kind": "Compare",
+          "line": 305,
+          "python": "key not in {'id', 'name'}"
+        },
+        {
+          "node": 164,
+          "kind": "If",
+          "line": 306,
+          "python": "missing_package"
+        },
+        {
+          "node": 344,
+          "kind": "Raise",
+          "line": 307,
           "python": "raise PackageUnavailable"
         }
       ],
@@ -246532,8 +246556,20 @@
             }
           },
           {
+            "kind": "Assign",
+            "line": 21,
+            "targets": [
+              {
+                "python": "PMTILES_BOUNDS_SCALE"
+              }
+            ],
+            "value": {
+              "python": "10000000"
+            }
+          },
+          {
             "kind": "ClassDef",
-            "line": 23,
+            "line": 24,
             "name": "PackageUnavailable",
             "bases": [
               {
@@ -246544,7 +246580,7 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 24,
+                "line": 25,
                 "value": {
                   "python": "'The catalog or a published package cannot be used.'"
                 }
@@ -246555,7 +246591,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 27,
+            "line": 28,
             "name": "contains",
             "args": {
               "python": "outer, inner"
@@ -246563,7 +246599,7 @@
             "body": [
               {
                 "kind": "Return",
-                "line": 28,
+                "line": 29,
                 "value": {
                   "python": "outer.west <= inner.west <= inner.east <= outer.east and outer.south <= inner.south <= inner.north <= outer.north"
                 }
@@ -246575,7 +246611,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 34,
+            "line": 35,
             "name": "_json",
             "args": {
               "python": "stream"
@@ -246583,7 +246619,7 @@
             "body": [
               {
                 "kind": "Assign",
-                "line": 35,
+                "line": 36,
                 "targets": [
                   {
                     "python": "raw"
@@ -246595,14 +246631,14 @@
               },
               {
                 "kind": "If",
-                "line": 36,
+                "line": 37,
                 "test": {
                   "python": "len(raw) > JSON_LIMIT"
                 },
                 "body": [
                   {
                     "kind": "Raise",
-                    "line": 37,
+                    "line": 38,
                     "exc": {
                       "python": "ValueError('JSON exceeds the package metadata budget')"
                     },
@@ -246613,7 +246649,7 @@
               },
               {
                 "kind": "Return",
-                "line": 38,
+                "line": 39,
                 "value": {
                   "python": "json.loads(raw)"
                 }
@@ -246625,7 +246661,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 41,
+            "line": 42,
             "name": "_local_path",
             "args": {
               "python": "name"
@@ -246633,14 +246669,14 @@
             "body": [
               {
                 "kind": "If",
-                "line": 42,
+                "line": 43,
                 "test": {
                   "python": "not isinstance(name, str) or not name or re.search('[:%?#\\\\\\\\\\\\x00-\\\\x1f]', name) or any((part in {'', '.', '..'} for part in name.split('/')))"
                 },
                 "body": [
                   {
                     "kind": "Raise",
-                    "line": 48,
+                    "line": 49,
                     "exc": {
                       "python": "ValueError('package paths must be relative')"
                     },
@@ -246651,7 +246687,7 @@
               },
               {
                 "kind": "Return",
-                "line": 49,
+                "line": 50,
                 "value": {
                   "python": "name"
                 }
@@ -246663,7 +246699,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 52,
+            "line": 53,
             "name": "_pmtiles_layers",
             "args": {
               "python": "archive, name, bounds"
@@ -246671,7 +246707,7 @@
             "body": [
               {
                 "kind": "Assign",
-                "line": 54,
+                "line": 55,
                 "targets": [
                   {
                     "python": "info"
@@ -246683,7 +246719,7 @@
               },
               {
                 "kind": "With",
-                "line": 55,
+                "line": 56,
                 "items": [
                   {
                     "python": "archive.open(info) as stream"
@@ -246692,7 +246728,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 56,
+                    "line": 57,
                     "targets": [
                       {
                         "python": "header"
@@ -246704,14 +246740,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 57,
+                    "line": 58,
                     "test": {
                       "python": "len(header) != 127 or header[:8] != b'PMTiles\\x03' or header[99] != 1"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 58,
+                        "line": 59,
                         "exc": {
                           "python": "ValueError('a PMTiles v3 MVT archive is required')"
                         },
@@ -246722,7 +246758,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 59,
+                    "line": 60,
                     "targets": [
                       {
                         "python": "(root, root_size, meta, meta_size, leaf, leaf_size, tile, tile_size)"
@@ -246734,14 +246770,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 62,
+                    "line": 63,
                     "test": {
                       "python": "not root_size or root + root_size > 16384 or (not meta_size) or (not tile_size) or any((start < 127 or start + size > info.file_size for start, size in ((root, root_size), (meta, meta_size), (leaf, leaf_size), (tile, tile_size)) if size)) or (meta_size > JSON_LIMIT) or (header[97] not in {1, 2})"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 80,
+                        "line": 81,
                         "exc": {
                           "python": "ValueError('invalid PMTiles sections')"
                         },
@@ -246752,26 +246788,56 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 81,
+                    "line": 82,
+                    "targets": [
+                      {
+                        "python": "(west, south, east, north)"
+                      }
+                    ],
+                    "value": {
+                      "python": "struct.unpack_from('<4i', header, 102)"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 83,
+                    "test": {
+                      "python": "west > east or south > north"
+                    },
+                    "body": [
+                      {
+                        "kind": "Raise",
+                        "line": 84,
+                        "exc": {
+                          "python": "ValueError('invalid PMTiles bounds')"
+                        },
+                        "cause": null
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 86,
                     "targets": [
                       {
                         "python": "archive_bounds"
                       }
                     ],
                     "value": {
-                      "python": "BoundingBox(*(value / 10000000 for value in struct.unpack_from('<4i', header, 102)))"
+                      "python": "BoundingBox((west - 1) / PMTILES_BOUNDS_SCALE, (south - 1) / PMTILES_BOUNDS_SCALE, (east + 1) / PMTILES_BOUNDS_SCALE, (north + 1) / PMTILES_BOUNDS_SCALE)"
                     }
                   },
                   {
                     "kind": "If",
-                    "line": 84,
+                    "line": 92,
                     "test": {
                       "python": "not contains(archive_bounds, bounds)"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 85,
+                        "line": 93,
                         "exc": {
                           "python": "ValueError('catalog bounds exceed the PMTiles extent')"
                         },
@@ -246782,14 +246848,14 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 86,
+                    "line": 94,
                     "value": {
                       "python": "stream.seek(meta)"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 87,
+                    "line": 95,
                     "targets": [
                       {
                         "python": "metadata"
@@ -246801,14 +246867,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 88,
+                    "line": 96,
                     "test": {
                       "python": "header[97] == 2"
                     },
                     "body": [
                       {
                         "kind": "With",
-                        "line": 89,
+                        "line": 97,
                         "items": [
                           {
                             "python": "gzip.GzipFile(fileobj=metadata) as decoded"
@@ -246817,7 +246883,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 90,
+                            "line": 98,
                             "targets": [
                               {
                                 "python": "data"
@@ -246833,7 +246899,7 @@
                     "orelse": [
                       {
                         "kind": "Assign",
-                        "line": 92,
+                        "line": 100,
                         "targets": [
                           {
                             "python": "data"
@@ -246849,7 +246915,7 @@
               },
               {
                 "kind": "Return",
-                "line": 93,
+                "line": 101,
                 "value": {
                   "python": "{layer['id'] for layer in data['vector_layers']}"
                 }
@@ -246861,7 +246927,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 96,
+            "line": 104,
             "name": "verify_inventory",
             "args": {
               "python": "path, bounds, contour_layer, glyph_ranges"
@@ -246869,7 +246935,7 @@
             "body": [
               {
                 "kind": "With",
-                "line": 97,
+                "line": 105,
                 "items": [
                   {
                     "python": "zipfile.ZipFile(path) as archive"
@@ -246878,7 +246944,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 98,
+                    "line": 106,
                     "targets": [
                       {
                         "python": "files"
@@ -246890,7 +246956,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 99,
+                    "line": 107,
                     "targets": [
                       {
                         "python": "inventory"
@@ -246902,7 +246968,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 100,
+                    "line": 108,
                     "target": {
                       "python": "member"
                     },
@@ -246912,7 +246978,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 101,
+                        "line": 109,
                         "targets": [
                           {
                             "python": "name"
@@ -246924,14 +246990,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 102,
+                        "line": 110,
                         "test": {
                           "python": "name in inventory or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 107,
+                            "line": 115,
                             "exc": {
                               "python": "ValueError('unsafe ZIP entry')"
                             },
@@ -246942,21 +247008,21 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 108,
+                        "line": 116,
                         "value": {
                           "python": "inventory.add(name)"
                         }
                       },
                       {
                         "kind": "If",
-                        "line": 109,
+                        "line": 117,
                         "test": {
                           "python": "not member.is_dir() and member.file_size"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 110,
+                            "line": 118,
                             "value": {
                               "python": "files.add(name)"
                             }
@@ -246969,7 +247035,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 111,
+                    "line": 119,
                     "items": [
                       {
                         "python": "archive.open('style.json') as stream"
@@ -246978,7 +247044,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 112,
+                        "line": 120,
                         "targets": [
                           {
                             "python": "style"
@@ -246992,14 +247058,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 113,
+                    "line": 121,
                     "test": {
                       "python": "type(style['version']) is not int or style['version'] != 8 or style.get('imports')"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 114,
+                        "line": 122,
                         "exc": {
                           "python": "ValueError('a self-contained MapLibre style v8 is required')"
                         },
@@ -247010,7 +247076,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 115,
+                    "line": 123,
                     "targets": [
                       {
                         "python": "sources"
@@ -247022,7 +247088,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 116,
+                    "line": 124,
                     "targets": [
                       {
                         "python": "datasets"
@@ -247034,7 +247100,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 117,
+                    "line": 125,
                     "target": {
                       "python": "(source_id, source)"
                     },
@@ -247044,7 +247110,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 118,
+                        "line": 126,
                         "targets": [
                           {
                             "python": "url"
@@ -247056,14 +247122,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 119,
+                        "line": 127,
                         "test": {
                           "python": "source['type'] != 'vector' or not url.startswith('pmtiles://') or 'tiles' in source"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 120,
+                            "line": 128,
                             "exc": {
                               "python": "ValueError('map sources must be local vector PMTiles')"
                             },
@@ -247074,7 +247140,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 121,
+                        "line": 129,
                         "targets": [
                           {
                             "python": "name"
@@ -247086,14 +247152,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 122,
+                        "line": 130,
                         "test": {
                           "python": "name not in files"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 123,
+                            "line": 131,
                             "exc": {
                               "python": "ValueError('missing PMTiles resource')"
                             },
@@ -247104,14 +247170,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 124,
+                        "line": 132,
                         "test": {
                           "python": "name not in datasets"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 125,
+                            "line": 133,
                             "targets": [
                               {
                                 "python": "datasets[name]"
@@ -247126,7 +247192,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 126,
+                        "line": 134,
                         "targets": [
                           {
                             "python": "sources[source_id]"
@@ -247141,14 +247207,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 127,
+                    "line": 135,
                     "test": {
                       "python": "'map.pmtiles' not in datasets"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 128,
+                        "line": 136,
                         "exc": {
                           "python": "ValueError('style must reference map.pmtiles')"
                         },
@@ -247159,7 +247225,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 130,
+                    "line": 138,
                     "targets": [
                       {
                         "python": "contours"
@@ -247171,7 +247237,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 131,
+                    "line": 139,
                     "targets": [
                       {
                         "python": "fonts"
@@ -247183,7 +247249,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 132,
+                    "line": 140,
                     "targets": [
                       {
                         "python": "uses_sprites"
@@ -247195,7 +247261,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 133,
+                    "line": 141,
                     "target": {
                       "python": "layer"
                     },
@@ -247205,14 +247271,14 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 134,
+                        "line": 142,
                         "test": {
                           "python": "'source' in layer and layer.get('source-layer') not in sources[layer['source']]"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 135,
+                            "line": 143,
                             "exc": {
                               "python": "ValueError('style references an unknown vector layer')"
                             },
@@ -247223,14 +247289,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 136,
+                        "line": 144,
                         "test": {
                           "python": "layer['type'] == 'line' and layer.get('source-layer') == contour_layer"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 137,
+                            "line": 145,
                             "targets": [
                               {
                                 "python": "contours"
@@ -247245,7 +247311,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 138,
+                        "line": 146,
                         "targets": [
                           {
                             "python": "layout"
@@ -247257,7 +247323,7 @@
                       },
                       {
                         "kind": "AugAssign",
-                        "line": 139,
+                        "line": 147,
                         "target": {
                           "python": "uses_sprites"
                         },
@@ -247270,14 +247336,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 142,
+                        "line": 150,
                         "test": {
                           "python": "'text-field' in layout"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 143,
+                            "line": 151,
                             "targets": [
                               {
                                 "python": "stack"
@@ -247289,14 +247355,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 144,
+                            "line": 152,
                             "test": {
                               "python": "not isinstance(stack, list) or not stack or any((not isinstance(font, str) or not font or '/' in font for font in stack))"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 149,
+                                "line": 157,
                                 "exc": {
                                   "python": "ValueError('labels need an explicit font stack')"
                                 },
@@ -247307,7 +247373,7 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 150,
+                            "line": 158,
                             "value": {
                               "python": "fonts.add(','.join(stack))"
                             }
@@ -247320,14 +247386,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 151,
+                    "line": 159,
                     "test": {
                       "python": "not contours"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 152,
+                        "line": 160,
                         "exc": {
                           "python": "ValueError('style must draw the declared contour layer')"
                         },
@@ -247338,14 +247404,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 154,
+                    "line": 162,
                     "test": {
                       "python": "fonts or 'glyphs' in style"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 155,
+                        "line": 163,
                         "targets": [
                           {
                             "python": "template"
@@ -247357,14 +247423,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 156,
+                        "line": 164,
                         "test": {
                           "python": "'{fontstack}' not in template or '{range}' not in template or (not isinstance(glyph_ranges, list)) or ('0-255' not in glyph_ranges)"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 162,
+                            "line": 170,
                             "exc": {
                               "python": "ValueError('invalid glyph inventory')"
                             },
@@ -247375,7 +247441,7 @@
                       },
                       {
                         "kind": "For",
-                        "line": 163,
+                        "line": 171,
                         "target": {
                           "python": "block"
                         },
@@ -247385,7 +247451,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 164,
+                            "line": 172,
                             "targets": [
                               {
                                 "python": "(left, right)"
@@ -247397,14 +247463,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 165,
+                            "line": 173,
                             "test": {
                               "python": "left < 0 or left % 256 or right != left + 255"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 166,
+                                "line": 174,
                                 "exc": {
                                   "python": "ValueError('invalid glyph range')"
                                 },
@@ -247415,7 +247481,7 @@
                           },
                           {
                             "kind": "For",
-                            "line": 167,
+                            "line": 175,
                             "target": {
                               "python": "font"
                             },
@@ -247425,7 +247491,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 168,
+                                "line": 176,
                                 "targets": [
                                   {
                                     "python": "glyph"
@@ -247437,14 +247503,14 @@
                               },
                               {
                                 "kind": "If",
-                                "line": 169,
+                                "line": 177,
                                 "test": {
                                   "python": "glyph not in files"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 170,
+                                    "line": 178,
                                     "exc": {
                                       "python": "ValueError('missing offline glyph')"
                                     },
@@ -247464,7 +247530,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 171,
+                    "line": 179,
                     "targets": [
                       {
                         "python": "sprites"
@@ -247476,14 +247542,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 172,
+                    "line": 180,
                     "test": {
                       "python": "isinstance(sprites, str)"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 173,
+                        "line": 181,
                         "targets": [
                           {
                             "python": "sprites"
@@ -247498,14 +247564,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 174,
+                    "line": 182,
                     "test": {
                       "python": "uses_sprites and (not sprites)"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 175,
+                        "line": 183,
                         "exc": {
                           "python": "ValueError('style requires an offline sprite')"
                         },
@@ -247516,7 +247582,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 176,
+                    "line": 184,
                     "target": {
                       "python": "sprite"
                     },
@@ -247526,7 +247592,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 177,
+                        "line": 185,
                         "targets": [
                           {
                             "python": "base"
@@ -247538,14 +247604,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 178,
+                        "line": 186,
                         "test": {
                           "python": "any((base + suffix not in files for suffix in ('.json', '.png', '@2x.json', '@2x.png')))"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 181,
+                            "line": 189,
                             "exc": {
                               "python": "ValueError('missing offline sprite')"
                             },
@@ -247559,14 +247625,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 182,
+                    "line": 190,
                     "test": {
                       "python": "archive.testzip() is not None"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 183,
+                        "line": 191,
                         "exc": {
                           "python": "ValueError('ZIP checksum validation failed')"
                         },
@@ -247584,14 +247650,14 @@
           },
           {
             "kind": "ClassDef",
-            "line": 186,
+            "line": 194,
             "name": "MapCatalog",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "FunctionDef",
-                "line": 187,
+                "line": 195,
                 "name": "__init__",
                 "args": {
                   "python": "self, directory"
@@ -247599,7 +247665,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 188,
+                    "line": 196,
                     "targets": [
                       {
                         "python": "self.directory"
@@ -247611,7 +247677,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 189,
+                    "line": 197,
                     "targets": [
                       {
                         "python": "self.verified"
@@ -247623,11 +247689,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 190,
+                    "line": 198,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 191,
+                        "line": 199,
                         "targets": [
                           {
                             "python": "self.entries"
@@ -247641,7 +247707,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 192,
+                        "line": 200,
                         "type": {
                           "python": "(OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error, PackageUnavailable)"
                         },
@@ -247649,14 +247715,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 204,
+                            "line": 212,
                             "value": {
                               "python": "LOG.warning('Maps state=catalog_unavailable code=SERVICE_UNAVAILABLE')"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 205,
+                            "line": 213,
                             "targets": [
                               {
                                 "python": "self.entries"
@@ -247679,7 +247745,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 207,
+                "line": 215,
                 "name": "_load",
                 "args": {
                   "python": "self"
@@ -247687,7 +247753,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 208,
+                    "line": 216,
                     "targets": [
                       {
                         "python": "manifest"
@@ -247699,14 +247765,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 209,
+                    "line": 217,
                     "test": {
                       "python": "not manifest.exists()"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 210,
+                        "line": 218,
                         "value": {
                           "python": "[]"
                         }
@@ -247716,7 +247782,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 211,
+                    "line": 219,
                     "items": [
                       {
                         "python": "manifest.open('rb') as stream"
@@ -247725,7 +247791,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 212,
+                        "line": 220,
                         "targets": [
                           {
                             "python": "entries"
@@ -247739,7 +247805,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 213,
+                    "line": 221,
                     "targets": [
                       {
                         "python": "regions"
@@ -247751,7 +247817,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 214,
+                    "line": 222,
                     "targets": [
                       {
                         "python": "ids"
@@ -247763,7 +247829,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 215,
+                    "line": 223,
                     "target": {
                       "python": "entry"
                     },
@@ -247773,7 +247839,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 216,
+                        "line": 224,
                         "targets": [
                           {
                             "python": "uid"
@@ -247785,7 +247851,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 217,
+                        "line": 225,
                         "targets": [
                           {
                             "python": "digest"
@@ -247797,7 +247863,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 218,
+                        "line": 226,
                         "targets": [
                           {
                             "python": "names"
@@ -247809,14 +247875,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 219,
+                        "line": 227,
                         "test": {
                           "python": "not REGION_ID.fullmatch(uid) or uid in ids or (not SHA256.fullmatch(digest)) or (type(entry['packageVersion']) is not int) or (entry['packageVersion'] != 1) or any((not isinstance(entry[name], str) or not entry[name].strip() for name in names))"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 229,
+                            "line": 237,
                             "exc": {
                               "python": "ValueError('invalid region manifest')"
                             },
@@ -247827,7 +247893,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 230,
+                        "line": 238,
                         "targets": [
                           {
                             "python": "values"
@@ -247839,14 +247905,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 231,
+                        "line": 239,
                         "test": {
                           "python": "not isinstance(values, list) or any((type(value) not in {int, float} for value in values))"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 234,
+                            "line": 242,
                             "exc": {
                               "python": "ValueError('invalid region bounds')"
                             },
@@ -247857,7 +247923,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 235,
+                        "line": 243,
                         "targets": [
                           {
                             "python": "(west, south, east, north)"
@@ -247869,14 +247935,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 236,
+                        "line": 244,
                         "test": {
                           "python": "not (-180 <= west < east <= 180 and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE)"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 240,
+                            "line": 248,
                             "exc": {
                               "python": "ValueError('invalid region bounds')"
                             },
@@ -247887,7 +247953,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 241,
+                        "line": 249,
                         "targets": [
                           {
                             "python": "bounds"
@@ -247899,7 +247965,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 242,
+                        "line": 250,
                         "targets": [
                           {
                             "python": "(path, info)"
@@ -247911,21 +247977,21 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 243,
+                        "line": 251,
                         "value": {
                           "python": "verify_inventory(path, bounds, entry['contourLayer'], entry.get('glyphRanges'))"
                         }
                       },
                       {
                         "kind": "Expr",
-                        "line": 244,
+                        "line": 252,
                         "value": {
                           "python": "ids.add(uid)"
                         }
                       },
                       {
                         "kind": "Expr",
-                        "line": 245,
+                        "line": 253,
                         "value": {
                           "python": "regions.append((bounds, {'id': uid, 'name': entry['name'], 'contentType': 'application/zip', 'sizeBytes': info.st_size, 'sha256': digest, **{name: entry[name] for name in ('packageVersion', 'styleVersion', 'dataVersion', 'attribution')}, 'coverage': {'kind': 'REGION', 'bbox': [west, south, east, north]}}))"
                         }
@@ -247935,7 +248001,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 267,
+                    "line": 275,
                     "value": {
                       "python": "regions"
                     }
@@ -247947,7 +248013,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 269,
+                "line": 277,
                 "name": "archive",
                 "args": {
                   "python": "self, digest, *, size=None"
@@ -247955,7 +248021,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 270,
+                    "line": 278,
                     "targets": [
                       {
                         "python": "path"
@@ -247967,11 +248033,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 271,
+                    "line": 279,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 272,
+                        "line": 280,
                         "targets": [
                           {
                             "python": "info"
@@ -247983,14 +248049,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 273,
+                        "line": 281,
                         "test": {
                           "python": "not stat.S_ISREG(info.st_mode) or (size is not None and size != info.st_size)"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 274,
+                            "line": 282,
                             "exc": {
                               "python": "PackageUnavailable"
                             },
@@ -248001,7 +248067,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 275,
+                        "line": 283,
                         "targets": [
                           {
                             "python": "signature"
@@ -248013,14 +248079,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 276,
+                        "line": 284,
                         "test": {
                           "python": "self.verified.get(digest) != signature"
                         },
                         "body": [
                           {
                             "kind": "With",
-                            "line": 277,
+                            "line": 285,
                             "items": [
                               {
                                 "python": "path.open('rb') as file"
@@ -248029,14 +248095,14 @@
                             "body": [
                               {
                                 "kind": "If",
-                                "line": 278,
+                                "line": 286,
                                 "test": {
                                   "python": "hashlib.file_digest(file, 'sha256').hexdigest() != digest"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 279,
+                                    "line": 287,
                                     "exc": {
                                       "python": "PackageUnavailable"
                                     },
@@ -248049,7 +248115,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 280,
+                            "line": 288,
                             "targets": [
                               {
                                 "python": "self.verified[digest]"
@@ -248066,7 +248132,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 281,
+                        "line": 289,
                         "type": {
                           "python": "OSError"
                         },
@@ -248074,7 +248140,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 282,
+                            "line": 290,
                             "exc": {
                               "python": "PackageUnavailable"
                             },
@@ -248090,7 +248156,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 283,
+                    "line": 291,
                     "value": {
                       "python": "(path, info)"
                     }
@@ -248102,7 +248168,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 285,
+                "line": 293,
                 "name": "select",
                 "args": {
                   "python": "self, cells"
@@ -248110,14 +248176,14 @@
                 "body": [
                   {
                     "kind": "If",
-                    "line": 286,
+                    "line": 294,
                     "test": {
                       "python": "self.entries is None"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 287,
+                        "line": 295,
                         "exc": {
                           "python": "PackageUnavailable"
                         },
@@ -248128,7 +248194,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 288,
+                    "line": 296,
                     "targets": [
                       {
                         "python": "bounds"
@@ -248140,7 +248206,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 289,
+                    "line": 297,
                     "targets": [
                       {
                         "python": "missing_package"
@@ -248152,7 +248218,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 290,
+                    "line": 298,
                     "target": {
                       "python": "(region, entry)"
                     },
@@ -248162,18 +248228,18 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 291,
+                        "line": 299,
                         "test": {
                           "python": "all((contains(region, cell) for cell in bounds))"
                         },
                         "body": [
                           {
                             "kind": "Try",
-                            "line": 292,
+                            "line": 300,
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 293,
+                                "line": 301,
                                 "value": {
                                   "python": "self.archive(entry['sha256'], size=entry['sizeBytes'])"
                                 }
@@ -248182,7 +248248,7 @@
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 294,
+                                "line": 302,
                                 "type": {
                                   "python": "PackageUnavailable"
                                 },
@@ -248190,7 +248256,7 @@
                                 "body": [
                                   {
                                     "kind": "Assign",
-                                    "line": 295,
+                                    "line": 303,
                                     "targets": [
                                       {
                                         "python": "missing_package"
@@ -248202,7 +248268,7 @@
                                   },
                                   {
                                     "kind": "Continue",
-                                    "line": 296
+                                    "line": 304
                                   }
                                 ]
                               }
@@ -248212,7 +248278,7 @@
                           },
                           {
                             "kind": "Return",
-                            "line": 297,
+                            "line": 305,
                             "value": {
                               "python": "{key: value for key, value in entry.items() if key not in {'id', 'name'}}"
                             }
@@ -248225,14 +248291,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 298,
+                    "line": 306,
                     "test": {
                       "python": "missing_package"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 299,
+                        "line": 307,
                         "exc": {
                           "python": "PackageUnavailable"
                         },
@@ -248243,7 +248309,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 300,
+                    "line": 308,
                     "value": {
                       "python": "None"
                     }

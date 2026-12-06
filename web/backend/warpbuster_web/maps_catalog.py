@@ -18,6 +18,7 @@ LOG = logging.getLogger(__name__)
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REGION_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 JSON_LIMIT = 2 * 1024 * 1024
+PMTILES_BOUNDS_SCALE = 10_000_000
 
 
 class PackageUnavailable(Exception):
@@ -78,8 +79,15 @@ def _pmtiles_layers(archive, name, bounds):
             or header[97] not in {1, 2}
         ):
             raise ValueError("invalid PMTiles sections")
+        west, south, east, north = struct.unpack_from("<4i", header, 102)
+        if west > east or south > north:
+            raise ValueError("invalid PMTiles bounds")
+        # A writer can truncate a bounding coordinate when encoding degrees as integers.
         archive_bounds = BoundingBox(
-            *(value / 10_000_000 for value in struct.unpack_from("<4i", header, 102))
+            (west - 1) / PMTILES_BOUNDS_SCALE,
+            (south - 1) / PMTILES_BOUNDS_SCALE,
+            (east + 1) / PMTILES_BOUNDS_SCALE,
+            (north + 1) / PMTILES_BOUNDS_SCALE,
         )
         if not contains(archive_bounds, bounds):
             raise ValueError("catalog bounds exceed the PMTiles extent")
