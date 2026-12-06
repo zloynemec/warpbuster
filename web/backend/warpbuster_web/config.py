@@ -70,7 +70,7 @@ class WebConfig(PipelineConfig):
     maps_max_jobs: int = 1_000  # Preparations and deletion markers.
     maps_max_pending_jobs: int = 16  # Queued + running map preparations.
     maps_basemap_url: str | None = None  # Pin a source instead of following daily Protomaps builds.
-    maps_overpass_url: str | None = None  # Prefer this endpoint for map peak tags.
+    maps_overpass_url: str | None = None  # Prefer this endpoint for offline map points.
     max_sessions: int = 10_000  # Bound anonymous-session storage.
     log_max_bytes: int = 5 * 1024 * 1024  # Rotate each local event journal at 5 MiB.
     log_backups: int = 3  # Retain this many previous journal files.

@@ -363,9 +363,11 @@ def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monke
         assert failure["error"] == {"code": "MAP_NO_COVERAGE"}
 
 
-@pytest.mark.parametrize("with_peaks", [True, False])
+@pytest.mark.parametrize(
+    ("with_peaks", "with_trail_points"), [(True, True), (False, False), (False, True)]
+)
 def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
-    tmp_path, monkeypatch, with_peaks, isolate_map_sources
+    tmp_path, monkeypatch, with_peaks, with_trail_points, isolate_map_sources
 ):
     maps_endpoint = "https://maps-overpass.example.test/api/interpreter"
     config = WebConfig(
@@ -381,12 +383,12 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
     )
     archive_bounds = [9, 44, 11, 46]
     source_requests = []
-    peak_requests = []
+    point_requests = []
 
-    def fetch_peaks(client, bounds, destination):
+    def fetch_map_points(client, bounds, destination):
         assert client.config.overpass_url == maps_endpoint
-        assert client.config.network_timeout_seconds <= maps_generation.PEAKS_TIMEOUT_SECONDS
-        peak_requests.append(bounds)
+        assert client.config.network_timeout_seconds <= maps_generation.MAP_POINTS_TIMEOUT_SECONDS
+        point_requests.append(bounds)
         lon, lat = (bounds.west + bounds.east) / 2, (bounds.south + bounds.north) / 2
         nodes = f"""
         <node id="1" lat="{lat}" lon="{lon}">
@@ -405,7 +407,28 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
         <node id="5" lat="0" lon="0">
           <tag k="natural" v="peak"/><tag k="ele" v="888"/>
         </node>"""
-        destination.write_text(f"<osm>{nodes if with_peaks else ''}</osm>")
+        trail_points = f"""
+        <node id="11" lat="{lat}" lon="{lon}"><tag k="natural" v="spring"/></node>
+        <node id="12" lat="{lat}" lon="{lon}">
+          <tag k="mountain_pass" v="yes"/><tag k="natural" v="saddle"/>
+          <tag k="name" v="Sheep Pass"/><tag k="ele" v="550"/>
+        </node>
+        <node id="13" lat="{lat}" lon="{lon}"><tag k="amenity" v="shelter"/></node>
+        <way id="14"><center lat="{lat}" lon="{lon}"/><tag k="tourism" v="camp_site"/></way>
+        <node id="15" lat="{lat}" lon="{lon}"><tag k="tourism" v="viewpoint"/></node>
+        <node id="16" lat="{lat}" lon="{lon}"><tag k="man_made" v="water_well"/></node>
+        <node id="17" lat="{lat}" lon="{lon}"><tag k="ford" v="yes"/></node>
+        <relation id="18">
+          <center lat="{lat}" lon="{lon}"/><tag k="waterway" v="waterfall"/>
+        </relation>
+        <node id="19" lat="0" lon="0"><tag k="natural" v="spring"/></node>
+        <way id="20"><tag k="tourism" v="camp_site"/></way>
+        <way id="21"><center lat="invalid" lon="{lon}"/><tag k="tourism" v="viewpoint"/></way>
+        <node id="22" lat="{lat}" lon="{lon}"><tag k="ford" v="no"/></node>
+        """
+        destination.write_text(
+            f"<osm>{nodes if with_peaks else ''}{trail_points if with_trail_points else ''}</osm>"
+        )
 
     def run(command, deadline, *, source=False):
         if command[1] == "extract":
@@ -425,6 +448,21 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                     {},
                 ]
                 layers.append("peaks")
+            if with_trail_points:
+                points_arg = next(arg for arg in command if arg.startswith("trail_points:"))
+                points = Path(points_arg.removeprefix("trail_points:"))
+                rows = [json.loads(line)["properties"] for line in points.read_text().splitlines()]
+                assert rows == [
+                    {"kind": "spring"},
+                    {"kind": "pass", "name": "Sheep Pass", "ele": "550"},
+                    {"kind": "shelter"},
+                    {"kind": "camp_site"},
+                    {"kind": "viewpoint"},
+                    {"kind": "water_well"},
+                    {"kind": "ford"},
+                    {"kind": "waterfall"},
+                ]
+                layers.append("trail_points")
             Path(command[2]).write_bytes(pmtiles(archive_bounds, layers=layers))
 
     def download(tile, path, deadline):
@@ -432,7 +470,7 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
         assert tile.startswith("N44_") or tile.startswith("N45_")
 
     monkeypatch.setattr(maps_generation, "_run", run)
-    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_peaks", fetch_peaks)
+    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_map_points", fetch_map_points)
     monkeypatch.setattr(maps_generation, "_download_dem", download)
     monkeypatch.setattr(maps_generation, "_contour_lines", lambda *args: None)
     monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
@@ -447,7 +485,7 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             assert result["gpxSha256"] == hashlib.sha256(update_file).hexdigest()
             assert result["map"]["coverage"]["kind"] == "CORRIDOR"
             assert result["map"]["coverage"]["geometry"]["type"] == "Polygon"
-            assert result["map"]["styleVersion"] == "topographic-4"
+            assert result["map"]["styleVersion"] == "topographic-5"
             assert "_generated" not in result["map"]
             archive = client.get(result["map"]["downloadPath"], headers=owner)
             assert archive.status_code == 200
@@ -479,13 +517,34 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                     )
                 else:
                     assert "summits" not in layers
+                if with_trail_points:
+                    trail = layers["trail-points"]
+                    assert trail["source-layer"] == "trail_points"
+                    assert "filter" not in trail
+                    assert trail["layout"]["icon-image"] == ["get", "kind"]
+                    assert trail["layout"]["text-optional"] is True
+                    assert not {"spring", "saddle", "viewpoint", "waterfall"} & set(
+                        layers["landmark-names"]["filter"][2][2][1]
+                    )
+                    icons = "summit spring pass shelter camp_site viewpoint water_well ford waterfall"
+                    for sprite, ratio in (("summit", 1), ("summit@2x", 2)):
+                        sprites = json.loads(bundle.read(sprite + ".json"))
+                        png = bundle.read(sprite + ".png")
+                        width, height = struct.unpack_from(">II", png, 16)
+                        assert set(sprites) == set(icons.split())
+                        for icon in sprites.values():
+                            assert icon["pixelRatio"] == ratio
+                            assert icon["x"] + icon["width"] <= width
+                            assert icon["y"] + icon["height"] <= height
+                else:
+                    assert "trail-points" not in layers
                 assert layers["contours-minor"]["minzoom"] == 15
                 assert all(not name.endswith(".gpx") for name in bundle.namelist())
             assert client.delete(endpoint, headers=owner).status_code == 204
             assert client.get(result["map"]["downloadPath"], headers=owner).status_code == 404
             isolate_map_sources[0]["b3sum"] = "2" * 64
         assert len([item for item in source_requests if isinstance(item, list)]) == 1
-        assert len(peak_requests) == 1
+        assert len(point_requests) == 1
         assert client.get(f"{BASE}/regions").json() == {"regions": []}
 
         # A republished build at the same URL can still invalidate a cached ZIP.
@@ -495,7 +554,22 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
         finish(app)
         assert client.get(endpoint, headers=owner).json()["state"] == "READY"
         assert len([item for item in source_requests if isinstance(item, list)]) == 2
-        assert len(peak_requests) == 2
+        assert len(point_requests) == 2
+
+        if with_peaks and with_trail_points:
+            sprite = style_path.with_name("summit.json")
+            read_bytes = Path.read_bytes
+
+            def read_updated_sprite(path):
+                content = read_bytes(path)
+                return content + b"\n" if path == sprite else content
+
+            monkeypatch.setattr(Path, "read_bytes", read_updated_sprite)
+            endpoint, owner = map_endpoint(), headers()
+            assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+            finish(app)
+            assert client.get(endpoint, headers=owner).json()["state"] == "READY"
+            assert len(point_requests) == 3
 
 
 def test_protomaps_index_selects_the_latest_compatible_global_build(isolate_map_sources):
@@ -534,13 +608,13 @@ def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplo
         assert command[1] == "extract"
         Path(command[3]).write_bytes(pmtiles([9, 44, 11, 46]))
 
-    def fetch_peaks(client, bounds, destination):
+    def fetch_map_points(client, bounds, destination):
         assert client.config.network_timeout_seconds == 60
         raise OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, "private details") from cause
 
     monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
     monkeypatch.setattr(maps_generation, "_run", extract)
-    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_peaks", fetch_peaks)
+    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_map_points", fetch_map_points)
     caplog.set_level("INFO", logger=maps_generation.__name__)
     endpoint, owner = map_endpoint(), headers()
     with TestClient(app, base_url=ORIGIN) as client:
@@ -550,8 +624,8 @@ def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplo
         assert failed["state"] == "FAILED"
         assert failed["error"] == {"code": "MAP_SOURCE_UNAVAILABLE"}
     assert "stage=protomaps_extract status=OK" in caplog.text
-    assert "stage=overpass_peaks status=STARTED timeout_seconds=60" in caplog.text
-    assert "stage=overpass_peaks status=FAILED" in caplog.text
+    assert "stage=overpass_map_points status=STARTED timeout_seconds=60" in caplog.text
+    assert "stage=overpass_map_points status=FAILED" in caplog.text
     assert "upstream_code=OVERPASS_UNAVAILABLE" in caplog.text
     assert diagnostic in caplog.text
     assert "private details" not in caplog.text

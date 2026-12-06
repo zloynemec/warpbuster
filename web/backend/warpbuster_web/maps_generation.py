@@ -21,7 +21,7 @@ from xml.etree import ElementTree
 from warpbuster_osm_manager.coverage import bounds_for_cell, cell_area_km2
 from warpbuster_osm_manager.errors import OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
-from warpbuster_osm_manager.overpass import OverpassClient
+from warpbuster_osm_manager.overpass import MAP_POINT_KINDS, OverpassClient
 
 from .maps_catalog import MapCatalog, PackageUnavailable, read_pmtiles_metadata, verify_inventory
 
@@ -35,7 +35,7 @@ BUILD_SECONDS = 120
 MIN_ZOOM = 9
 MAX_ZOOM = 15
 CONTOUR_INTERVAL_M = 20
-STYLE_VERSION = "topographic-4"
+STYLE_VERSION = "topographic-5"
 PROTOMAPS_INDEX = "https://build-metadata.protomaps.dev/builds.json"
 PROTOMAPS_BUILDS = "https://build.protomaps.com"
 MAPS_USER_AGENT = "warpbuster-maps/0.1 (+https://github.com/zloynemec/warpbuster)"
@@ -46,9 +46,9 @@ BUILD_FILENAME = re.compile(r"[0-9]{8}\.pmtiles")
 BUILD_VERSION = re.compile(r"4\.[0-9]+\.[0-9]+")
 BUILD_HASH = re.compile(r"[0-9a-f]{64}")
 OSM_REPLICATION_TIME = "planetiler:osm:osmosisreplicationtime"
-PEAKS_ORIGIN = "https://overpass.private.coffee/api/interpreter"
-PEAKS_TIMEOUT_SECONDS = 60
-PEAKS_RESPONSE_BYTES = 2 * 1024 * 1024
+MAP_POINTS_ORIGIN = "https://overpass.private.coffee/api/interpreter"
+MAP_POINTS_TIMEOUT_SECONDS = 60
+MAP_POINTS_RESPONSE_BYTES = 2 * 1024 * 1024
 ELEVATION_METRES = re.compile(r"[+-]?[0-9]{1,6}(?:\.[0-9]{1,6})?")
 GLYPH_RANGES = ("0-255", "256-511", "1024-1279", "8192-8447")
 DEM_ORIGIN = "https://copernicus-dem-30m.s3.amazonaws.com"
@@ -252,23 +252,38 @@ def _write_feature(stream, kind, coordinates, properties):
     )
 
 
-def _write_peaks(source, bounds, stream):
-    for node in ElementTree.parse(source).getroot().findall("node"):
+def _write_map_points(source, bounds, summits, trail_points):
+    for element in ElementTree.parse(source).getroot():
+        if element.tag not in {"node", "way", "relation"}:
+            continue
         tags = {
             tag.attrib["k"]: tag.attrib["v"]
-            for tag in node.findall("tag")
+            for tag in element.findall("tag")
             if "k" in tag.attrib and "v" in tag.attrib
         }
-        lon, lat = float(node.attrib["lon"]), float(node.attrib["lat"])
-        if tags.get("natural") != "peak" or not (
-            bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north
-        ):
+        kind = next(
+            (kind for (key, value), kind in MAP_POINT_KINDS.items() if tags.get(key) == value),
+            None,
+        )
+        if kind is None or (kind == "peak" and element.tag != "node"):
+            continue
+        point = element if element.tag == "node" else element.find("center")
+        if point is None:
+            continue
+        try:
+            lon, lat = float(point.attrib["lon"]), float(point.attrib["lat"])
+        except (KeyError, ValueError):
+            continue
+        if not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north):
             continue
         props = {key: tags[key] for key in ("name", "name:ru") if tags.get(key)}
         ele = tags.get("ele", "").strip()
-        if ELEVATION_METRES.fullmatch(ele):
+        if kind in {"peak", "pass"} and ELEVATION_METRES.fullmatch(ele):
             props["ele"] = ele
-        _write_feature(stream, "Point", [lon, lat], props)
+        if kind == "peak":
+            _write_feature(summits, "Point", [lon, lat], props)
+        else:
+            _write_feature(trail_points, "Point", [lon, lat], {"kind": kind, **props})
 
 
 def _contour_lines(source_path, bounds, stream, deadline):
@@ -371,10 +386,16 @@ class MapGenerator:
         bounds = _bounds(cells, coverage_config)
         tiles = _dem_tiles(bounds)
         source = self._basemap(deadline)
-        peaks_origin = self.config.maps_overpass_url or self.config.osm_overpass_url or PEAKS_ORIGIN
+        points_origin = (
+            self.config.maps_overpass_url or self.config.osm_overpass_url or MAP_POINTS_ORIGIN
+        )
         bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
         style_path = self.config.static_dir / "assets" / "maps" / "topographic.style.json"
         style = style_path.read_bytes()
+        sprites = {
+            name: style_path.with_name(name).read_bytes()
+            for name in ("summit.json", "summit.png", "summit@2x.json", "summit@2x.png")
+        }
         key = hashlib.sha256(
             json.dumps(
                 [
@@ -384,8 +405,9 @@ class MapGenerator:
                     bbox,
                     STYLE_VERSION,
                     hashlib.sha256(style).hexdigest(),
+                    [hashlib.sha256(sprite).hexdigest() for sprite in sprites.values()],
                     DEM_ORIGIN,
-                    peaks_origin,
+                    points_origin,
                     MIN_ZOOM,
                     MAX_ZOOM,
                     CONTOUR_INTERVAL_M,
@@ -438,22 +460,29 @@ class MapGenerator:
                 osm_timestamp = _osm_timestamp(basemap_metadata)
                 if source.version is not None and (source.version != version or not osm_timestamp):
                     raise BuildError("MAP_SOURCE_UNAVAILABLE")
-            peak_config = replace(
+            point_config = replace(
                 coverage_config,
-                overpass_url=peaks_origin,
-                maximum_download_bytes=PEAKS_RESPONSE_BYTES,
+                overpass_url=points_origin,
+                maximum_download_bytes=MAP_POINTS_RESPONSE_BYTES,
                 maximum_retry_count=0,
-                network_timeout_seconds=min(PEAKS_TIMEOUT_SECONDS, _remaining(deadline)),
+                network_timeout_seconds=min(MAP_POINTS_TIMEOUT_SECONDS, _remaining(deadline)),
             )
-            peaks_xml = directory / "peaks.osm"
-            with _stage("overpass_peaks", timeout_seconds=peak_config.network_timeout_seconds):
+            points_xml = directory / "map-points.osm"
+            with _stage(
+                "overpass_map_points", timeout_seconds=point_config.network_timeout_seconds
+            ):
                 try:
-                    OverpassClient(peak_config).fetch_peaks(bounds, peaks_xml)
+                    OverpassClient(point_config).fetch_map_points(bounds, points_xml)
                 except OsmManagerError as error:
                     raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
             peaks = directory / "peaks.geojsonl"
-            with _stage("encode_peaks"), peaks.open("w") as stream:
-                _write_peaks(peaks_xml, bounds, stream)
+            trail_points = directory / "trail-points.geojsonl"
+            with (
+                _stage("encode_map_points"),
+                peaks.open("w") as summits,
+                trail_points.open("w") as points,
+            ):
+                _write_map_points(points_xml, bounds, summits, points)
 
             features = directory / "contours.geojsonl"
             with features.open("w") as stream:
@@ -474,12 +503,19 @@ class MapGenerator:
                     with _stage("generate_contours"):
                         _contour_lines(terrain, bounds, stream, deadline)
             layers = ["-L", f"contours:{features}"]
-            if peaks.stat().st_size:
-                layers.extend(("-L", f"peaks:{peaks}"))
-            else:
+            empty_layers = set()
+            for source_layer, layer_id, path in (
+                ("peaks", "summits", peaks),
+                ("trail_points", "trail-points", trail_points),
+            ):
+                if path.stat().st_size:
+                    layers.extend(("-L", f"{source_layer}:{path}"))
+                else:
+                    empty_layers.add(layer_id)
+            if empty_layers:
                 empty_style = json.loads(style)
                 empty_style["layers"] = [
-                    layer for layer in empty_style["layers"] if layer["id"] != "summits"
+                    layer for layer in empty_style["layers"] if layer["id"] not in empty_layers
                 ]
                 style = json.dumps(empty_style).encode()
             with _stage("tippecanoe_encode"):
@@ -515,9 +551,8 @@ class MapGenerator:
                     ) + "\n",
                 )
                 archive.writestr("ATTRIBUTION.txt", ATTRIBUTION_NOTICE)
-                for suffix in (".json", ".png", "@2x.json", "@2x.png"):
-                    sprite = "summit" + suffix
-                    archive.write(style_path.parent / sprite, sprite)
+                for name, sprite in sprites.items():
+                    archive.writestr(name, sprite)
                 for name in (*[f"{block}.pbf" for block in GLYPH_RANGES], "OFL.txt"):
                     glyph = f"glyphs/Noto Sans Regular/{name}"
                     archive.write(style_path.parent / glyph, glyph)
@@ -536,7 +571,7 @@ class MapGenerator:
                 "sha256": digest,
                 "packageVersion": 1,
                 "styleVersion": STYLE_VERSION,
-                "dataVersion": "protomaps-v4+osm-peaks+copernicus-glo30-" + digest[:12],
+                "dataVersion": "protomaps-v4+osm-map-points+copernicus-glo30-" + digest[:12],
                 "attribution": ATTRIBUTION,
                 "coverage": {
                     "kind": "CORRIDOR",

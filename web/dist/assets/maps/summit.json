@@ -5,5 +5,61 @@
     "x": 0,
     "y": 0,
     "pixelRatio": 1
+  },
+  "spring": {
+    "width": 18,
+    "height": 18,
+    "x": 18,
+    "y": 0,
+    "pixelRatio": 1
+  },
+  "pass": {
+    "width": 18,
+    "height": 18,
+    "x": 36,
+    "y": 0,
+    "pixelRatio": 1
+  },
+  "shelter": {
+    "width": 18,
+    "height": 18,
+    "x": 54,
+    "y": 0,
+    "pixelRatio": 1
+  },
+  "camp_site": {
+    "width": 18,
+    "height": 18,
+    "x": 0,
+    "y": 18,
+    "pixelRatio": 1
+  },
+  "viewpoint": {
+    "width": 18,
+    "height": 18,
+    "x": 18,
+    "y": 18,
+    "pixelRatio": 1
+  },
+  "water_well": {
+    "width": 18,
+    "height": 18,
+    "x": 36,
+    "y": 18,
+    "pixelRatio": 1
+  },
+  "ford": {
+    "width": 18,
+    "height": 18,
+    "x": 54,
+    "y": 18,
+    "pixelRatio": 1
+  },
+  "waterfall": {
+    "width": 18,
+    "height": 18,
+    "x": 0,
+    "y": 36,
+    "pixelRatio": 1
   }
 }

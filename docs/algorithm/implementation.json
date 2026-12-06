@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "7f6f11527387bb59bde613fcfce41b590cf3df6390ec8ffad50897008af4dfa8",
+  "source_digest_sha256": "eeb55391021e63870fe2e450efbc627492bd7b5e2631dacfdd32d3b40896b73f",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -49,7 +49,7 @@
   "counts": {
     "python_modules": 133,
     "symbols": 1271,
-    "decision_points": 9931,
+    "decision_points": 9960,
     "resources": 17
   },
   "modules": [
@@ -21842,14 +21842,14 @@
     },
     {
       "path": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py",
-      "sha256": "dfd89565a313002348e674ae0d3f59ca5f7efe1d7facc35912b3849f9d7cc777",
+      "sha256": "c78a09f46875556083304500a6b94486aa63a3860de9d62612b61ff5291ccd6f",
       "description": "Bounded Overpass HTTP acquisition with injectable transport.",
       "symbols": [
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::HttpDownload",
           "kind": "ClassDef",
-          "line": 25,
-          "end_line": 30,
+          "line": 39,
+          "end_line": 44,
           "description": "Metadata returned by one streamed HTTP download.",
           "decorators": [
             "dataclass(frozen=True, slots=True)"
@@ -21883,8 +21883,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::HttpTransport",
           "kind": "ClassDef",
-          "line": 33,
-          "end_line": 46,
+          "line": 47,
+          "end_line": 60,
           "description": "Injectable streaming transport for deterministic tests.",
           "decorators": [],
           "bases": [
@@ -21896,8 +21896,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::HttpTransport.download",
           "kind": "FunctionDef",
-          "line": 36,
-          "end_line": 46,
+          "line": 50,
+          "end_line": 60,
           "description": null,
           "decorators": [],
           "arguments": "self, *, url: str, body: bytes, headers: dict[str, str], destination: Path, timeout_seconds: float, maximum_bytes: int, chunk_bytes: int",
@@ -21908,8 +21908,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::UrlLibTransport",
           "kind": "ClassDef",
-          "line": 49,
-          "end_line": 84,
+          "line": 63,
+          "end_line": 98,
           "description": "TLS-verifying standard-library HTTP transport.",
           "decorators": [],
           "bases": [],
@@ -21919,8 +21919,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::UrlLibTransport.download",
           "kind": "FunctionDef",
-          "line": 52,
-          "end_line": 84,
+          "line": 66,
+          "end_line": 98,
           "description": null,
           "decorators": [],
           "arguments": "self, *, url: str, body: bytes, headers: dict[str, str], destination: Path, timeout_seconds: float, maximum_bytes: int, chunk_bytes: int",
@@ -21931,8 +21931,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::DownloadedOsm",
           "kind": "ClassDef",
-          "line": 88,
-          "end_line": 93,
+          "line": 102,
+          "end_line": 107,
           "description": "One validated temporary Overpass response.",
           "decorators": [
             "dataclass(frozen=True, slots=True)"
@@ -21966,8 +21966,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OsmFetcher",
           "kind": "ClassDef",
-          "line": 96,
-          "end_line": 99,
+          "line": 110,
+          "end_line": 113,
           "description": "Minimal acquisition interface consumed by the cache service.",
           "decorators": [],
           "bases": [
@@ -21979,8 +21979,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OsmFetcher.fetch",
           "kind": "FunctionDef",
-          "line": 99,
-          "end_line": 99,
+          "line": 113,
+          "end_line": 113,
           "description": null,
           "decorators": [],
           "arguments": "self, bounds: BoundingBox, destination: Path",
@@ -21991,8 +21991,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient",
           "kind": "ClassDef",
-          "line": 102,
-          "end_line": 183,
+          "line": 116,
+          "end_line": 203,
           "description": "Fetch dataset-profile OSM XML within bounded non-crossing boxes.",
           "decorators": [],
           "bases": [],
@@ -22002,8 +22002,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient.__init__",
           "kind": "FunctionDef",
-          "line": 105,
-          "end_line": 116,
+          "line": 119,
+          "end_line": 130,
           "description": null,
           "decorators": [],
           "arguments": "self, config: OsmManagerConfig, *, transport: HttpTransport | None=None, sleep: Callable[[float], None]=time.sleep, random_uniform: Callable[[float, float], float]=random.uniform",
@@ -22014,8 +22014,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient.fetch",
           "kind": "FunctionDef",
-          "line": 118,
-          "end_line": 121,
+          "line": 132,
+          "end_line": 135,
           "description": "Download and validate one Overpass bbox with bounded retry.",
           "decorators": [],
           "arguments": "self, bounds: BoundingBox, destination: Path",
@@ -22024,11 +22024,11 @@
           }
         },
         {
-          "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient.fetch_peaks",
+          "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient.fetch_map_points",
           "kind": "FunctionDef",
-          "line": 123,
-          "end_line": 127,
-          "description": "Fetch summit nodes and their tags inside a single map rectangle.",
+          "line": 137,
+          "end_line": 147,
+          "description": "Fetch summits and trail landmarks in one map rectangle.",
           "decorators": [],
           "arguments": "self, bounds: BoundingBox, destination: Path",
           "returns": {
@@ -22038,8 +22038,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::OverpassClient._fetch_query",
           "kind": "FunctionDef",
-          "line": 129,
-          "end_line": 183,
+          "line": 149,
+          "end_line": 203,
           "description": null,
           "decorators": [],
           "arguments": "self, query: str, destination: Path",
@@ -22050,8 +22050,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::build_overpass_query",
           "kind": "FunctionDef",
-          "line": 186,
-          "end_line": 191,
+          "line": 206,
+          "end_line": 211,
           "description": "Build the stable dataset profile v1 Overpass QL request.",
           "decorators": [],
           "arguments": "bounds: BoundingBox, timeout_seconds: float",
@@ -22062,8 +22062,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::_validate_final_url",
           "kind": "FunctionDef",
-          "line": 194,
-          "end_line": 202,
+          "line": 214,
+          "end_line": 222,
           "description": null,
           "decorators": [],
           "arguments": "expected: str, actual: str",
@@ -22074,8 +22074,8 @@
         {
           "id": "packages/osm-manager/src/warpbuster_osm_manager/overpass.py::dataset_profile_metadata",
           "kind": "FunctionDef",
-          "line": 205,
-          "end_line": 210,
+          "line": 225,
+          "end_line": 230,
           "description": "Return stable acquisition-profile identifiers for manifests/capabilities.",
           "decorators": [],
           "arguments": "",
@@ -22086,195 +22086,213 @@
       ],
       "decision_points": [
         {
-          "node": 332,
+          "node": 402,
           "kind": "IfExp",
-          "line": 68,
+          "line": 82,
           "python": "content_encoding == 'gzip'"
         },
         {
-          "node": 484,
+          "node": 559,
           "kind": "Compare",
-          "line": 68,
+          "line": 82,
           "python": "content_encoding == 'gzip'"
         },
         {
-          "node": 334,
+          "node": 404,
           "kind": "While",
-          "line": 70,
+          "line": 84,
           "python": "(chunk := source.read(chunk_bytes))"
         },
         {
-          "node": 491,
+          "node": 566,
           "kind": "If",
-          "line": 72,
+          "line": 86,
           "python": "size > maximum_bytes"
         },
         {
-          "node": 640,
+          "node": 721,
           "kind": "Compare",
-          "line": 72,
+          "line": 86,
           "python": "size > maximum_bytes"
         },
         {
-          "node": 641,
+          "node": 722,
           "kind": "Raise",
-          "line": 73,
+          "line": 87,
           "python": "raise OsmManagerError(ErrorCode.RESPONSE_LIMIT_EXCEEDED, 'Overpass response exceeds maximum_download_bytes', {'size_bytes': size, 'limit_bytes': maximum_bytes})"
         },
         {
-          "node": 492,
+          "node": 567,
           "kind": "If",
-          "line": 78,
+          "line": 92,
           "python": "time.monotonic() - started > timeout_seconds"
         },
         {
-          "node": 642,
+          "node": 723,
           "kind": "Compare",
-          "line": 78,
+          "line": 92,
           "python": "time.monotonic() - started > timeout_seconds"
         },
         {
-          "node": 643,
+          "node": 724,
           "kind": "Raise",
-          "line": 79,
+          "line": 93,
           "python": "raise TimeoutError('Overpass total download timeout exceeded')"
         },
         {
-          "node": 233,
+          "node": 299,
           "kind": "BoolOp",
-          "line": 114,
+          "line": 128,
           "python": "transport or UrlLibTransport()"
         },
         {
-          "node": 145,
+          "node": 885,
+          "kind": "IfExp",
+          "line": 142,
+          "python": "kind == 'peak'"
+        },
+        {
+          "node": 1002,
+          "kind": "Compare",
+          "line": 142,
+          "python": "kind == 'peak'"
+        },
+        {
+          "node": 618,
+          "kind": "comprehension",
+          "line": 143,
+          "python": " for (key, value), kind in MAP_POINT_KINDS.items()"
+        },
+        {
+          "node": 175,
           "kind": "For",
-          "line": 138,
+          "line": 158,
           "python": "attempt in range(self.config.maximum_retry_count + 1)"
         },
         {
-          "node": 268,
+          "node": 338,
           "kind": "Try",
-          "line": 139,
+          "line": 159,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 410,
+          "node": 485,
           "kind": "ExceptHandler",
-          "line": 154,
+          "line": 174,
           "python": "OsmManagerError"
         },
         {
-          "node": 562,
+          "node": 643,
           "kind": "If",
-          "line": 155,
+          "line": 175,
           "python": "error.code in {ErrorCode.RESPONSE_LIMIT_EXCEEDED, ErrorCode.OSM_DATA_INVALID}"
         },
         {
-          "node": 697,
+          "node": 789,
           "kind": "Compare",
-          "line": 155,
+          "line": 175,
           "python": "error.code in {ErrorCode.RESPONSE_LIMIT_EXCEEDED, ErrorCode.OSM_DATA_INVALID}"
         },
         {
-          "node": 698,
+          "node": 790,
           "kind": "Raise",
-          "line": 159,
+          "line": 179,
           "python": "raise"
         },
         {
-          "node": 411,
+          "node": 486,
           "kind": "ExceptHandler",
-          "line": 161,
+          "line": 181,
           "python": "urllib.error.HTTPError"
         },
         {
-          "node": 565,
+          "node": 646,
           "kind": "If",
-          "line": 162,
+          "line": 182,
           "python": "error.code != 429 and error.code < 500"
         },
         {
-          "node": 703,
+          "node": 795,
           "kind": "BoolOp",
-          "line": 162,
+          "line": 182,
           "python": "error.code != 429 and error.code < 500"
         },
         {
-          "node": 832,
+          "node": 930,
           "kind": "Compare",
-          "line": 162,
+          "line": 182,
           "python": "error.code != 429"
         },
         {
-          "node": 833,
+          "node": 931,
           "kind": "Compare",
-          "line": 162,
+          "line": 182,
           "python": "error.code < 500"
         },
         {
-          "node": 704,
+          "node": 796,
           "kind": "Raise",
-          "line": 163,
+          "line": 183,
           "python": "raise OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, f'Overpass request failed with HTTP {error.code}', {'http_status': error.code, 'attempt': attempt + 1}) from error"
         },
         {
-          "node": 412,
+          "node": 487,
           "kind": "ExceptHandler",
-          "line": 169,
+          "line": 189,
           "python": "(urllib.error.URLError, TimeoutError, OSError)"
         },
         {
-          "node": 269,
+          "node": 339,
           "kind": "If",
-          "line": 171,
+          "line": 191,
           "python": "attempt < self.config.maximum_retry_count"
         },
         {
-          "node": 413,
+          "node": 488,
           "kind": "Compare",
-          "line": 171,
+          "line": 191,
           "python": "attempt < self.config.maximum_retry_count"
         },
         {
-          "node": 146,
+          "node": 176,
           "kind": "Raise",
-          "line": 175,
+          "line": 195,
           "python": "raise OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, 'Overpass is unavailable after bounded retries', {'attempt_count': self.config.maximum_retry_count + 1, 'endpoint': self.config.overpass_url, 'last_error': type(last_error).__name__ if last_error else 'unknown'}) from last_error"
         },
         {
-          "node": 585,
+          "node": 666,
           "kind": "IfExp",
-          "line": 181,
+          "line": 201,
           "python": "last_error"
         },
         {
-          "node": 79,
+          "node": 82,
           "kind": "If",
-          "line": 197,
+          "line": 217,
           "python": "actual_parts.scheme != 'https' or actual_parts.hostname != expected_parts.hostname"
         },
         {
-          "node": 161,
+          "node": 191,
           "kind": "BoolOp",
-          "line": 197,
+          "line": 217,
           "python": "actual_parts.scheme != 'https' or actual_parts.hostname != expected_parts.hostname"
         },
         {
-          "node": 293,
+          "node": 363,
           "kind": "Compare",
-          "line": 197,
+          "line": 217,
           "python": "actual_parts.scheme != 'https'"
         },
         {
-          "node": 294,
+          "node": 364,
           "kind": "Compare",
-          "line": 197,
+          "line": 217,
           "python": "actual_parts.hostname != expected_parts.hostname"
         },
         {
-          "node": 162,
+          "node": 192,
           "kind": "Raise",
-          "line": 198,
+          "line": 218,
           "python": "raise OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, 'Overpass redirected to an unexpected host or scheme', {'expected_host': expected_parts.hostname, 'actual_host': actual_parts.hostname})"
         }
       ],
@@ -22463,22 +22481,34 @@
             }
           },
           {
+            "kind": "Assign",
+            "line": 22,
+            "targets": [
+              {
+                "python": "MAP_POINT_KINDS"
+              }
+            ],
+            "value": {
+              "python": "{('natural', 'peak'): 'peak', ('natural', 'spring'): 'spring', ('natural', 'saddle'): 'pass', ('mountain_pass', 'yes'): 'pass', ('amenity', 'shelter'): 'shelter', ('tourism', 'camp_site'): 'camp_site', ('tourism', 'viewpoint'): 'viewpoint', ('man_made', 'water_well'): 'water_well', ('ford', 'yes'): 'ford', ('ford', 'stepping_stones'): 'ford', ('highway', 'ford'): 'ford', ('waterway', 'waterfall'): 'waterfall'}"
+            }
+          },
+          {
             "kind": "ClassDef",
-            "line": 25,
+            "line": 39,
             "name": "HttpDownload",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "Expr",
-                "line": 26,
+                "line": 40,
                 "value": {
                   "python": "'Metadata returned by one streamed HTTP download.'"
                 }
               },
               {
                 "kind": "AnnAssign",
-                "line": 28,
+                "line": 42,
                 "target": {
                   "python": "final_url"
                 },
@@ -22490,7 +22520,7 @@
               },
               {
                 "kind": "AnnAssign",
-                "line": 29,
+                "line": 43,
                 "target": {
                   "python": "size_bytes"
                 },
@@ -22502,7 +22532,7 @@
               },
               {
                 "kind": "AnnAssign",
-                "line": 30,
+                "line": 44,
                 "target": {
                   "python": "status_code"
                 },
@@ -22522,7 +22552,7 @@
           },
           {
             "kind": "ClassDef",
-            "line": 33,
+            "line": 47,
             "name": "HttpTransport",
             "bases": [
               {
@@ -22533,14 +22563,14 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 34,
+                "line": 48,
                 "value": {
                   "python": "'Injectable streaming transport for deterministic tests.'"
                 }
               },
               {
                 "kind": "FunctionDef",
-                "line": 36,
+                "line": 50,
                 "name": "download",
                 "args": {
                   "python": "self, *, url: str, body: bytes, headers: dict[str, str], destination: Path, timeout_seconds: float, maximum_bytes: int, chunk_bytes: int"
@@ -22548,7 +22578,7 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 46,
+                    "line": 60,
                     "value": {
                       "python": "..."
                     }
@@ -22566,21 +22596,21 @@
           },
           {
             "kind": "ClassDef",
-            "line": 49,
+            "line": 63,
             "name": "UrlLibTransport",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "Expr",
-                "line": 50,
+                "line": 64,
                 "value": {
                   "python": "'TLS-verifying standard-library HTTP transport.'"
                 }
               },
               {
                 "kind": "FunctionDef",
-                "line": 52,
+                "line": 66,
                 "name": "download",
                 "args": {
                   "python": "self, *, url: str, body: bytes, headers: dict[str, str], destination: Path, timeout_seconds: float, maximum_bytes: int, chunk_bytes: int"
@@ -22588,7 +22618,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 63,
+                    "line": 77,
                     "targets": [
                       {
                         "python": "request"
@@ -22600,7 +22630,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 64,
+                    "line": 78,
                     "targets": [
                       {
                         "python": "started"
@@ -22612,7 +22642,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 65,
+                    "line": 79,
                     "targets": [
                       {
                         "python": "size"
@@ -22624,7 +22654,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 66,
+                    "line": 80,
                     "items": [
                       {
                         "python": "urllib.request.urlopen(request, timeout=timeout_seconds) as response"
@@ -22633,7 +22663,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 67,
+                        "line": 81,
                         "targets": [
                           {
                             "python": "content_encoding"
@@ -22645,7 +22675,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 68,
+                        "line": 82,
                         "targets": [
                           {
                             "python": "source"
@@ -22657,7 +22687,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 69,
+                        "line": 83,
                         "items": [
                           {
                             "python": "destination.open('wb') as output"
@@ -22666,14 +22696,14 @@
                         "body": [
                           {
                             "kind": "While",
-                            "line": 70,
+                            "line": 84,
                             "test": {
                               "python": "(chunk := source.read(chunk_bytes))"
                             },
                             "body": [
                               {
                                 "kind": "AugAssign",
-                                "line": 71,
+                                "line": 85,
                                 "target": {
                                   "python": "size"
                                 },
@@ -22686,14 +22716,14 @@
                               },
                               {
                                 "kind": "If",
-                                "line": 72,
+                                "line": 86,
                                 "test": {
                                   "python": "size > maximum_bytes"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 73,
+                                    "line": 87,
                                     "exc": {
                                       "python": "OsmManagerError(ErrorCode.RESPONSE_LIMIT_EXCEEDED, 'Overpass response exceeds maximum_download_bytes', {'size_bytes': size, 'limit_bytes': maximum_bytes})"
                                     },
@@ -22704,14 +22734,14 @@
                               },
                               {
                                 "kind": "If",
-                                "line": 78,
+                                "line": 92,
                                 "test": {
                                   "python": "time.monotonic() - started > timeout_seconds"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 79,
+                                    "line": 93,
                                     "exc": {
                                       "python": "TimeoutError('Overpass total download timeout exceeded')"
                                     },
@@ -22722,7 +22752,7 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 80,
+                                "line": 94,
                                 "value": {
                                   "python": "output.write(chunk)"
                                 }
@@ -22734,7 +22764,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 81,
+                        "line": 95,
                         "targets": [
                           {
                             "python": "status"
@@ -22746,7 +22776,7 @@
                       },
                       {
                         "kind": "Return",
-                        "line": 82,
+                        "line": 96,
                         "value": {
                           "python": "HttpDownload(final_url=response.geturl(), size_bytes=size, status_code=int(status))"
                         }
@@ -22766,21 +22796,21 @@
           },
           {
             "kind": "ClassDef",
-            "line": 88,
+            "line": 102,
             "name": "DownloadedOsm",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "Expr",
-                "line": 89,
+                "line": 103,
                 "value": {
                   "python": "'One validated temporary Overpass response.'"
                 }
               },
               {
                 "kind": "AnnAssign",
-                "line": 91,
+                "line": 105,
                 "target": {
                   "python": "path"
                 },
@@ -22792,7 +22822,7 @@
               },
               {
                 "kind": "AnnAssign",
-                "line": 92,
+                "line": 106,
                 "target": {
                   "python": "size_bytes"
                 },
@@ -22804,7 +22834,7 @@
               },
               {
                 "kind": "AnnAssign",
-                "line": 93,
+                "line": 107,
                 "target": {
                   "python": "validation"
                 },
@@ -22824,7 +22854,7 @@
           },
           {
             "kind": "ClassDef",
-            "line": 96,
+            "line": 110,
             "name": "OsmFetcher",
             "bases": [
               {
@@ -22835,14 +22865,14 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 97,
+                "line": 111,
                 "value": {
                   "python": "'Minimal acquisition interface consumed by the cache service.'"
                 }
               },
               {
                 "kind": "FunctionDef",
-                "line": 99,
+                "line": 113,
                 "name": "fetch",
                 "args": {
                   "python": "self, bounds: BoundingBox, destination: Path"
@@ -22850,7 +22880,7 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 99,
+                    "line": 113,
                     "value": {
                       "python": "..."
                     }
@@ -22868,21 +22898,21 @@
           },
           {
             "kind": "ClassDef",
-            "line": 102,
+            "line": 116,
             "name": "OverpassClient",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "Expr",
-                "line": 103,
+                "line": 117,
                 "value": {
                   "python": "'Fetch dataset-profile OSM XML within bounded non-crossing boxes.'"
                 }
               },
               {
                 "kind": "FunctionDef",
-                "line": 105,
+                "line": 119,
                 "name": "__init__",
                 "args": {
                   "python": "self, config: OsmManagerConfig, *, transport: HttpTransport | None=None, sleep: Callable[[float], None]=time.sleep, random_uniform: Callable[[float, float], float]=random.uniform"
@@ -22890,7 +22920,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 113,
+                    "line": 127,
                     "targets": [
                       {
                         "python": "self.config"
@@ -22902,7 +22932,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 114,
+                    "line": 128,
                     "targets": [
                       {
                         "python": "self.transport"
@@ -22914,7 +22944,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 115,
+                    "line": 129,
                     "targets": [
                       {
                         "python": "self._sleep"
@@ -22926,7 +22956,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 116,
+                    "line": 130,
                     "targets": [
                       {
                         "python": "self._random_uniform"
@@ -22945,7 +22975,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 118,
+                "line": 132,
                 "name": "fetch",
                 "args": {
                   "python": "self, bounds: BoundingBox, destination: Path"
@@ -22953,14 +22983,14 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 119,
+                    "line": 133,
                     "value": {
                       "python": "'Download and validate one Overpass bbox with bounded retry.'"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 120,
+                    "line": 134,
                     "targets": [
                       {
                         "python": "query"
@@ -22972,7 +23002,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 121,
+                    "line": 135,
                     "value": {
                       "python": "self._fetch_query(query, destination)"
                     }
@@ -22986,22 +23016,22 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 123,
-                "name": "fetch_peaks",
+                "line": 137,
+                "name": "fetch_map_points",
                 "args": {
                   "python": "self, bounds: BoundingBox, destination: Path"
                 },
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 124,
+                    "line": 138,
                     "value": {
-                      "python": "'Fetch summit nodes and their tags inside a single map rectangle.'"
+                      "python": "'Fetch summits and trail landmarks in one map rectangle.'"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 125,
+                    "line": 139,
                     "targets": [
                       {
                         "python": "timeout"
@@ -23013,19 +23043,43 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 126,
+                    "line": 140,
+                    "targets": [
+                      {
+                        "python": "bbox"
+                      }
+                    ],
+                    "value": {
+                      "python": "bounds.as_overpass()"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 141,
+                    "targets": [
+                      {
+                        "python": "selectors"
+                      }
+                    ],
+                    "value": {
+                      "python": "''.join((f'''{('node' if kind == 'peak' else 'nwr')}[\"{key}\"=\"{value}\"]({bbox});''' for (key, value), kind in MAP_POINT_KINDS.items()))"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 146,
                     "targets": [
                       {
                         "python": "query"
                       }
                     ],
                     "value": {
-                      "python": "f'[out:xml][timeout:{timeout}];node[\"natural\"=\"peak\"]({bounds.as_overpass()});out body;'"
+                      "python": "f'[out:xml][timeout:{timeout}];({selectors});(._;>;);out body center;'"
                     }
                   },
                   {
                     "kind": "Return",
-                    "line": 127,
+                    "line": 147,
                     "value": {
                       "python": "self._fetch_query(query, destination)"
                     }
@@ -23039,7 +23093,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 129,
+                "line": 149,
                 "name": "_fetch_query",
                 "args": {
                   "python": "self, query: str, destination: Path"
@@ -23047,7 +23101,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 130,
+                    "line": 150,
                     "targets": [
                       {
                         "python": "body"
@@ -23059,7 +23113,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 131,
+                    "line": 151,
                     "targets": [
                       {
                         "python": "headers"
@@ -23071,7 +23125,7 @@
                   },
                   {
                     "kind": "AnnAssign",
-                    "line": 137,
+                    "line": 157,
                     "target": {
                       "python": "last_error"
                     },
@@ -23085,7 +23139,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 138,
+                    "line": 158,
                     "target": {
                       "python": "attempt"
                     },
@@ -23095,11 +23149,11 @@
                     "body": [
                       {
                         "kind": "Try",
-                        "line": 139,
+                        "line": 159,
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 140,
+                            "line": 160,
                             "targets": [
                               {
                                 "python": "result"
@@ -23111,14 +23165,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 149,
+                            "line": 169,
                             "value": {
                               "python": "_validate_final_url(self.config.overpass_url, result.final_url)"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 150,
+                            "line": 170,
                             "targets": [
                               {
                                 "python": "validation"
@@ -23130,7 +23184,7 @@
                           },
                           {
                             "kind": "Return",
-                            "line": 151,
+                            "line": 171,
                             "value": {
                               "python": "DownloadedOsm(path=destination, size_bytes=result.size_bytes, validation=validation)"
                             }
@@ -23139,7 +23193,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 154,
+                            "line": 174,
                             "type": {
                               "python": "OsmManagerError"
                             },
@@ -23147,14 +23201,14 @@
                             "body": [
                               {
                                 "kind": "If",
-                                "line": 155,
+                                "line": 175,
                                 "test": {
                                   "python": "error.code in {ErrorCode.RESPONSE_LIMIT_EXCEEDED, ErrorCode.OSM_DATA_INVALID}"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 159,
+                                    "line": 179,
                                     "exc": null,
                                     "cause": null
                                   }
@@ -23163,7 +23217,7 @@
                               },
                               {
                                 "kind": "Assign",
-                                "line": 160,
+                                "line": 180,
                                 "targets": [
                                   {
                                     "python": "last_error"
@@ -23177,7 +23231,7 @@
                           },
                           {
                             "kind": "ExceptHandler",
-                            "line": 161,
+                            "line": 181,
                             "type": {
                               "python": "urllib.error.HTTPError"
                             },
@@ -23185,14 +23239,14 @@
                             "body": [
                               {
                                 "kind": "If",
-                                "line": 162,
+                                "line": 182,
                                 "test": {
                                   "python": "error.code != 429 and error.code < 500"
                                 },
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 163,
+                                    "line": 183,
                                     "exc": {
                                       "python": "OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, f'Overpass request failed with HTTP {error.code}', {'http_status': error.code, 'attempt': attempt + 1})"
                                     },
@@ -23205,7 +23259,7 @@
                               },
                               {
                                 "kind": "Assign",
-                                "line": 168,
+                                "line": 188,
                                 "targets": [
                                   {
                                     "python": "last_error"
@@ -23219,7 +23273,7 @@
                           },
                           {
                             "kind": "ExceptHandler",
-                            "line": 169,
+                            "line": 189,
                             "type": {
                               "python": "(urllib.error.URLError, TimeoutError, OSError)"
                             },
@@ -23227,7 +23281,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 170,
+                                "line": 190,
                                 "targets": [
                                   {
                                     "python": "last_error"
@@ -23245,14 +23299,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 171,
+                        "line": 191,
                         "test": {
                           "python": "attempt < self.config.maximum_retry_count"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 172,
+                            "line": 192,
                             "targets": [
                               {
                                 "python": "backoff"
@@ -23264,7 +23318,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 173,
+                            "line": 193,
                             "targets": [
                               {
                                 "python": "jitter"
@@ -23276,7 +23330,7 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 174,
+                            "line": 194,
                             "value": {
                               "python": "self._sleep(backoff + jitter)"
                             }
@@ -23289,7 +23343,7 @@
                   },
                   {
                     "kind": "Raise",
-                    "line": 175,
+                    "line": 195,
                     "exc": {
                       "python": "OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, 'Overpass is unavailable after bounded retries', {'attempt_count': self.config.maximum_retry_count + 1, 'endpoint': self.config.overpass_url, 'last_error': type(last_error).__name__ if last_error else 'unknown'})"
                     },
@@ -23310,7 +23364,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 186,
+            "line": 206,
             "name": "build_overpass_query",
             "args": {
               "python": "bounds: BoundingBox, timeout_seconds: float"
@@ -23318,14 +23372,14 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 187,
+                "line": 207,
                 "value": {
                   "python": "'Build the stable dataset profile v1 Overpass QL request.'"
                 }
               },
               {
                 "kind": "Assign",
-                "line": 188,
+                "line": 208,
                 "targets": [
                   {
                     "python": "timeout"
@@ -23337,7 +23391,7 @@
               },
               {
                 "kind": "Return",
-                "line": 189,
+                "line": 209,
                 "value": {
                   "python": "f'[out:xml][timeout:{timeout}];(way[\"highway\"]({bounds.as_overpass()}););(._;>;);out meta;'"
                 }
@@ -23351,7 +23405,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 194,
+            "line": 214,
             "name": "_validate_final_url",
             "args": {
               "python": "expected: str, actual: str"
@@ -23359,7 +23413,7 @@
             "body": [
               {
                 "kind": "Assign",
-                "line": 195,
+                "line": 215,
                 "targets": [
                   {
                     "python": "expected_parts"
@@ -23371,7 +23425,7 @@
               },
               {
                 "kind": "Assign",
-                "line": 196,
+                "line": 216,
                 "targets": [
                   {
                     "python": "actual_parts"
@@ -23383,14 +23437,14 @@
               },
               {
                 "kind": "If",
-                "line": 197,
+                "line": 217,
                 "test": {
                   "python": "actual_parts.scheme != 'https' or actual_parts.hostname != expected_parts.hostname"
                 },
                 "body": [
                   {
                     "kind": "Raise",
-                    "line": 198,
+                    "line": 218,
                     "exc": {
                       "python": "OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, 'Overpass redirected to an unexpected host or scheme', {'expected_host': expected_parts.hostname, 'actual_host': actual_parts.hostname})"
                     },
@@ -23408,7 +23462,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 205,
+            "line": 225,
             "name": "dataset_profile_metadata",
             "args": {
               "python": ""
@@ -23416,14 +23470,14 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 206,
+                "line": 226,
                 "value": {
                   "python": "'Return stable acquisition-profile identifiers for manifests/capabilities.'"
                 }
               },
               {
                 "kind": "Return",
-                "line": 207,
+                "line": 227,
                 "value": {
                   "python": "{'dataset_profile': DATASET_PROFILE, 'query_template_version': OVERPASS_QUERY_TEMPLATE_VERSION}"
                 }
@@ -238300,7 +238354,7 @@
     },
     {
       "path": "web/backend/warpbuster_web/config.py",
-      "sha256": "f8f0de6dea7b2bc1671a892874fc8379dff4d32d4377306af2c87c0f767ef00d",
+      "sha256": "2b6f6dd8cdd8fb3b63154a10be372d7e6f735ccf7b47ba7c6b9b401027d75e81",
       "description": "Explicit deployment and resource limits, separate from detector thresholds.",
       "symbols": [
         {
@@ -238566,7 +238620,7 @@
               "default": {
                 "python": "None"
               },
-              "source_line": "maps_overpass_url: str | None = None  # Prefer this endpoint for map peak tags."
+              "source_line": "maps_overpass_url: str | None = None  # Prefer this endpoint for offline map points."
             },
             {
               "name": "max_sessions",
@@ -248405,7 +248459,7 @@
     },
     {
       "path": "web/backend/warpbuster_web/maps_generation.py",
-      "sha256": "4780f84ba97be953480205c2bb347bcb4c364ea21e35b2502536cf35d917c20e",
+      "sha256": "30f3d7bc07027b4b73c75a979e4808dc45df263c96eee8b9d0989c169c9e82cb",
       "description": "Build and cache private offline map packages from bounded public data requests.",
       "symbols": [
         {
@@ -248553,20 +248607,20 @@
           "returns": null
         },
         {
-          "id": "web/backend/warpbuster_web/maps_generation.py::_write_peaks",
+          "id": "web/backend/warpbuster_web/maps_generation.py::_write_map_points",
           "kind": "FunctionDef",
           "line": 255,
-          "end_line": 271,
+          "end_line": 286,
           "description": null,
           "decorators": [],
-          "arguments": "source, bounds, stream",
+          "arguments": "source, bounds, summits, trail_points",
           "returns": null
         },
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_contour_lines",
           "kind": "FunctionDef",
-          "line": 274,
-          "end_line": 308,
+          "line": 289,
+          "end_line": 323,
           "description": null,
           "decorators": [],
           "arguments": "source_path, bounds, stream, deadline",
@@ -248575,8 +248629,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_run",
           "kind": "FunctionDef",
-          "line": 311,
-          "end_line": 325,
+          "line": 326,
+          "end_line": 340,
           "description": null,
           "decorators": [],
           "arguments": "command, deadline, *, source=False",
@@ -248585,8 +248639,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator",
           "kind": "ClassDef",
-          "line": 328,
-          "end_line": 563,
+          "line": 343,
+          "end_line": 598,
           "description": null,
           "decorators": [],
           "bases": [],
@@ -248596,8 +248650,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.__init__",
           "kind": "FunctionDef",
-          "line": 329,
-          "end_line": 335,
+          "line": 344,
+          "end_line": 350,
           "description": null,
           "decorators": [],
           "arguments": "self, config, private_directory",
@@ -248606,8 +248660,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator._basemap",
           "kind": "FunctionDef",
-          "line": 337,
-          "end_line": 347,
+          "line": 352,
+          "end_line": 362,
           "description": null,
           "decorators": [],
           "arguments": "self, deadline",
@@ -248616,8 +248670,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.prune",
           "kind": "FunctionDef",
-          "line": 349,
-          "end_line": 367,
+          "line": 364,
+          "end_line": 382,
           "description": null,
           "decorators": [],
           "arguments": "self, *, force=False",
@@ -248626,8 +248680,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.prepare",
           "kind": "FunctionDef",
-          "line": 369,
-          "end_line": 563,
+          "line": 384,
+          "end_line": 598,
           "description": null,
           "decorators": [],
           "arguments": "self, cells, coverage_config",
@@ -248636,999 +248690,1155 @@
       ],
       "decision_points": [
         {
-          "node": 165,
+          "node": 166,
           "kind": "Try",
           "line": 88,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 305,
+          "node": 306,
           "kind": "ExceptHandler",
           "line": 90,
           "python": "Exception"
         },
         {
-          "node": 811,
+          "node": 835,
           "kind": "BoolOp",
           "line": 91,
           "python": "error.__cause__ or error"
         },
         {
-          "node": 813,
+          "node": 837,
           "kind": "IfExp",
           "line": 92,
           "python": "isinstance(upstream, OsmManagerError)"
         },
         {
-          "node": 815,
+          "node": 839,
           "kind": "BoolOp",
           "line": 93,
           "python": "upstream.__cause__ or upstream"
         },
         {
-          "node": 817,
+          "node": 841,
           "kind": "IfExp",
           "line": 94,
           "python": "isinstance(cause, urllib.error.HTTPError)"
         },
         {
-          "node": 819,
+          "node": 843,
           "kind": "IfExp",
           "line": 95,
           "python": "isinstance(cause, subprocess.CalledProcessError)"
         },
         {
-          "node": 513,
+          "node": 521,
           "kind": "If",
           "line": 96,
           "python": "isinstance(cause, urllib.error.URLError) and isinstance(cause.reason, Exception)"
         },
         {
-          "node": 820,
+          "node": 844,
           "kind": "BoolOp",
           "line": 96,
           "python": "isinstance(cause, urllib.error.URLError) and isinstance(cause.reason, Exception)"
         },
         {
-          "node": 1296,
+          "node": 1346,
           "kind": "IfExp",
           "line": 103,
           "python": "isinstance(error, BuildError)"
         },
         {
-          "node": 515,
+          "node": 523,
           "kind": "Raise",
           "line": 109,
           "python": "raise"
         },
         {
-          "node": 1308,
+          "node": 1358,
           "kind": "comprehension",
           "line": 119,
           "python": " for cell in cells"
         },
         {
-          "node": 1311,
+          "node": 1361,
           "kind": "comprehension",
           "line": 119,
           "python": " for cell in cells"
         },
         {
-          "node": 1314,
+          "node": 1364,
           "kind": "comprehension",
           "line": 120,
           "python": " for cell in cells"
         },
         {
-          "node": 1317,
+          "node": 1367,
           "kind": "comprehension",
           "line": 120,
           "python": " for cell in cells"
         },
         {
-          "node": 171,
+          "node": 172,
           "kind": "If",
-          "line": 122,
-          "python": "columns * (south_y - north_y + 1) > config.maximum_ensure_cells"
-        },
-        {
-          "node": 316,
-          "kind": "Compare",
           "line": 122,
           "python": "columns * (south_y - north_y + 1) > config.maximum_ensure_cells"
         },
         {
           "node": 317,
+          "kind": "Compare",
+          "line": 122,
+          "python": "columns * (south_y - north_y + 1) > config.maximum_ensure_cells"
+        },
+        {
+          "node": 318,
           "kind": "Raise",
           "line": 123,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
-          "node": 1328,
+          "node": 1378,
           "kind": "comprehension",
           "line": 127,
           "python": " for y in range(north_y, south_y + 1)"
         },
         {
-          "node": 173,
+          "node": 174,
           "kind": "If",
-          "line": 129,
-          "python": "area > config.maximum_requested_area_km2"
-        },
-        {
-          "node": 320,
-          "kind": "Compare",
           "line": 129,
           "python": "area > config.maximum_requested_area_km2"
         },
         {
           "node": 321,
+          "kind": "Compare",
+          "line": 129,
+          "python": "area > config.maximum_requested_area_km2"
+        },
+        {
+          "node": 322,
           "kind": "Raise",
           "line": 130,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
-          "node": 3019,
+          "node": 3204,
           "kind": "comprehension",
           "line": 134,
           "python": " for box in boxes"
         },
         {
-          "node": 3022,
+          "node": 3207,
           "kind": "comprehension",
           "line": 135,
           "python": " for box in boxes"
         },
         {
-          "node": 3025,
+          "node": 3210,
           "kind": "comprehension",
           "line": 136,
           "python": " for box in boxes"
         },
         {
-          "node": 3028,
+          "node": 3213,
           "kind": "comprehension",
           "line": 137,
           "python": " for box in boxes"
         },
         {
-          "node": 1346,
+          "node": 1396,
           "kind": "IfExp",
           "line": 143,
           "python": "lat >= 0"
         },
         {
-          "node": 1349,
+          "node": 1399,
           "kind": "IfExp",
           "line": 143,
           "python": "lon >= 0"
         },
         {
-          "node": 1937,
+          "node": 2036,
           "kind": "Compare",
           "line": 143,
           "python": "lat >= 0"
         },
         {
-          "node": 1943,
+          "node": 2042,
           "kind": "Compare",
           "line": 143,
           "python": "lon >= 0"
         },
         {
-          "node": 556,
+          "node": 564,
           "kind": "comprehension",
           "line": 144,
           "python": " for lon in range(math.floor(bounds.west), math.ceil(bounds.east))"
         },
         {
-          "node": 557,
+          "node": 565,
           "kind": "comprehension",
           "line": 145,
           "python": " for lat in range(math.floor(bounds.south), math.ceil(bounds.north))"
         },
         {
-          "node": 179,
+          "node": 180,
           "kind": "If",
-          "line": 147,
-          "python": "len(tiles) > MAX_DEM_TILES"
-        },
-        {
-          "node": 330,
-          "kind": "Compare",
           "line": 147,
           "python": "len(tiles) > MAX_DEM_TILES"
         },
         {
           "node": 331,
+          "kind": "Compare",
+          "line": 147,
+          "python": "len(tiles) > MAX_DEM_TILES"
+        },
+        {
+          "node": 332,
           "kind": "Raise",
           "line": 148,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
-          "node": 183,
+          "node": 184,
           "kind": "If",
-          "line": 154,
-          "python": "remaining <= 0"
-        },
-        {
-          "node": 336,
-          "kind": "Compare",
           "line": 154,
           "python": "remaining <= 0"
         },
         {
           "node": 337,
+          "kind": "Compare",
+          "line": 154,
+          "python": "remaining <= 0"
+        },
+        {
+          "node": 338,
           "kind": "Raise",
           "line": 155,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE')"
         },
         {
-          "node": 187,
+          "node": 188,
           "kind": "Try",
           "line": 163,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 343,
+          "node": 344,
           "kind": "If",
           "line": 168,
           "python": "len(raw) > BUILD_INDEX_BYTES"
         },
         {
-          "node": 578,
+          "node": 586,
           "kind": "Compare",
           "line": 168,
           "python": "len(raw) > BUILD_INDEX_BYTES"
         },
         {
-          "node": 579,
+          "node": 587,
           "kind": "Raise",
           "line": 169,
           "python": "raise ValueError('Protomaps build index exceeds byte limit')"
         },
         {
-          "node": 345,
+          "node": 346,
           "kind": "If",
           "line": 171,
           "python": "not isinstance(entries, list)"
         },
         {
-          "node": 583,
+          "node": 591,
           "kind": "Raise",
           "line": 172,
           "python": "raise ValueError('Protomaps build index must be a list')"
         },
         {
-          "node": 347,
+          "node": 348,
           "kind": "For",
           "line": 174,
           "python": "entry in entries"
         },
         {
-          "node": 588,
+          "node": 596,
           "kind": "If",
           "line": 175,
           "python": "not isinstance(entry, dict)"
         },
         {
-          "node": 916,
+          "node": 940,
           "kind": "Continue",
           "line": 176,
           "python": "continue"
         },
         {
-          "node": 1399,
+          "node": 1449,
           "kind": "comprehension",
           "line": 177,
           "python": " for field in ('key', 'version', 'b3sum')"
         },
         {
-          "node": 590,
+          "node": 598,
           "kind": "If",
           "line": 178,
           "python": "not all((isinstance(value, str) for value in (key, version, checksum))) or not (BUILD_FILENAME.fullmatch(key) and BUILD_VERSION.fullmatch(version) and BUILD_HASH.fullmatch(checksum))"
         },
         {
-          "node": 919,
+          "node": 943,
           "kind": "BoolOp",
           "line": 178,
           "python": "not all((isinstance(value, str) for value in (key, version, checksum))) or not (BUILD_FILENAME.fullmatch(key) and BUILD_VERSION.fullmatch(version) and BUILD_HASH.fullmatch(checksum))"
         },
         {
-          "node": 3047,
+          "node": 3232,
           "kind": "comprehension",
           "line": 178,
           "python": " for value in (key, version, checksum)"
         },
         {
-          "node": 1992,
+          "node": 2091,
           "kind": "BoolOp",
           "line": 179,
           "python": "BUILD_FILENAME.fullmatch(key) and BUILD_VERSION.fullmatch(version) and BUILD_HASH.fullmatch(checksum)"
         },
         {
-          "node": 920,
+          "node": 944,
           "kind": "Continue",
           "line": 183,
           "python": "continue"
         },
         {
-          "node": 591,
+          "node": 599,
           "kind": "Try",
           "line": 184,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 922,
+          "node": 946,
           "kind": "ExceptHandler",
           "line": 186,
           "python": "ValueError"
         },
         {
-          "node": 1405,
+          "node": 1455,
           "kind": "Continue",
           "line": 187,
           "python": "continue"
         },
         {
-          "node": 592,
+          "node": 600,
           "kind": "If",
           "line": 188,
           "python": "latest is None or key > latest[0]"
         },
         {
-          "node": 923,
+          "node": 947,
           "kind": "BoolOp",
           "line": 188,
           "python": "latest is None or key > latest[0]"
         },
         {
-          "node": 1407,
+          "node": 1457,
           "kind": "Compare",
           "line": 188,
           "python": "latest is None"
         },
         {
-          "node": 1408,
+          "node": 1458,
           "kind": "Compare",
           "line": 188,
           "python": "key > latest[0]"
         },
         {
-          "node": 348,
+          "node": 349,
           "kind": "If",
           "line": 190,
           "python": "latest is None"
         },
         {
-          "node": 593,
+          "node": 601,
           "kind": "Compare",
           "line": 190,
           "python": "latest is None"
         },
         {
-          "node": 594,
+          "node": 602,
           "kind": "Raise",
           "line": 191,
           "python": "raise ValueError('No compatible global Protomaps build in the index')"
         },
         {
-          "node": 349,
+          "node": 350,
           "kind": "ExceptHandler",
           "line": 192,
           "python": "(OSError, ValueError)"
         },
         {
-          "node": 596,
+          "node": 604,
           "kind": "Raise",
           "line": 193,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
-          "node": 192,
+          "node": 193,
           "kind": "If",
           "line": 200,
           "python": "not isinstance(value, str)"
         },
         {
-          "node": 193,
+          "node": 194,
           "kind": "Try",
           "line": 202,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 359,
+          "node": 360,
           "kind": "ExceptHandler",
           "line": 204,
           "python": "ValueError"
         },
         {
-          "node": 194,
+          "node": 195,
           "kind": "If",
           "line": 206,
           "python": "timestamp.tzinfo is None"
         },
         {
-          "node": 360,
+          "node": 361,
           "kind": "Compare",
           "line": 206,
           "python": "timestamp.tzinfo is None"
         },
         {
-          "node": 199,
+          "node": 200,
           "kind": "Try",
           "line": 214,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 637,
+          "node": 645,
           "kind": "While",
           "line": 220,
           "python": "(chunk := response.read(64 * 1024))"
         },
         {
-          "node": 971,
+          "node": 995,
           "kind": "If",
           "line": 223,
           "python": "size > DEM_TILE_BYTES"
         },
         {
-          "node": 1448,
+          "node": 1498,
           "kind": "Compare",
           "line": 223,
           "python": "size > DEM_TILE_BYTES"
         },
         {
-          "node": 1450,
+          "node": 1500,
           "kind": "Raise",
           "line": 230,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
-          "node": 371,
+          "node": 372,
           "kind": "ExceptHandler",
           "line": 232,
           "python": "urllib.error.HTTPError"
         },
         {
-          "node": 639,
+          "node": 647,
           "kind": "Raise",
           "line": 233,
           "python": "raise BuildError('MAP_NO_COVERAGE' if error.code == 404 else 'MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
-          "node": 1455,
+          "node": 1505,
           "kind": "IfExp",
           "line": 234,
           "python": "error.code == 404"
         },
         {
-          "node": 2037,
+          "node": 2136,
           "kind": "Compare",
           "line": 234,
           "python": "error.code == 404"
         },
         {
-          "node": 372,
+          "node": 373,
           "kind": "ExceptHandler",
           "line": 236,
           "python": "OSError"
         },
         {
-          "node": 641,
+          "node": 649,
           "kind": "Raise",
           "line": 237,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
-          "node": 203,
+          "node": 204,
           "kind": "For",
           "line": 256,
-          "python": "node in ElementTree.parse(source).getroot().findall('node')"
-        },
-        {
-          "node": 990,
-          "kind": "comprehension",
-          "line": 259,
-          "python": " for tag in node.findall('tag') if 'k' in tag.attrib and 'v' in tag.attrib"
-        },
-        {
-          "node": 1474,
-          "kind": "BoolOp",
-          "line": 260,
-          "python": "'k' in tag.attrib and 'v' in tag.attrib"
-        },
-        {
-          "node": 2061,
-          "kind": "Compare",
-          "line": 260,
-          "python": "'k' in tag.attrib"
-        },
-        {
-          "node": 2062,
-          "kind": "Compare",
-          "line": 260,
-          "python": "'v' in tag.attrib"
+          "python": "element in ElementTree.parse(source).getroot()"
         },
         {
           "node": 385,
           "kind": "If",
-          "line": 263,
-          "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
+          "line": 257,
+          "python": "element.tag not in {'node', 'way', 'relation'}"
         },
         {
-          "node": 651,
-          "kind": "BoolOp",
-          "line": 263,
-          "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
-        },
-        {
-          "node": 998,
+          "node": 654,
           "kind": "Compare",
-          "line": 263,
-          "python": "tags.get('natural') != 'peak'"
+          "line": 257,
+          "python": "element.tag not in {'node', 'way', 'relation'}"
         },
         {
-          "node": 1485,
-          "kind": "BoolOp",
-          "line": 264,
-          "python": "bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north"
-        },
-        {
-          "node": 2074,
-          "kind": "Compare",
-          "line": 264,
-          "python": "bounds.west <= lon <= bounds.east"
-        },
-        {
-          "node": 2075,
-          "kind": "Compare",
-          "line": 264,
-          "python": "bounds.south <= lat <= bounds.north"
-        },
-        {
-          "node": 652,
+          "node": 655,
           "kind": "Continue",
-          "line": 266,
+          "line": 258,
           "python": "continue"
         },
         {
-          "node": 1003,
+          "node": 1017,
           "kind": "comprehension",
-          "line": 267,
-          "python": " for key in ('name', 'name:ru') if tags.get(key)"
+          "line": 261,
+          "python": " for tag in element.findall('tag') if 'k' in tag.attrib and 'v' in tag.attrib"
+        },
+        {
+          "node": 1530,
+          "kind": "BoolOp",
+          "line": 262,
+          "python": "'k' in tag.attrib and 'v' in tag.attrib"
+        },
+        {
+          "node": 2162,
+          "kind": "Compare",
+          "line": 262,
+          "python": "'k' in tag.attrib"
+        },
+        {
+          "node": 2163,
+          "kind": "Compare",
+          "line": 262,
+          "python": "'v' in tag.attrib"
+        },
+        {
+          "node": 1533,
+          "kind": "comprehension",
+          "line": 265,
+          "python": " for (key, value), kind in MAP_POINT_KINDS.items() if tags.get(key) == value"
+        },
+        {
+          "node": 2167,
+          "kind": "Compare",
+          "line": 265,
+          "python": "tags.get(key) == value"
         },
         {
           "node": 388,
           "kind": "If",
-          "line": 269,
-          "python": "ELEVATION_METRES.fullmatch(ele)"
+          "line": 268,
+          "python": "kind is None or (kind == 'peak' and element.tag != 'node')"
         },
         {
-          "node": 399,
-          "kind": "If",
-          "line": 281,
-          "python": "source.crs is None or source.crs.to_epsg() != 4326"
-        },
-        {
-          "node": 662,
+          "node": 660,
           "kind": "BoolOp",
-          "line": 281,
-          "python": "source.crs is None or source.crs.to_epsg() != 4326"
+          "line": 268,
+          "python": "kind is None or (kind == 'peak' and element.tag != 'node')"
         },
         {
-          "node": 1019,
+          "node": 1023,
           "kind": "Compare",
-          "line": 281,
-          "python": "source.crs is None"
+          "line": 268,
+          "python": "kind is None"
         },
         {
-          "node": 1020,
-          "kind": "Compare",
-          "line": 281,
-          "python": "source.crs.to_epsg() != 4326"
-        },
-        {
-          "node": 663,
-          "kind": "Raise",
-          "line": 282,
-          "python": "raise BuildError('MAP_PREPARATION_FAILED')"
-        },
-        {
-          "node": 404,
-          "kind": "If",
-          "line": 297,
-          "python": "min(heights.shape) < 2 or not heights.count()"
-        },
-        {
-          "node": 672,
+          "node": 1024,
           "kind": "BoolOp",
-          "line": 297,
-          "python": "min(heights.shape) < 2 or not heights.count()"
+          "line": 268,
+          "python": "kind == 'peak' and element.tag != 'node'"
         },
         {
-          "node": 1033,
+          "node": 1538,
           "kind": "Compare",
-          "line": 297,
-          "python": "min(heights.shape) < 2"
+          "line": 268,
+          "python": "kind == 'peak'"
         },
         {
-          "node": 410,
-          "kind": "For",
-          "line": 304,
-          "python": "height in range(first, math.ceil(float(heights.max())), CONTOUR_INTERVAL_M)"
-        },
-        {
-          "node": 687,
-          "kind": "For",
-          "line": 306,
-          "python": "line in contours.lines(height)"
-        },
-        {
-          "node": 1063,
-          "kind": "If",
-          "line": 307,
-          "python": "len(line) >= 2"
-        },
-        {
-          "node": 1571,
+          "node": 1539,
           "kind": "Compare",
-          "line": 307,
-          "python": "len(line) >= 2"
+          "line": 268,
+          "python": "element.tag != 'node'"
         },
         {
-          "node": 211,
-          "kind": "Try",
-          "line": 312,
-          "python": "handlers, orelse and finalbody are recorded in program"
-        },
-        {
-          "node": 416,
-          "kind": "ExceptHandler",
-          "line": 320,
-          "python": "FileNotFoundError"
-        },
-        {
-          "node": 690,
-          "kind": "Raise",
-          "line": 321,
-          "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE') from error"
-        },
-        {
-          "node": 417,
-          "kind": "ExceptHandler",
-          "line": 322,
-          "python": "subprocess.TimeoutExpired"
-        },
-        {
-          "node": 692,
-          "kind": "Raise",
-          "line": 323,
-          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
-        },
-        {
-          "node": 418,
-          "kind": "ExceptHandler",
-          "line": 324,
-          "python": "subprocess.CalledProcessError"
-        },
-        {
-          "node": 694,
-          "kind": "Raise",
-          "line": 325,
-          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE' if source else 'MAP_PREPARATION_FAILED') from error"
-        },
-        {
-          "node": 1589,
-          "kind": "IfExp",
-          "line": 325,
-          "python": "source"
-        },
-        {
-          "node": 427,
-          "kind": "If",
-          "line": 338,
-          "python": "self.config.maps_basemap_url is not None"
-        },
-        {
-          "node": 712,
-          "kind": "Compare",
-          "line": 338,
-          "python": "self.config.maps_basemap_url is not None"
-        },
-        {
-          "node": 428,
-          "kind": "If",
-          "line": 340,
-          "python": "self.basemap_build is None or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
-        },
-        {
-          "node": 714,
-          "kind": "BoolOp",
-          "line": 341,
-          "python": "self.basemap_build is None or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
-        },
-        {
-          "node": 1102,
-          "kind": "Compare",
-          "line": 341,
-          "python": "self.basemap_build is None"
-        },
-        {
-          "node": 1103,
-          "kind": "Compare",
-          "line": 342,
-          "python": "time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
-        },
-        {
-          "node": 432,
-          "kind": "If",
-          "line": 351,
-          "python": "not force and now - self.last_pruned < 60"
-        },
-        {
-          "node": 722,
-          "kind": "BoolOp",
-          "line": 351,
-          "python": "not force and now - self.last_pruned < 60"
-        },
-        {
-          "node": 1113,
-          "kind": "Compare",
-          "line": 351,
-          "python": "now - self.last_pruned < 60"
-        },
-        {
-          "node": 435,
-          "kind": "For",
-          "line": 355,
-          "python": "manifest in self.cache.directory.glob('*.json')"
-        },
-        {
-          "node": 730,
-          "kind": "If",
-          "line": 356,
-          "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
-        },
-        {
-          "node": 1122,
-          "kind": "Compare",
-          "line": 356,
-          "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
-        },
-        {
-          "node": 1124,
+          "node": 661,
           "kind": "Continue",
-          "line": 358,
+          "line": 269,
           "python": "continue"
         },
         {
-          "node": 731,
+          "node": 663,
+          "kind": "IfExp",
+          "line": 270,
+          "python": "element.tag == 'node'"
+        },
+        {
+          "node": 1026,
+          "kind": "Compare",
+          "line": 270,
+          "python": "element.tag == 'node'"
+        },
+        {
+          "node": 390,
+          "kind": "If",
+          "line": 271,
+          "python": "point is None"
+        },
+        {
+          "node": 664,
+          "kind": "Compare",
+          "line": 271,
+          "python": "point is None"
+        },
+        {
+          "node": 665,
+          "kind": "Continue",
+          "line": 272,
+          "python": "continue"
+        },
+        {
+          "node": 391,
           "kind": "Try",
-          "line": 359,
+          "line": 273,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1126,
+          "node": 667,
           "kind": "ExceptHandler",
-          "line": 361,
-          "python": "(ValueError, KeyError, TypeError)"
+          "line": 275,
+          "python": "(KeyError, ValueError)"
         },
         {
-          "node": 436,
+          "node": 1035,
+          "kind": "Continue",
+          "line": 276,
+          "python": "continue"
+        },
+        {
+          "node": 392,
+          "kind": "If",
+          "line": 277,
+          "python": "not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
+        },
+        {
+          "node": 1037,
+          "kind": "BoolOp",
+          "line": 277,
+          "python": "bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north"
+        },
+        {
+          "node": 1557,
+          "kind": "Compare",
+          "line": 277,
+          "python": "bounds.west <= lon <= bounds.east"
+        },
+        {
+          "node": 1558,
+          "kind": "Compare",
+          "line": 277,
+          "python": "bounds.south <= lat <= bounds.north"
+        },
+        {
+          "node": 669,
+          "kind": "Continue",
+          "line": 278,
+          "python": "continue"
+        },
+        {
+          "node": 1041,
+          "kind": "comprehension",
+          "line": 279,
+          "python": " for key in ('name', 'name:ru') if tags.get(key)"
+        },
+        {
+          "node": 395,
+          "kind": "If",
+          "line": 281,
+          "python": "kind in {'peak', 'pass'} and ELEVATION_METRES.fullmatch(ele)"
+        },
+        {
+          "node": 674,
+          "kind": "BoolOp",
+          "line": 281,
+          "python": "kind in {'peak', 'pass'} and ELEVATION_METRES.fullmatch(ele)"
+        },
+        {
+          "node": 1045,
+          "kind": "Compare",
+          "line": 281,
+          "python": "kind in {'peak', 'pass'}"
+        },
+        {
+          "node": 396,
+          "kind": "If",
+          "line": 283,
+          "python": "kind == 'peak'"
+        },
+        {
+          "node": 676,
+          "kind": "Compare",
+          "line": 283,
+          "python": "kind == 'peak'"
+        },
+        {
+          "node": 406,
+          "kind": "If",
+          "line": 296,
+          "python": "source.crs is None or source.crs.to_epsg() != 4326"
+        },
+        {
+          "node": 681,
+          "kind": "BoolOp",
+          "line": 296,
+          "python": "source.crs is None or source.crs.to_epsg() != 4326"
+        },
+        {
+          "node": 1058,
+          "kind": "Compare",
+          "line": 296,
+          "python": "source.crs is None"
+        },
+        {
+          "node": 1059,
+          "kind": "Compare",
+          "line": 296,
+          "python": "source.crs.to_epsg() != 4326"
+        },
+        {
+          "node": 682,
+          "kind": "Raise",
+          "line": 297,
+          "python": "raise BuildError('MAP_PREPARATION_FAILED')"
+        },
+        {
+          "node": 411,
+          "kind": "If",
+          "line": 312,
+          "python": "min(heights.shape) < 2 or not heights.count()"
+        },
+        {
+          "node": 691,
+          "kind": "BoolOp",
+          "line": 312,
+          "python": "min(heights.shape) < 2 or not heights.count()"
+        },
+        {
+          "node": 1072,
+          "kind": "Compare",
+          "line": 312,
+          "python": "min(heights.shape) < 2"
+        },
+        {
+          "node": 417,
           "kind": "For",
-          "line": 364,
-          "python": "archive in self.cache.directory.glob('*.zip')"
+          "line": 319,
+          "python": "height in range(first, math.ceil(float(heights.max())), CONTOUR_INTERVAL_M)"
         },
         {
-          "node": 734,
+          "node": 706,
+          "kind": "For",
+          "line": 321,
+          "python": "line in contours.lines(height)"
+        },
+        {
+          "node": 1102,
           "kind": "If",
-          "line": 365,
-          "python": "archive.stem not in kept"
+          "line": 322,
+          "python": "len(line) >= 2"
         },
         {
-          "node": 1130,
+          "node": 1651,
           "kind": "Compare",
-          "line": 365,
-          "python": "archive.stem not in kept"
+          "line": 322,
+          "python": "len(line) >= 2"
         },
         {
-          "node": 747,
-          "kind": "BoolOp",
-          "line": 374,
-          "python": "self.config.maps_overpass_url or self.config.osm_overpass_url or PEAKS_ORIGIN"
-        },
-        {
-          "node": 450,
-          "kind": "If",
-          "line": 398,
-          "python": "manifest.is_file()"
-        },
-        {
-          "node": 762,
+          "node": 212,
           "kind": "Try",
-          "line": 400,
+          "line": 327,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1179,
+          "node": 423,
           "kind": "ExceptHandler",
-          "line": 402,
-          "python": "PackageUnavailable"
+          "line": 335,
+          "python": "FileNotFoundError"
         },
         {
-          "node": 452,
-          "kind": "If",
-          "line": 409,
-          "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
-        },
-        {
-          "node": 764,
-          "kind": "BoolOp",
-          "line": 409,
-          "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
-        },
-        {
-          "node": 766,
+          "node": 709,
           "kind": "Raise",
-          "line": 411,
-          "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE')"
+          "line": 336,
+          "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE') from error"
         },
         {
-          "node": 1201,
-          "kind": "If",
-          "line": 431,
-          "python": "basemap_size > PACKAGE_BYTES"
-        },
-        {
-          "node": 1724,
-          "kind": "Compare",
-          "line": 431,
-          "python": "basemap_size > PACKAGE_BYTES"
-        },
-        {
-          "node": 1725,
-          "kind": "Raise",
-          "line": 432,
-          "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
-        },
-        {
-          "node": 1204,
-          "kind": "If",
-          "line": 436,
-          "python": "not isinstance(version, str)"
-        },
-        {
-          "node": 1206,
-          "kind": "If",
-          "line": 439,
-          "python": "source.version is not None and (source.version != version or not osm_timestamp)"
-        },
-        {
-          "node": 1734,
-          "kind": "BoolOp",
-          "line": 439,
-          "python": "source.version is not None and (source.version != version or not osm_timestamp)"
-        },
-        {
-          "node": 2292,
-          "kind": "Compare",
-          "line": 439,
-          "python": "source.version is not None"
-        },
-        {
-          "node": 2293,
-          "kind": "BoolOp",
-          "line": 439,
-          "python": "source.version != version or not osm_timestamp"
-        },
-        {
-          "node": 2825,
-          "kind": "Compare",
-          "line": 439,
-          "python": "source.version != version"
-        },
-        {
-          "node": 1735,
-          "kind": "Raise",
-          "line": 440,
-          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE')"
-        },
-        {
-          "node": 1212,
-          "kind": "Try",
-          "line": 450,
-          "python": "handlers, orelse and finalbody are recorded in program"
-        },
-        {
-          "node": 1749,
+          "node": 424,
           "kind": "ExceptHandler",
-          "line": 452,
-          "python": "OsmManagerError"
+          "line": 337,
+          "python": "subprocess.TimeoutExpired"
         },
         {
-          "node": 2307,
+          "node": 711,
           "kind": "Raise",
-          "line": 453,
+          "line": 338,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
-          "node": 1222,
+          "node": 425,
+          "kind": "ExceptHandler",
+          "line": 339,
+          "python": "subprocess.CalledProcessError"
+        },
+        {
+          "node": 713,
+          "kind": "Raise",
+          "line": 340,
+          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE' if source else 'MAP_PREPARATION_FAILED') from error"
+        },
+        {
+          "node": 1669,
+          "kind": "IfExp",
+          "line": 340,
+          "python": "source"
+        },
+        {
+          "node": 434,
+          "kind": "If",
+          "line": 353,
+          "python": "self.config.maps_basemap_url is not None"
+        },
+        {
+          "node": 731,
+          "kind": "Compare",
+          "line": 353,
+          "python": "self.config.maps_basemap_url is not None"
+        },
+        {
+          "node": 435,
+          "kind": "If",
+          "line": 355,
+          "python": "self.basemap_build is None or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
+        },
+        {
+          "node": 733,
+          "kind": "BoolOp",
+          "line": 356,
+          "python": "self.basemap_build is None or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
+        },
+        {
+          "node": 1141,
+          "kind": "Compare",
+          "line": 356,
+          "python": "self.basemap_build is None"
+        },
+        {
+          "node": 1142,
+          "kind": "Compare",
+          "line": 357,
+          "python": "time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
+        },
+        {
+          "node": 439,
+          "kind": "If",
+          "line": 366,
+          "python": "not force and now - self.last_pruned < 60"
+        },
+        {
+          "node": 741,
+          "kind": "BoolOp",
+          "line": 366,
+          "python": "not force and now - self.last_pruned < 60"
+        },
+        {
+          "node": 1152,
+          "kind": "Compare",
+          "line": 366,
+          "python": "now - self.last_pruned < 60"
+        },
+        {
+          "node": 442,
           "kind": "For",
-          "line": 470,
+          "line": 370,
+          "python": "manifest in self.cache.directory.glob('*.json')"
+        },
+        {
+          "node": 749,
+          "kind": "If",
+          "line": 371,
+          "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
+        },
+        {
+          "node": 1161,
+          "kind": "Compare",
+          "line": 371,
+          "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
+        },
+        {
+          "node": 1163,
+          "kind": "Continue",
+          "line": 373,
+          "python": "continue"
+        },
+        {
+          "node": 750,
+          "kind": "Try",
+          "line": 374,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 1165,
+          "kind": "ExceptHandler",
+          "line": 376,
+          "python": "(ValueError, KeyError, TypeError)"
+        },
+        {
+          "node": 443,
+          "kind": "For",
+          "line": 379,
+          "python": "archive in self.cache.directory.glob('*.zip')"
+        },
+        {
+          "node": 753,
+          "kind": "If",
+          "line": 380,
+          "python": "archive.stem not in kept"
+        },
+        {
+          "node": 1169,
+          "kind": "Compare",
+          "line": 380,
+          "python": "archive.stem not in kept"
+        },
+        {
+          "node": 766,
+          "kind": "BoolOp",
+          "line": 390,
+          "python": "self.config.maps_overpass_url or self.config.osm_overpass_url or MAP_POINTS_ORIGIN"
+        },
+        {
+          "node": 1206,
+          "kind": "comprehension",
+          "line": 397,
+          "python": " for name in ('summit.json', 'summit.png', 'summit@2x.json', 'summit@2x.png')"
+        },
+        {
+          "node": 3899,
+          "kind": "comprehension",
+          "line": 408,
+          "python": " for sprite in sprites.values()"
+        },
+        {
+          "node": 458,
+          "kind": "If",
+          "line": 420,
+          "python": "manifest.is_file()"
+        },
+        {
+          "node": 783,
+          "kind": "Try",
+          "line": 422,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 1222,
+          "kind": "ExceptHandler",
+          "line": 424,
+          "python": "PackageUnavailable"
+        },
+        {
+          "node": 460,
+          "kind": "If",
+          "line": 431,
+          "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
+        },
+        {
+          "node": 785,
+          "kind": "BoolOp",
+          "line": 431,
+          "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
+        },
+        {
+          "node": 787,
+          "kind": "Raise",
+          "line": 433,
+          "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE')"
+        },
+        {
+          "node": 1244,
+          "kind": "If",
+          "line": 453,
+          "python": "basemap_size > PACKAGE_BYTES"
+        },
+        {
+          "node": 1808,
+          "kind": "Compare",
+          "line": 453,
+          "python": "basemap_size > PACKAGE_BYTES"
+        },
+        {
+          "node": 1809,
+          "kind": "Raise",
+          "line": 454,
+          "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
+        },
+        {
+          "node": 1247,
+          "kind": "If",
+          "line": 458,
+          "python": "not isinstance(version, str)"
+        },
+        {
+          "node": 1249,
+          "kind": "If",
+          "line": 461,
+          "python": "source.version is not None and (source.version != version or not osm_timestamp)"
+        },
+        {
+          "node": 1818,
+          "kind": "BoolOp",
+          "line": 461,
+          "python": "source.version is not None and (source.version != version or not osm_timestamp)"
+        },
+        {
+          "node": 2438,
+          "kind": "Compare",
+          "line": 461,
+          "python": "source.version is not None"
+        },
+        {
+          "node": 2439,
+          "kind": "BoolOp",
+          "line": 461,
+          "python": "source.version != version or not osm_timestamp"
+        },
+        {
+          "node": 3007,
+          "kind": "Compare",
+          "line": 461,
+          "python": "source.version != version"
+        },
+        {
+          "node": 1819,
+          "kind": "Raise",
+          "line": 462,
+          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE')"
+        },
+        {
+          "node": 1255,
+          "kind": "Try",
+          "line": 474,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 1833,
+          "kind": "ExceptHandler",
+          "line": 476,
+          "python": "OsmManagerError"
+        },
+        {
+          "node": 2453,
+          "kind": "Raise",
+          "line": 477,
+          "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
+        },
+        {
+          "node": 1268,
+          "kind": "For",
+          "line": 499,
           "python": "tile in tiles"
         },
         {
-          "node": 780,
+          "node": 803,
+          "kind": "For",
+          "line": 507,
+          "python": "(source_layer, layer_id, path) in (('peaks', 'summits', peaks), ('trail_points', 'trail-points', trail_points))"
+        },
+        {
+          "node": 1275,
           "kind": "If",
-          "line": 477,
-          "python": "peaks.stat().st_size"
+          "line": 511,
+          "python": "path.stat().st_size"
         },
         {
-          "node": 2347,
+          "node": 804,
+          "kind": "If",
+          "line": 515,
+          "python": "empty_layers"
+        },
+        {
+          "node": 2511,
           "kind": "comprehension",
-          "line": 482,
-          "python": " for layer in empty_style['layers'] if layer['id'] != 'summits'"
-        },
-        {
-          "node": 2879,
-          "kind": "Compare",
-          "line": 482,
-          "python": "layer['id'] != 'summits'"
-        },
-        {
-          "node": 1245,
-          "kind": "For",
           "line": 518,
-          "python": "suffix in ('.json', '.png', '@2x.json', '@2x.png')"
+          "python": " for layer in empty_style['layers'] if layer['id'] not in empty_layers"
         },
         {
-          "node": 1246,
+          "node": 3064,
+          "kind": "Compare",
+          "line": 518,
+          "python": "layer['id'] not in empty_layers"
+        },
+        {
+          "node": 1295,
           "kind": "For",
-          "line": 521,
+          "line": 554,
+          "python": "(name, sprite) in sprites.items()"
+        },
+        {
+          "node": 1296,
+          "kind": "For",
+          "line": 556,
           "python": "name in (*[f'{block}.pbf' for block in GLYPH_RANGES], 'OFL.txt')"
         },
         {
-          "node": 3278,
+          "node": 3473,
           "kind": "comprehension",
-          "line": 521,
+          "line": 556,
           "python": " for block in GLYPH_RANGES"
         },
         {
-          "node": 2950,
+          "node": 3135,
           "kind": "comprehension",
-          "line": 526,
+          "line": 561,
           "python": " for path in self.cache.directory.glob('*.zip')"
         },
         {
-          "node": 1250,
+          "node": 1300,
           "kind": "If",
-          "line": 527,
+          "line": 562,
           "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
         },
         {
-          "node": 1814,
+          "node": 1913,
           "kind": "BoolOp",
-          "line": 527,
+          "line": 562,
           "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
         },
         {
-          "node": 2412,
+          "node": 2572,
           "kind": "Compare",
-          "line": 527,
+          "line": 562,
           "python": "size > PACKAGE_BYTES"
         },
         {
-          "node": 2413,
+          "node": 2573,
           "kind": "Compare",
-          "line": 527,
+          "line": 562,
           "python": "used + size > CACHE_BYTES"
         },
         {
-          "node": 1815,
+          "node": 1914,
           "kind": "Raise",
-          "line": 528,
+          "line": 563,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         }
       ],
@@ -249861,6 +250071,9 @@
             "module": "warpbuster_osm_manager.overpass",
             "names": [
               {
+                "python": "MAP_POINT_KINDS"
+              },
+              {
                 "python": "OverpassClient"
               }
             ],
@@ -250015,7 +250228,7 @@
               }
             ],
             "value": {
-              "python": "'topographic-4'"
+              "python": "'topographic-5'"
             }
           },
           {
@@ -250143,7 +250356,7 @@
             "line": 49,
             "targets": [
               {
-                "python": "PEAKS_ORIGIN"
+                "python": "MAP_POINTS_ORIGIN"
               }
             ],
             "value": {
@@ -250155,7 +250368,7 @@
             "line": 50,
             "targets": [
               {
-                "python": "PEAKS_TIMEOUT_SECONDS"
+                "python": "MAP_POINTS_TIMEOUT_SECONDS"
               }
             ],
             "value": {
@@ -250167,7 +250380,7 @@
             "line": 51,
             "targets": [
               {
-                "python": "PEAKS_RESPONSE_BYTES"
+                "python": "MAP_POINTS_RESPONSE_BYTES"
               }
             ],
             "value": {
@@ -251314,62 +251527,152 @@
           {
             "kind": "FunctionDef",
             "line": 255,
-            "name": "_write_peaks",
+            "name": "_write_map_points",
             "args": {
-              "python": "source, bounds, stream"
+              "python": "source, bounds, summits, trail_points"
             },
             "body": [
               {
                 "kind": "For",
                 "line": 256,
                 "target": {
-                  "python": "node"
+                  "python": "element"
                 },
                 "iter": {
-                  "python": "ElementTree.parse(source).getroot().findall('node')"
+                  "python": "ElementTree.parse(source).getroot()"
                 },
                 "body": [
                   {
-                    "kind": "Assign",
-                    "line": 257,
-                    "targets": [
-                      {
-                        "python": "tags"
-                      }
-                    ],
-                    "value": {
-                      "python": "{tag.attrib['k']: tag.attrib['v'] for tag in node.findall('tag') if 'k' in tag.attrib and 'v' in tag.attrib}"
-                    }
-                  },
-                  {
-                    "kind": "Assign",
-                    "line": 262,
-                    "targets": [
-                      {
-                        "python": "(lon, lat)"
-                      }
-                    ],
-                    "value": {
-                      "python": "(float(node.attrib['lon']), float(node.attrib['lat']))"
-                    }
-                  },
-                  {
                     "kind": "If",
-                    "line": 263,
+                    "line": 257,
                     "test": {
-                      "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
+                      "python": "element.tag not in {'node', 'way', 'relation'}"
                     },
                     "body": [
                       {
                         "kind": "Continue",
-                        "line": 266
+                        "line": 258
                       }
                     ],
                     "orelse": []
                   },
                   {
                     "kind": "Assign",
-                    "line": 267,
+                    "line": 259,
+                    "targets": [
+                      {
+                        "python": "tags"
+                      }
+                    ],
+                    "value": {
+                      "python": "{tag.attrib['k']: tag.attrib['v'] for tag in element.findall('tag') if 'k' in tag.attrib and 'v' in tag.attrib}"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 264,
+                    "targets": [
+                      {
+                        "python": "kind"
+                      }
+                    ],
+                    "value": {
+                      "python": "next((kind for (key, value), kind in MAP_POINT_KINDS.items() if tags.get(key) == value), None)"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 268,
+                    "test": {
+                      "python": "kind is None or (kind == 'peak' and element.tag != 'node')"
+                    },
+                    "body": [
+                      {
+                        "kind": "Continue",
+                        "line": 269
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 270,
+                    "targets": [
+                      {
+                        "python": "point"
+                      }
+                    ],
+                    "value": {
+                      "python": "element if element.tag == 'node' else element.find('center')"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 271,
+                    "test": {
+                      "python": "point is None"
+                    },
+                    "body": [
+                      {
+                        "kind": "Continue",
+                        "line": 272
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "Try",
+                    "line": 273,
+                    "body": [
+                      {
+                        "kind": "Assign",
+                        "line": 274,
+                        "targets": [
+                          {
+                            "python": "(lon, lat)"
+                          }
+                        ],
+                        "value": {
+                          "python": "(float(point.attrib['lon']), float(point.attrib['lat']))"
+                        }
+                      }
+                    ],
+                    "handlers": [
+                      {
+                        "kind": "ExceptHandler",
+                        "line": 275,
+                        "type": {
+                          "python": "(KeyError, ValueError)"
+                        },
+                        "name": null,
+                        "body": [
+                          {
+                            "kind": "Continue",
+                            "line": 276
+                          }
+                        ]
+                      }
+                    ],
+                    "orelse": [],
+                    "finalbody": []
+                  },
+                  {
+                    "kind": "If",
+                    "line": 277,
+                    "test": {
+                      "python": "not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
+                    },
+                    "body": [
+                      {
+                        "kind": "Continue",
+                        "line": 278
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 279,
                     "targets": [
                       {
                         "python": "props"
@@ -251381,7 +251684,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 268,
+                    "line": 280,
                     "targets": [
                       {
                         "python": "ele"
@@ -251393,14 +251696,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 269,
+                    "line": 281,
                     "test": {
-                      "python": "ELEVATION_METRES.fullmatch(ele)"
+                      "python": "kind in {'peak', 'pass'} and ELEVATION_METRES.fullmatch(ele)"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 270,
+                        "line": 282,
                         "targets": [
                           {
                             "python": "props['ele']"
@@ -251414,11 +251717,29 @@
                     "orelse": []
                   },
                   {
-                    "kind": "Expr",
-                    "line": 271,
-                    "value": {
-                      "python": "_write_feature(stream, 'Point', [lon, lat], props)"
-                    }
+                    "kind": "If",
+                    "line": 283,
+                    "test": {
+                      "python": "kind == 'peak'"
+                    },
+                    "body": [
+                      {
+                        "kind": "Expr",
+                        "line": 284,
+                        "value": {
+                          "python": "_write_feature(summits, 'Point', [lon, lat], props)"
+                        }
+                      }
+                    ],
+                    "orelse": [
+                      {
+                        "kind": "Expr",
+                        "line": 286,
+                        "value": {
+                          "python": "_write_feature(trail_points, 'Point', [lon, lat], {'kind': kind, **props})"
+                        }
+                      }
+                    ]
                   }
                 ],
                 "orelse": []
@@ -251430,7 +251751,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 274,
+            "line": 289,
             "name": "_contour_lines",
             "args": {
               "python": "source_path, bounds, stream, deadline"
@@ -251438,7 +251759,7 @@
             "body": [
               {
                 "kind": "Import",
-                "line": 275,
+                "line": 290,
                 "names": [
                   {
                     "python": "contourpy"
@@ -251447,7 +251768,7 @@
               },
               {
                 "kind": "Import",
-                "line": 276,
+                "line": 291,
                 "names": [
                   {
                     "python": "numpy as np"
@@ -251456,7 +251777,7 @@
               },
               {
                 "kind": "Import",
-                "line": 277,
+                "line": 292,
                 "names": [
                   {
                     "python": "rasterio"
@@ -251465,7 +251786,7 @@
               },
               {
                 "kind": "ImportFrom",
-                "line": 278,
+                "line": 293,
                 "module": "rasterio.windows",
                 "names": [
                   {
@@ -251476,7 +251797,7 @@
               },
               {
                 "kind": "With",
-                "line": 280,
+                "line": 295,
                 "items": [
                   {
                     "python": "rasterio.open(source_path) as source"
@@ -251485,14 +251806,14 @@
                 "body": [
                   {
                     "kind": "If",
-                    "line": 281,
+                    "line": 296,
                     "test": {
                       "python": "source.crs is None or source.crs.to_epsg() != 4326"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 282,
+                        "line": 297,
                         "exc": {
                           "python": "BuildError('MAP_PREPARATION_FAILED')"
                         },
@@ -251503,7 +251824,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 283,
+                    "line": 298,
                     "targets": [
                       {
                         "python": "margin"
@@ -251515,7 +251836,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 284,
+                    "line": 299,
                     "targets": [
                       {
                         "python": "window"
@@ -251527,7 +251848,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 294,
+                    "line": 309,
                     "targets": [
                       {
                         "python": "window"
@@ -251539,7 +251860,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 296,
+                    "line": 311,
                     "targets": [
                       {
                         "python": "heights"
@@ -251551,14 +251872,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 297,
+                    "line": 312,
                     "test": {
                       "python": "min(heights.shape) < 2 or not heights.count()"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 298,
+                        "line": 313,
                         "value": null
                       }
                     ],
@@ -251566,7 +251887,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 299,
+                    "line": 314,
                     "targets": [
                       {
                         "python": "transform"
@@ -251578,7 +251899,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 300,
+                    "line": 315,
                     "targets": [
                       {
                         "python": "x"
@@ -251590,7 +251911,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 301,
+                    "line": 316,
                     "targets": [
                       {
                         "python": "y"
@@ -251602,7 +251923,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 302,
+                    "line": 317,
                     "targets": [
                       {
                         "python": "contours"
@@ -251614,7 +251935,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 303,
+                    "line": 318,
                     "targets": [
                       {
                         "python": "first"
@@ -251626,7 +251947,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 304,
+                    "line": 319,
                     "target": {
                       "python": "height"
                     },
@@ -251636,14 +251957,14 @@
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 305,
+                        "line": 320,
                         "value": {
                           "python": "_remaining(deadline)"
                         }
                       },
                       {
                         "kind": "For",
-                        "line": 306,
+                        "line": 321,
                         "target": {
                           "python": "line"
                         },
@@ -251653,14 +251974,14 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 307,
+                            "line": 322,
                             "test": {
                               "python": "len(line) >= 2"
                             },
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 308,
+                                "line": 323,
                                 "value": {
                                   "python": "_write_feature(stream, 'LineString', line.tolist(), {'ele': height})"
                                 }
@@ -251683,7 +252004,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 311,
+            "line": 326,
             "name": "_run",
             "args": {
               "python": "command, deadline, *, source=False"
@@ -251691,11 +252012,11 @@
             "body": [
               {
                 "kind": "Try",
-                "line": 312,
+                "line": 327,
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 313,
+                    "line": 328,
                     "value": {
                       "python": "subprocess.run(command, check=True, timeout=_remaining(deadline), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)"
                     }
@@ -251704,7 +252025,7 @@
                 "handlers": [
                   {
                     "kind": "ExceptHandler",
-                    "line": 320,
+                    "line": 335,
                     "type": {
                       "python": "FileNotFoundError"
                     },
@@ -251712,7 +252033,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 321,
+                        "line": 336,
                         "exc": {
                           "python": "BuildError('MAP_PACKAGE_UNAVAILABLE')"
                         },
@@ -251724,7 +252045,7 @@
                   },
                   {
                     "kind": "ExceptHandler",
-                    "line": 322,
+                    "line": 337,
                     "type": {
                       "python": "subprocess.TimeoutExpired"
                     },
@@ -251732,7 +252053,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 323,
+                        "line": 338,
                         "exc": {
                           "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                         },
@@ -251744,7 +252065,7 @@
                   },
                   {
                     "kind": "ExceptHandler",
-                    "line": 324,
+                    "line": 339,
                     "type": {
                       "python": "subprocess.CalledProcessError"
                     },
@@ -251752,7 +252073,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 325,
+                        "line": 340,
                         "exc": {
                           "python": "BuildError('MAP_SOURCE_UNAVAILABLE' if source else 'MAP_PREPARATION_FAILED')"
                         },
@@ -251773,14 +252094,14 @@
           },
           {
             "kind": "ClassDef",
-            "line": 328,
+            "line": 343,
             "name": "MapGenerator",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "FunctionDef",
-                "line": 329,
+                "line": 344,
                 "name": "__init__",
                 "args": {
                   "python": "self, config, private_directory"
@@ -251788,7 +252109,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 330,
+                    "line": 345,
                     "targets": [
                       {
                         "python": "self.config"
@@ -251800,7 +252121,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 331,
+                    "line": 346,
                     "targets": [
                       {
                         "python": "self.private_directory"
@@ -251812,7 +252133,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 332,
+                    "line": 347,
                     "targets": [
                       {
                         "python": "self.cache"
@@ -251824,7 +252145,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 333,
+                    "line": 348,
                     "targets": [
                       {
                         "python": "self.last_pruned"
@@ -251836,7 +252157,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 334,
+                    "line": 349,
                     "targets": [
                       {
                         "python": "self.basemap_build"
@@ -251848,7 +252169,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 335,
+                    "line": 350,
                     "targets": [
                       {
                         "python": "self.basemap_checked_at"
@@ -251865,7 +252186,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 337,
+                "line": 352,
                 "name": "_basemap",
                 "args": {
                   "python": "self, deadline"
@@ -251873,14 +252194,14 @@
                 "body": [
                   {
                     "kind": "If",
-                    "line": 338,
+                    "line": 353,
                     "test": {
                       "python": "self.config.maps_basemap_url is not None"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 339,
+                        "line": 354,
                         "value": {
                           "python": "BasemapBuild(self.config.maps_basemap_url)"
                         }
@@ -251890,14 +252211,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 340,
+                    "line": 355,
                     "test": {
                       "python": "self.basemap_build is None or time.monotonic() - self.basemap_checked_at >= BUILD_INDEX_AGE_SECONDS"
                     },
                     "body": [
                       {
                         "kind": "With",
-                        "line": 344,
+                        "line": 359,
                         "items": [
                           {
                             "python": "_stage('protomaps_index', timeout_seconds=BUILD_INDEX_TIMEOUT_SECONDS)"
@@ -251906,7 +252227,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 345,
+                            "line": 360,
                             "targets": [
                               {
                                 "python": "self.basemap_build"
@@ -251918,7 +252239,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 346,
+                            "line": 361,
                             "targets": [
                               {
                                 "python": "self.basemap_checked_at"
@@ -251935,7 +252256,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 347,
+                    "line": 362,
                     "value": {
                       "python": "self.basemap_build"
                     }
@@ -251947,7 +252268,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 349,
+                "line": 364,
                 "name": "prune",
                 "args": {
                   "python": "self, *, force=False"
@@ -251955,7 +252276,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 350,
+                    "line": 365,
                     "targets": [
                       {
                         "python": "now"
@@ -251967,14 +252288,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 351,
+                    "line": 366,
                     "test": {
                       "python": "not force and now - self.last_pruned < 60"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 352,
+                        "line": 367,
                         "value": null
                       }
                     ],
@@ -251982,7 +252303,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 353,
+                    "line": 368,
                     "targets": [
                       {
                         "python": "self.last_pruned"
@@ -251994,7 +252315,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 354,
+                    "line": 369,
                     "targets": [
                       {
                         "python": "kept"
@@ -252006,7 +252327,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 355,
+                    "line": 370,
                     "target": {
                       "python": "manifest"
                     },
@@ -252016,32 +252337,32 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 356,
+                        "line": 371,
                         "test": {
                           "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 357,
+                            "line": 372,
                             "value": {
                               "python": "manifest.unlink()"
                             }
                           },
                           {
                             "kind": "Continue",
-                            "line": 358
+                            "line": 373
                           }
                         ],
                         "orelse": []
                       },
                       {
                         "kind": "Try",
-                        "line": 359,
+                        "line": 374,
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 360,
+                            "line": 375,
                             "value": {
                               "python": "kept.add(json.loads(manifest.read_text())['sha256'])"
                             }
@@ -252050,7 +252371,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 361,
+                            "line": 376,
                             "type": {
                               "python": "(ValueError, KeyError, TypeError)"
                             },
@@ -252058,14 +252379,14 @@
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 362,
+                                "line": 377,
                                 "value": {
                                   "python": "LOG.warning('Maps state=cache_invalid code=MAP_PACKAGE_UNAVAILABLE')"
                                 }
                               },
                               {
                                 "kind": "Expr",
-                                "line": 363,
+                                "line": 378,
                                 "value": {
                                   "python": "manifest.unlink()"
                                 }
@@ -252081,7 +252402,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 364,
+                    "line": 379,
                     "target": {
                       "python": "archive"
                     },
@@ -252091,21 +252412,21 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 365,
+                        "line": 380,
                         "test": {
                           "python": "archive.stem not in kept"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 366,
+                            "line": 381,
                             "value": {
                               "python": "archive.unlink()"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 367,
+                            "line": 382,
                             "value": {
                               "python": "self.cache.verified.pop(archive.stem, None)"
                             }
@@ -252123,7 +252444,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 369,
+                "line": 384,
                 "name": "prepare",
                 "args": {
                   "python": "self, cells, coverage_config"
@@ -252131,7 +252452,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 370,
+                    "line": 385,
                     "targets": [
                       {
                         "python": "deadline"
@@ -252143,7 +252464,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 371,
+                    "line": 386,
                     "targets": [
                       {
                         "python": "bounds"
@@ -252155,7 +252476,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 372,
+                    "line": 387,
                     "targets": [
                       {
                         "python": "tiles"
@@ -252167,7 +252488,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 373,
+                    "line": 388,
                     "targets": [
                       {
                         "python": "source"
@@ -252179,19 +252500,19 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 374,
+                    "line": 389,
                     "targets": [
                       {
-                        "python": "peaks_origin"
+                        "python": "points_origin"
                       }
                     ],
                     "value": {
-                      "python": "self.config.maps_overpass_url or self.config.osm_overpass_url or PEAKS_ORIGIN"
+                      "python": "self.config.maps_overpass_url or self.config.osm_overpass_url or MAP_POINTS_ORIGIN"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 375,
+                    "line": 392,
                     "targets": [
                       {
                         "python": "bbox"
@@ -252203,7 +252524,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 376,
+                    "line": 393,
                     "targets": [
                       {
                         "python": "style_path"
@@ -252215,7 +252536,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 377,
+                    "line": 394,
                     "targets": [
                       {
                         "python": "style"
@@ -252227,33 +252548,45 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 378,
+                    "line": 395,
+                    "targets": [
+                      {
+                        "python": "sprites"
+                      }
+                    ],
+                    "value": {
+                      "python": "{name: style_path.with_name(name).read_bytes() for name in ('summit.json', 'summit.png', 'summit@2x.json', 'summit@2x.png')}"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 399,
                     "targets": [
                       {
                         "python": "key"
                       }
                     ],
                     "value": {
-                      "python": "hashlib.sha256(json.dumps([source.url, source.version, source.checksum, bbox, STYLE_VERSION, hashlib.sha256(style).hexdigest(), DEM_ORIGIN, peaks_origin, MIN_ZOOM, MAX_ZOOM, CONTOUR_INTERVAL_M]).encode()).hexdigest()"
+                      "python": "hashlib.sha256(json.dumps([source.url, source.version, source.checksum, bbox, STYLE_VERSION, hashlib.sha256(style).hexdigest(), [hashlib.sha256(sprite).hexdigest() for sprite in sprites.values()], DEM_ORIGIN, points_origin, MIN_ZOOM, MAX_ZOOM, CONTOUR_INTERVAL_M]).encode()).hexdigest()"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 395,
+                    "line": 417,
                     "value": {
                       "python": "self.cache.directory.mkdir(mode=448, exist_ok=True)"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 396,
+                    "line": 418,
                     "value": {
                       "python": "self.prune(force=True)"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 397,
+                    "line": 419,
                     "targets": [
                       {
                         "python": "manifest"
@@ -252265,14 +252598,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 398,
+                    "line": 420,
                     "test": {
                       "python": "manifest.is_file()"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 399,
+                        "line": 421,
                         "targets": [
                           {
                             "python": "info"
@@ -252284,11 +252617,11 @@
                       },
                       {
                         "kind": "Try",
-                        "line": 400,
+                        "line": 422,
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 401,
+                            "line": 423,
                             "value": {
                               "python": "self.cache.archive(info['sha256'], size=info['sizeBytes'])"
                             }
@@ -252297,7 +252630,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 402,
+                            "line": 424,
                             "type": {
                               "python": "PackageUnavailable"
                             },
@@ -252305,7 +252638,7 @@
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 403,
+                                "line": 425,
                                 "value": {
                                   "python": "manifest.unlink()"
                                 }
@@ -252316,21 +252649,21 @@
                         "orelse": [
                           {
                             "kind": "Expr",
-                            "line": 405,
+                            "line": 427,
                             "value": {
                               "python": "manifest.touch()"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 406,
+                            "line": 428,
                             "value": {
                               "python": "LOG.info('Maps stage=cache status=HIT size_bytes=%d', info['sizeBytes'])"
                             }
                           },
                           {
                             "kind": "Return",
-                            "line": 407,
+                            "line": 429,
                             "value": {
                               "python": "info"
                             }
@@ -252343,28 +252676,28 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 408,
+                    "line": 430,
                     "value": {
                       "python": "LOG.info('Maps stage=cache status=MISS')"
                     }
                   },
                   {
                     "kind": "If",
-                    "line": 409,
+                    "line": 431,
                     "test": {
                       "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
                     },
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 410,
+                        "line": 432,
                         "value": {
                           "python": "LOG.warning('Maps stage=toolchain status=FAILED code=MAP_PACKAGE_UNAVAILABLE')"
                         }
                       },
                       {
                         "kind": "Raise",
-                        "line": 411,
+                        "line": 433,
                         "exc": {
                           "python": "BuildError('MAP_PACKAGE_UNAVAILABLE')"
                         },
@@ -252375,7 +252708,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 412,
+                    "line": 434,
                     "items": [
                       {
                         "python": "TemporaryDirectory(prefix='map-build-', dir=self.private_directory) as work"
@@ -252384,7 +252717,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 413,
+                        "line": 435,
                         "targets": [
                           {
                             "python": "directory"
@@ -252396,7 +252729,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 414,
+                        "line": 436,
                         "targets": [
                           {
                             "python": "basemap"
@@ -252408,7 +252741,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 415,
+                        "line": 437,
                         "targets": [
                           {
                             "python": "contours"
@@ -252420,7 +252753,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 416,
+                        "line": 438,
                         "items": [
                           {
                             "python": "_stage('protomaps_extract')"
@@ -252429,14 +252762,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 417,
+                            "line": 439,
                             "value": {
                               "python": "_run(['pmtiles', 'extract', source.url, str(basemap), '--bbox=' + ','.join(map(str, bbox)), f'--minzoom={MIN_ZOOM}', f'--maxzoom={MAX_ZOOM}'], deadline, source=True)"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 430,
+                            "line": 452,
                             "targets": [
                               {
                                 "python": "basemap_size"
@@ -252448,14 +252781,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 431,
+                            "line": 453,
                             "test": {
                               "python": "basemap_size > PACKAGE_BYTES"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 432,
+                                "line": 454,
                                 "exc": {
                                   "python": "BuildError('MAP_LIMIT_EXCEEDED')"
                                 },
@@ -252466,7 +252799,7 @@
                           },
                           {
                             "kind": "With",
-                            "line": 433,
+                            "line": 455,
                             "items": [
                               {
                                 "python": "basemap.open('rb') as stream"
@@ -252475,7 +252808,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 434,
+                                "line": 456,
                                 "targets": [
                                   {
                                     "python": "basemap_metadata"
@@ -252489,7 +252822,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 435,
+                            "line": 457,
                             "targets": [
                               {
                                 "python": "version"
@@ -252501,14 +252834,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 436,
+                            "line": 458,
                             "test": {
                               "python": "not isinstance(version, str)"
                             },
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 437,
+                                "line": 459,
                                 "targets": [
                                   {
                                     "python": "version"
@@ -252523,7 +252856,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 438,
+                            "line": 460,
                             "targets": [
                               {
                                 "python": "osm_timestamp"
@@ -252535,14 +252868,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 439,
+                            "line": 461,
                             "test": {
                               "python": "source.version is not None and (source.version != version or not osm_timestamp)"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 440,
+                                "line": 462,
                                 "exc": {
                                   "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                                 },
@@ -252555,53 +252888,53 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 441,
+                        "line": 463,
                         "targets": [
                           {
-                            "python": "peak_config"
+                            "python": "point_config"
                           }
                         ],
                         "value": {
-                          "python": "replace(coverage_config, overpass_url=peaks_origin, maximum_download_bytes=PEAKS_RESPONSE_BYTES, maximum_retry_count=0, network_timeout_seconds=min(PEAKS_TIMEOUT_SECONDS, _remaining(deadline)))"
+                          "python": "replace(coverage_config, overpass_url=points_origin, maximum_download_bytes=MAP_POINTS_RESPONSE_BYTES, maximum_retry_count=0, network_timeout_seconds=min(MAP_POINTS_TIMEOUT_SECONDS, _remaining(deadline)))"
                         }
                       },
                       {
                         "kind": "Assign",
-                        "line": 448,
+                        "line": 470,
                         "targets": [
                           {
-                            "python": "peaks_xml"
+                            "python": "points_xml"
                           }
                         ],
                         "value": {
-                          "python": "directory / 'peaks.osm'"
+                          "python": "directory / 'map-points.osm'"
                         }
                       },
                       {
                         "kind": "With",
-                        "line": 449,
+                        "line": 471,
                         "items": [
                           {
-                            "python": "_stage('overpass_peaks', timeout_seconds=peak_config.network_timeout_seconds)"
+                            "python": "_stage('overpass_map_points', timeout_seconds=point_config.network_timeout_seconds)"
                           }
                         ],
                         "body": [
                           {
                             "kind": "Try",
-                            "line": 450,
+                            "line": 474,
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 451,
+                                "line": 475,
                                 "value": {
-                                  "python": "OverpassClient(peak_config).fetch_peaks(bounds, peaks_xml)"
+                                  "python": "OverpassClient(point_config).fetch_map_points(bounds, points_xml)"
                                 }
                               }
                             ],
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 452,
+                                "line": 476,
                                 "type": {
                                   "python": "OsmManagerError"
                                 },
@@ -252609,7 +252942,7 @@
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 453,
+                                    "line": 477,
                                     "exc": {
                                       "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                                     },
@@ -252627,7 +252960,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 454,
+                        "line": 478,
                         "targets": [
                           {
                             "python": "peaks"
@@ -252638,29 +252971,44 @@
                         }
                       },
                       {
+                        "kind": "Assign",
+                        "line": 479,
+                        "targets": [
+                          {
+                            "python": "trail_points"
+                          }
+                        ],
+                        "value": {
+                          "python": "directory / 'trail-points.geojsonl'"
+                        }
+                      },
+                      {
                         "kind": "With",
-                        "line": 455,
+                        "line": 480,
                         "items": [
                           {
-                            "python": "_stage('encode_peaks')"
+                            "python": "_stage('encode_map_points')"
                           },
                           {
-                            "python": "peaks.open('w') as stream"
+                            "python": "peaks.open('w') as summits"
+                          },
+                          {
+                            "python": "trail_points.open('w') as points"
                           }
                         ],
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 456,
+                            "line": 485,
                             "value": {
-                              "python": "_write_peaks(peaks_xml, bounds, stream)"
+                              "python": "_write_map_points(points_xml, bounds, summits, points)"
                             }
                           }
                         ]
                       },
                       {
                         "kind": "Assign",
-                        "line": 458,
+                        "line": 487,
                         "targets": [
                           {
                             "python": "features"
@@ -252672,7 +253020,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 459,
+                        "line": 488,
                         "items": [
                           {
                             "python": "features.open('w') as stream"
@@ -252681,14 +253029,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 461,
+                            "line": 490,
                             "value": {
                               "python": "_write_feature(stream, 'MultiPoint', [[bounds.west - 1e-05, bounds.south - 1e-05], [bounds.east + 1e-05, bounds.north + 1e-05]], {})"
                             }
                           },
                           {
                             "kind": "For",
-                            "line": 470,
+                            "line": 499,
                             "target": {
                               "python": "tile"
                             },
@@ -252698,7 +253046,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 471,
+                                "line": 500,
                                 "targets": [
                                   {
                                     "python": "terrain"
@@ -252710,7 +253058,7 @@
                               },
                               {
                                 "kind": "With",
-                                "line": 472,
+                                "line": 501,
                                 "items": [
                                   {
                                     "python": "_stage('copernicus_download')"
@@ -252719,7 +253067,7 @@
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 473,
+                                    "line": 502,
                                     "value": {
                                       "python": "_download_dem(tile, terrain, deadline)"
                                     }
@@ -252728,7 +253076,7 @@
                               },
                               {
                                 "kind": "With",
-                                "line": 474,
+                                "line": 503,
                                 "items": [
                                   {
                                     "python": "_stage('generate_contours')"
@@ -252737,7 +253085,7 @@
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 475,
+                                    "line": 504,
                                     "value": {
                                       "python": "_contour_lines(terrain, bounds, stream, deadline)"
                                     }
@@ -252751,7 +253099,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 476,
+                        "line": 505,
                         "targets": [
                           {
                             "python": "layers"
@@ -252762,24 +253110,65 @@
                         }
                       },
                       {
-                        "kind": "If",
-                        "line": 477,
-                        "test": {
-                          "python": "peaks.stat().st_size"
+                        "kind": "Assign",
+                        "line": 506,
+                        "targets": [
+                          {
+                            "python": "empty_layers"
+                          }
+                        ],
+                        "value": {
+                          "python": "set()"
+                        }
+                      },
+                      {
+                        "kind": "For",
+                        "line": 507,
+                        "target": {
+                          "python": "(source_layer, layer_id, path)"
+                        },
+                        "iter": {
+                          "python": "(('peaks', 'summits', peaks), ('trail_points', 'trail-points', trail_points))"
                         },
                         "body": [
                           {
-                            "kind": "Expr",
-                            "line": 478,
-                            "value": {
-                              "python": "layers.extend(('-L', f'peaks:{peaks}'))"
-                            }
+                            "kind": "If",
+                            "line": 511,
+                            "test": {
+                              "python": "path.stat().st_size"
+                            },
+                            "body": [
+                              {
+                                "kind": "Expr",
+                                "line": 512,
+                                "value": {
+                                  "python": "layers.extend(('-L', f'{source_layer}:{path}'))"
+                                }
+                              }
+                            ],
+                            "orelse": [
+                              {
+                                "kind": "Expr",
+                                "line": 514,
+                                "value": {
+                                  "python": "empty_layers.add(layer_id)"
+                                }
+                              }
+                            ]
                           }
                         ],
-                        "orelse": [
+                        "orelse": []
+                      },
+                      {
+                        "kind": "If",
+                        "line": 515,
+                        "test": {
+                          "python": "empty_layers"
+                        },
+                        "body": [
                           {
                             "kind": "Assign",
-                            "line": 480,
+                            "line": 516,
                             "targets": [
                               {
                                 "python": "empty_style"
@@ -252791,19 +253180,19 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 481,
+                            "line": 517,
                             "targets": [
                               {
                                 "python": "empty_style['layers']"
                               }
                             ],
                             "value": {
-                              "python": "[layer for layer in empty_style['layers'] if layer['id'] != 'summits']"
+                              "python": "[layer for layer in empty_style['layers'] if layer['id'] not in empty_layers]"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 484,
+                            "line": 520,
                             "targets": [
                               {
                                 "python": "style"
@@ -252813,11 +253202,12 @@
                               "python": "json.dumps(empty_style).encode()"
                             }
                           }
-                        ]
+                        ],
+                        "orelse": []
                       },
                       {
                         "kind": "With",
-                        "line": 485,
+                        "line": 521,
                         "items": [
                           {
                             "python": "_stage('tippecanoe_encode')"
@@ -252826,7 +253216,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 486,
+                            "line": 522,
                             "value": {
                               "python": "_run(['tippecanoe', '-o', str(contours), '-Z', str(MIN_ZOOM), '-z', str(MAX_ZOOM), '--drop-rate=1', '--drop-densest-as-needed', *layers], deadline)"
                             }
@@ -252835,7 +253225,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 501,
+                        "line": 537,
                         "items": [
                           {
                             "python": "_stage('verify_basemap')"
@@ -252844,7 +253234,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 502,
+                            "line": 538,
                             "value": {
                               "python": "_run(['pmtiles', 'verify', str(basemap)], deadline)"
                             }
@@ -252853,7 +253243,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 503,
+                        "line": 539,
                         "items": [
                           {
                             "python": "_stage('verify_terrain')"
@@ -252862,7 +253252,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 504,
+                            "line": 540,
                             "value": {
                               "python": "_run(['pmtiles', 'verify', str(contours)], deadline)"
                             }
@@ -252871,7 +253261,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 505,
+                        "line": 541,
                         "targets": [
                           {
                             "python": "bundle"
@@ -252883,7 +253273,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 506,
+                        "line": 542,
                         "items": [
                           {
                             "python": "_stage('package_zip')"
@@ -252895,66 +253285,54 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 507,
+                            "line": 543,
                             "value": {
                               "python": "archive.write(basemap, 'map.pmtiles')"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 508,
+                            "line": 544,
                             "value": {
                               "python": "archive.write(contours, 'contours.pmtiles')"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 509,
+                            "line": 545,
                             "value": {
                               "python": "archive.writestr('style.json', style)"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 510,
+                            "line": 546,
                             "value": {
                               "python": "archive.writestr('metadata.json', json.dumps({'basemapVersion': version, 'osmDataTimestamp': osm_timestamp}, indent=2) + '\\n')"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 517,
+                            "line": 553,
                             "value": {
                               "python": "archive.writestr('ATTRIBUTION.txt', ATTRIBUTION_NOTICE)"
                             }
                           },
                           {
                             "kind": "For",
-                            "line": 518,
+                            "line": 554,
                             "target": {
-                              "python": "suffix"
+                              "python": "(name, sprite)"
                             },
                             "iter": {
-                              "python": "('.json', '.png', '@2x.json', '@2x.png')"
+                              "python": "sprites.items()"
                             },
                             "body": [
                               {
-                                "kind": "Assign",
-                                "line": 519,
-                                "targets": [
-                                  {
-                                    "python": "sprite"
-                                  }
-                                ],
-                                "value": {
-                                  "python": "'summit' + suffix"
-                                }
-                              },
-                              {
                                 "kind": "Expr",
-                                "line": 520,
+                                "line": 555,
                                 "value": {
-                                  "python": "archive.write(style_path.parent / sprite, sprite)"
+                                  "python": "archive.writestr(name, sprite)"
                                 }
                               }
                             ],
@@ -252962,7 +253340,7 @@
                           },
                           {
                             "kind": "For",
-                            "line": 521,
+                            "line": 556,
                             "target": {
                               "python": "name"
                             },
@@ -252972,7 +253350,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 522,
+                                "line": 557,
                                 "targets": [
                                   {
                                     "python": "glyph"
@@ -252984,7 +253362,7 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 523,
+                                "line": 558,
                                 "value": {
                                   "python": "archive.write(style_path.parent / glyph, glyph)"
                                 }
@@ -252996,7 +253374,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 524,
+                        "line": 559,
                         "items": [
                           {
                             "python": "_stage('validate_zip')"
@@ -253005,7 +253383,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 525,
+                            "line": 560,
                             "targets": [
                               {
                                 "python": "size"
@@ -253017,7 +253395,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 526,
+                            "line": 561,
                             "targets": [
                               {
                                 "python": "used"
@@ -253029,14 +253407,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 527,
+                            "line": 562,
                             "test": {
                               "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 528,
+                                "line": 563,
                                 "exc": {
                                   "python": "BuildError('MAP_LIMIT_EXCEEDED')"
                                 },
@@ -253047,14 +253425,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 529,
+                            "line": 564,
                             "value": {
                               "python": "verify_inventory(bundle, bounds, 'contours', list(GLYPH_RANGES))"
                             }
                           },
                           {
                             "kind": "With",
-                            "line": 530,
+                            "line": 565,
                             "items": [
                               {
                                 "python": "bundle.open('rb') as stream"
@@ -253063,7 +253441,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 531,
+                                "line": 566,
                                 "targets": [
                                   {
                                     "python": "digest"
@@ -253079,19 +253457,19 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 532,
+                        "line": 567,
                         "targets": [
                           {
                             "python": "info"
                           }
                         ],
                         "value": {
-                          "python": "{'_generated': True, 'contentType': 'application/zip', 'sizeBytes': size, 'sha256': digest, 'packageVersion': 1, 'styleVersion': STYLE_VERSION, 'dataVersion': 'protomaps-v4+osm-peaks+copernicus-glo30-' + digest[:12], 'attribution': ATTRIBUTION, 'coverage': {'kind': 'CORRIDOR', 'bbox': bbox, 'geometry': {'type': 'Polygon', 'coordinates': [[[bounds.west, bounds.south], [bounds.east, bounds.south], [bounds.east, bounds.north], [bounds.west, bounds.north], [bounds.west, bounds.south]]]}}}"
+                          "python": "{'_generated': True, 'contentType': 'application/zip', 'sizeBytes': size, 'sha256': digest, 'packageVersion': 1, 'styleVersion': STYLE_VERSION, 'dataVersion': 'protomaps-v4+osm-map-points+copernicus-glo30-' + digest[:12], 'attribution': ATTRIBUTION, 'coverage': {'kind': 'CORRIDOR', 'bbox': bbox, 'geometry': {'type': 'Polygon', 'coordinates': [[[bounds.west, bounds.south], [bounds.east, bounds.south], [bounds.east, bounds.north], [bounds.west, bounds.north], [bounds.west, bounds.south]]]}}}"
                         }
                       },
                       {
                         "kind": "With",
-                        "line": 558,
+                        "line": 593,
                         "items": [
                           {
                             "python": "_stage('publish_zip')"
@@ -253100,14 +253478,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 559,
+                            "line": 594,
                             "value": {
                               "python": "bundle.replace(self.cache.directory / f'{digest}.zip')"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 560,
+                            "line": 595,
                             "targets": [
                               {
                                 "python": "staged_manifest"
@@ -253119,14 +253497,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 561,
+                            "line": 596,
                             "value": {
                               "python": "staged_manifest.write_text(json.dumps(info))"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 562,
+                            "line": 597,
                             "value": {
                               "python": "staged_manifest.replace(manifest)"
                             }
@@ -253135,7 +253513,7 @@
                       },
                       {
                         "kind": "Return",
-                        "line": 563,
+                        "line": 598,
                         "value": {
                           "python": "info"
                         }

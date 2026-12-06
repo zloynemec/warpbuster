@@ -19,6 +19,20 @@ from warpbuster_osm_manager.models import BoundingBox
 from warpbuster_osm_manager.osm_validation import OsmValidationResult, validate_osm_xml
 
 OVERPASS_QUERY_TEMPLATE_VERSION = "pedestrian-routing-v1-overpass-ql-v1"
+MAP_POINT_KINDS = {
+    ("natural", "peak"): "peak",
+    ("natural", "spring"): "spring",
+    ("natural", "saddle"): "pass",
+    ("mountain_pass", "yes"): "pass",
+    ("amenity", "shelter"): "shelter",
+    ("tourism", "camp_site"): "camp_site",
+    ("tourism", "viewpoint"): "viewpoint",
+    ("man_made", "water_well"): "water_well",
+    ("ford", "yes"): "ford",
+    ("ford", "stepping_stones"): "ford",
+    ("highway", "ford"): "ford",
+    ("waterway", "waterfall"): "waterfall",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,10 +134,16 @@ class OverpassClient:
         query = build_overpass_query(bounds, self.config.network_timeout_seconds)
         return self._fetch_query(query, destination)
 
-    def fetch_peaks(self, bounds: BoundingBox, destination: Path) -> DownloadedOsm:
-        """Fetch summit nodes and their tags inside a single map rectangle."""
+    def fetch_map_points(self, bounds: BoundingBox, destination: Path) -> DownloadedOsm:
+        """Fetch summits and trail landmarks in one map rectangle."""
         timeout = max(1, int(self.config.network_timeout_seconds))
-        query = f'[out:xml][timeout:{timeout}];node["natural"="peak"]({bounds.as_overpass()});out body;'
+        bbox = bounds.as_overpass()
+        selectors = "".join(
+            f'{"node" if kind == "peak" else "nwr"}["{key}"="{value}"]({bbox});'
+            for (key, value), kind in MAP_POINT_KINDS.items()
+        )
+        # Include referenced nodes so the usual XML validation still applies to ways.
+        query = f"[out:xml][timeout:{timeout}];({selectors});(._;>;);out body center;"
         return self._fetch_query(query, destination)
 
     def _fetch_query(self, query: str, destination: Path) -> DownloadedOsm:

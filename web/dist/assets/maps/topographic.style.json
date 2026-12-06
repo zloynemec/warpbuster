@@ -38,15 +38,40 @@
       "paint": {
         "fill-color": [
           "match",
-          ["get", "kind"],
-          ["wood", "forest"], "#b3c9a5",
-          "farmland", "#f4edcf",
-          ["grass", "grassland", "meadow"], "#dfebbf",
-          "scrub", "#cbd8ad",
-          ["orchard", "vineyard"], "#ccdcb6",
-          "bare_rock", "#e7e0d4",
-          "wetland", "#c8ddd2",
-          ["national_park", "nature_reserve", "protected_area"], "rgba(0,0,0,0)",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "wood",
+            "forest"
+          ],
+          "#b3c9a5",
+          "farmland",
+          "#f4edcf",
+          [
+            "grass",
+            "grassland",
+            "meadow"
+          ],
+          "#dfebbf",
+          "scrub",
+          "#cbd8ad",
+          [
+            "orchard",
+            "vineyard"
+          ],
+          "#ccdcb6",
+          "bare_rock",
+          "#e7e0d4",
+          "wetland",
+          "#c8ddd2",
+          [
+            "national_park",
+            "nature_reserve",
+            "protected_area"
+          ],
+          "rgba(0,0,0,0)",
           "rgba(221,229,210,0.55)"
         ]
       }
@@ -475,11 +500,7 @@
           [
             "literal",
             [
-              "saddle",
-              "viewpoint",
               "cave_entrance",
-              "spring",
-              "waterfall",
               "park",
               "nature_reserve",
               "attraction",
@@ -523,16 +544,10 @@
             "kind"
           ],
           [
-            "saddle",
             "cave_entrance",
             "bare_rock"
           ],
           "#704e34",
-          [
-            "spring",
-            "waterfall"
-          ],
-          "#215670",
           "#3b5936"
         ],
         "text-halo-color": "#f0eee3",
@@ -623,6 +638,129 @@
         "text-color": "#4c5043",
         "text-halo-color": "#f0eee3",
         "text-halo-width": 1.4
+      }
+    },
+    {
+      "id": "trail-points",
+      "type": "symbol",
+      "source": "terrain",
+      "source-layer": "trail_points",
+      "minzoom": 14,
+      "layout": {
+        "icon-image": [
+          "get",
+          "kind"
+        ],
+        "icon-allow-overlap": true,
+        "text-optional": true,
+        "text-field": [
+          "case",
+          [
+            "has",
+            "ele"
+          ],
+          [
+            "case",
+            [
+              "==",
+              [
+                "coalesce",
+                [
+                  "get",
+                  "name:ru"
+                ],
+                [
+                  "get",
+                  "name"
+                ],
+                ""
+              ],
+              ""
+            ],
+            [
+              "concat",
+              [
+                "to-string",
+                [
+                  "get",
+                  "ele"
+                ]
+              ],
+              " \u043c"
+            ],
+            [
+              "concat",
+              [
+                "coalesce",
+                [
+                  "get",
+                  "name:ru"
+                ],
+                [
+                  "get",
+                  "name"
+                ],
+                ""
+              ],
+              "\n",
+              [
+                "concat",
+                [
+                  "to-string",
+                  [
+                    "get",
+                    "ele"
+                  ]
+                ],
+                " \u043c"
+              ]
+            ]
+          ],
+          [
+            "coalesce",
+            [
+              "get",
+              "name:ru"
+            ],
+            [
+              "get",
+              "name"
+            ],
+            ""
+          ]
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": 11,
+        "text-anchor": "top",
+        "text-offset": [
+          0,
+          0.92
+        ]
+      },
+      "paint": {
+        "text-color": [
+          "match",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "spring",
+            "water_well",
+            "ford",
+            "waterfall"
+          ],
+          "#215670",
+          "pass",
+          "#704e34",
+          "viewpoint",
+          "#674878",
+          "#3b5936"
+        ],
+        "text-halo-color": "#f0eee3",
+        "text-halo-width": 1.2
       }
     }
   ],

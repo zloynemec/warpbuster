@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="54" viewBox="0 0 72 54">
+  <path id="summit" d="M5.5 .4 10.6 8.7 H.4Z" fill="#ad642e"/>
+  <g id="spring" transform="translate(18)" stroke="#206281">
+    <path d="M9 3.2C7.2 6.1 5.2 8.2 5.2 10.3a3.8 3.8 0 0 0 7.6 0C12.8 8.2 10.8 6.1 9 3.2Z" fill="#206281"/>
+    <path d="M7.1 10.8c.2.9.9 1.5 1.8 1.6" fill="none" stroke="#fffdf3" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+  <g id="pass" transform="translate(36)" fill="none" stroke="#85512b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m3.3 10.9 3-5.3L9 9.2l2.7-3.6 3 5.3M7 12.7h4"/>
+  </g>
+  <g id="shelter" transform="translate(54)" fill="none" stroke="#3b6046" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.3 8.5 9 4.5l5.7 4M5 8v5.5m8-5.5v5.5M7 11h4m-2 0v2.5"/>
+  </g>
+  <g id="camp_site" transform="translate(0 18)" fill="none" stroke="#3b6046" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m8 4 5.9 9.2H3.7L10 4m-3 9.2 2-3.3 2 3.3"/>
+  </g>
+  <g id="viewpoint" transform="translate(18 18)" fill="none" stroke="#674878" stroke-width="1.55" stroke-linecap="round">
+    <circle cx="9" cy="9" r="1.6" fill="#674878"/>
+    <path d="M9 3.5v1.6m0 7.8v1.6m-5.5-5.5h1.6m7.8 0h1.6M5.1 5.1l1.1 1.1m5.6 5.6 1.1 1.1m0-7.8-1.1 1.1m-5.6 5.6-1.1 1.1"/>
+  </g>
+  <g id="water_well" transform="translate(36 18)" fill="none" stroke="#206281" stroke-width="1.5" stroke-linejoin="round">
+    <ellipse cx="9" cy="7.5" rx="4.3" ry="1.7"/>
+    <path d="M4.7 7.5v4.4c0 .9 1.9 1.7 4.3 1.7s4.3-.8 4.3-1.7V7.5M7 5.8a2 2 0 0 1 4 0M9 11v2.4"/>
+  </g>
+  <g id="ford" transform="translate(54 18)" fill="none" stroke="#206281" stroke-width="1.45" stroke-linecap="round">
+    <path d="M3.8 6.4c1.7-1.5 3.4 1.5 5.2 0s3.5 1.5 5.2 0m-10.4 5.2c1.7-1.5 3.4 1.5 5.2 0s3.5 1.5 5.2 0"/>
+    <path d="M6.3 9h.7m2 0h.7m2 0h.7" stroke-width="1.7"/>
+  </g>
+  <g id="waterfall" transform="translate(0 36)" fill="none" stroke="#206281" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.6 4.8h4c1.9 0 2.8 1.2 2.8 2.9v2.8M8.6 7.4v3.1m5.2-2.6v2.6M4 13c1.7-1.4 3.3 1.4 5 0s3.3 1.4 5 0"/>
+  </g>
+</svg>

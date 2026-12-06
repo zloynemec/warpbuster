@@ -299,8 +299,8 @@
                         "sizeBytes": 350278,
                         "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
                         "packageVersion": 1,
-                        "styleVersion": "topographic-4",
-                        "dataVersion": "protomaps-v4+osm-peaks+copernicus-glo30-33add4158426",
+                        "styleVersion": "topographic-5",
+                        "dataVersion": "protomaps-v4+osm-map-points+copernicus-glo30-33add4158426",
                         "attribution": "© OpenStreetMap contributors (ODbL), Protomaps. Copernicus DEM GLO-30.",
                         "coverage": {
                           "kind": "CORRIDOR",
