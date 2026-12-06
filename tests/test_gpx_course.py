@@ -84,3 +84,26 @@ def test_course_reader_rejects_unusable_or_unsafe_input(
 
     with pytest.raises(GpxCourseReadError, match=message):
         read_gpx_course(path)
+
+
+def test_strict_course_rejects_an_extra_short_segment_before_normalizing(tmp_path: Path) -> None:
+    path = tmp_path / "short-segment.gpx"
+    path.write_bytes(
+        b"<gpx><trk><trkseg><trkpt lat='10' lon='10'/><trkpt lat='11' lon='10'/>"
+        b"</trkseg><trkseg/></trk></gpx>"
+    )
+    assert read_gpx_course(path).point_count == 2
+    with pytest.raises(GpxCourseReadError, match="continuous"):
+        read_gpx_course(path, maximum_points=100_000)
+
+
+def test_strict_course_rejects_a_utf16_doctype(tmp_path: Path) -> None:
+    path = tmp_path / "utf16.gpx"
+    path.write_bytes(
+        (
+            "<!DOCTYPE gpx><gpx><rte><rtept lat='10' lon='10'/>"
+            "<rtept lat='11' lon='10'/></rte></gpx>"
+        ).encode("utf-16")
+    )
+    with pytest.raises(GpxCourseReadError, match="DTD"):
+        read_gpx_course(path, maximum_points=100_000)

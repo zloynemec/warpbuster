@@ -28,6 +28,18 @@ ERRORS = {
 }
 
 
+def run_queue(store, stop_event, process, *, maintenance=None):
+    while not stop_event.is_set():
+        store.expire()
+        if maintenance is not None:
+            maintenance()
+        job = store.claim()
+        if job is not None:
+            process(job)
+        else:
+            stop_event.wait(store.config.worker_poll_seconds)
+
+
 class Worker:
     def __init__(self, store: Store):
         self.store = store
@@ -50,13 +62,7 @@ class Worker:
         self.thread.start()
 
     def run(self):
-        while not self.stop_event.is_set():
-            self.store.expire()
-            uid = self.store.claim()
-            if uid:
-                self.process(uid)
-            else:
-                self.stop_event.wait(self.store.config.worker_poll_seconds)
+        run_queue(self.store, self.stop_event, self.process)
 
     def process(self, uid):
         config = self.store.config

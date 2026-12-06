@@ -1,0 +1,1043 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WarpBuster Maps API",
+    "version": "1.0.0",
+    "description": "Офлайн-карта для маршрута GPX. Если готового региона нет, сервер собирает ZIP из данных поставщиков в том же задании. Отправьте исходный GPX, дождитесь `READY` и скачайте ZIP по `map.downloadPath`.\n\nПри сборке по запросу ZIP содержит подложку Protomaps, горизонтали Copernicus DEM GLO‑30 и вершины из OSM. Подписи высот берутся из тегов `ele`. Для запроса вершин к Overpass отводится до 60 секунд в рамках 120 секунд на сборку. Поставщикам передаются только границы области или номера тайлов. Клиент накладывает исходный GPX отдельно.\n\nДля `Test Request` создайте UUID, токен из 32 случайных байт в base64url без `=` и укажите текущее время UTC в `X-Preparation-Requested-At`. Вставьте токен в раздел Authentication без префикса `Bearer`. При повторном `PUT` используйте тот же UUID, токен, исходное время и байты GPX.\n\nВ рабочем окружении используйте HTTPS. Готовые регионы ускоряют подготовку. Заранее наполненный каталог не требуется."
+  },
+  "servers": [
+    {
+      "url": "/api/maps/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Задания"
+    },
+    {
+      "name": "Каталог"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/preparations/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PreparationId"
+        }
+      ],
+      "put": {
+        "operationId": "prepareMap",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Подготовить карту по GPX",
+        "description": "Потоковый приём до 20 МиБ и 100 000 точек. Допустим один непрерывный трек или маршрут. Точный повтор возвращает существующее задание. Окно действует 24 часа от времени в заголовке. При пустом каталоге или отсутствии покрывающего региона сборка из источников начинается автоматически.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestedAt"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/xml": {
+              "schema": {
+                "type": "string"
+              },
+              "examples": {
+                "route": {
+                  "summary": "Синтетический GPX-маршрут",
+                  "value": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"WarpBuster demo\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n  <rte><rtept lat=\"45.000\" lon=\"10.000\"/><rtept lat=\"45.001\" lon=\"10.000\"/></rte>\n</gpx>\n"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Точный повтор принятого запроса.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preparation"
+                },
+                "examples": {
+                  "ready": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "READY",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d",
+                      "map": {
+                        "downloadPath": "/api/maps/v1/preparations/93a4cb6d-a263-4d15-b959-45f9dc54dc11/artifacts/map",
+                        "contentType": "application/zip",
+                        "sizeBytes": 1009,
+                        "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                        "packageVersion": 1,
+                        "styleVersion": "1",
+                        "dataVersion": "1",
+                        "attribution": "Synthetic fixture",
+                        "coverage": {
+                          "kind": "REGION",
+                          "bbox": [
+                            9,
+                            44,
+                            11,
+                            46
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Задание принято.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preparation"
+                },
+                "examples": {
+                  "queued": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "QUEUED",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос или время.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "У того же ID уже есть задание с другими параметрами.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "REQUEST_CONFLICT"
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Задание удалено или окно запроса истекло. Повтор не создаёт задание.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "deleted": {
+                    "value": {
+                      "error": {
+                        "code": "REQUEST_DELETED"
+                      }
+                    }
+                  },
+                  "expired": {
+                    "value": {
+                      "error": {
+                        "code": "REQUEST_EXPIRED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "GPX больше 20 МиБ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "GPX_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Ожидается исходный GPX с Content-Type application/xml.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "GPX некорректен или превышен лимит точек.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "invalid": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_GPX"
+                      }
+                    }
+                  },
+                  "points": {
+                    "value": {
+                      "error": {
+                        "code": "GPX_TOO_MANY_POINTS"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getPreparation",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Получить статус задания",
+        "responses": {
+          "200": {
+            "description": "Текущее состояние задания.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preparation"
+                },
+                "examples": {
+                  "queued": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "QUEUED",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d"
+                    }
+                  },
+                  "running": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "RUNNING",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d"
+                    }
+                  },
+                  "ready": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "READY",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d",
+                      "map": {
+                        "downloadPath": "/api/maps/v1/preparations/93a4cb6d-a263-4d15-b959-45f9dc54dc11/artifacts/map",
+                        "contentType": "application/zip",
+                        "sizeBytes": 350278,
+                        "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                        "packageVersion": 1,
+                        "styleVersion": "topographic-3",
+                        "dataVersion": "protomaps-v4+osm-peaks+copernicus-glo30-33add4158426",
+                        "attribution": "© OpenStreetMap contributors (ODbL), Protomaps. Copernicus DEM GLO-30.",
+                        "coverage": {
+                          "kind": "CORRIDOR",
+                          "bbox": [
+                            9.93164,
+                            44.96479,
+                            10.01954,
+                            45.02696
+                          ],
+                          "geometry": {
+                            "type": "Polygon",
+                            "coordinates": [
+                              [
+                                [
+                                  9.93164,
+                                  44.96479
+                                ],
+                                [
+                                  10.01954,
+                                  44.96479
+                                ],
+                                [
+                                  10.01954,
+                                  45.02696
+                                ],
+                                [
+                                  9.93164,
+                                  45.02696
+                                ],
+                                [
+                                  9.93164,
+                                  44.96479
+                                ]
+                              ]
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "summary": "Карта, собранная по запросу (синтетический пример)"
+                  },
+                  "failed": {
+                    "value": {
+                      "id": "93a4cb6d-a263-4d15-b959-45f9dc54dc11",
+                      "state": "FAILED",
+                      "expiresAt": "2026-12-07T12:00:00Z",
+                      "gpxSha256": "e233bfe0984230bda5e57e656c5683adea8b9a2ccfad561b5016f10b22b92f9d",
+                      "error": {
+                        "code": "MAP_NO_COVERAGE"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePreparation",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Удалить задание",
+        "description": "Закрывает серверный доступ к заданию и его карте. Общий ZIP остаётся в каталоге.",
+        "responses": {
+          "204": {
+            "description": "Доступ закрыт, очистка назначена."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/preparations/{id}/artifacts/map": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PreparationId"
+        }
+      ],
+      "get": {
+        "operationId": "downloadPreparedMap",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Скачать ZIP задания",
+        "description": "Скачайте ZIP после `READY`. При докачке передайте `Range` и прежний `ETag` в `If-Range`. Ответ `HEAD` содержит те же метаданные файла.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Range"
+          },
+          {
+            "$ref": "#/components/parameters/IfRange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Полный неизменяемый ZIP.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Запрошенный диапазон байтов.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              },
+              "Content-Range": {
+                "$ref": "#/components/headers/ContentRange"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный диапазон.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Карта ещё недоступна.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ARTIFACT_NOT_READY"
+                  }
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Диапазон вне ZIP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Content-Range": {
+                "$ref": "#/components/headers/ContentRange"
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/regions": {
+      "get": {
+        "operationId": "listRegions",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Получить каталог карт",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Опубликованные регионы и пути скачивания.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionCatalog"
+                },
+                "example": {
+                  "regions": [
+                    {
+                      "id": "pilot",
+                      "name": "Pilot",
+                      "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
+                      "contentType": "application/zip",
+                      "sizeBytes": 1009,
+                      "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                      "packageVersion": 1,
+                      "styleVersion": "1",
+                      "dataVersion": "1",
+                      "attribution": "Synthetic fixture",
+                      "coverage": {
+                        "kind": "REGION",
+                        "bbox": [
+                          9,
+                          44,
+                          11,
+                          46
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/regions/{digest}.zip": {
+      "get": {
+        "operationId": "downloadRegion",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Скачать регион из каталога",
+        "security": [],
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "description": "SHA‑256 из ответа каталога.",
+            "schema": {
+              "$ref": "#/components/schemas/Sha256"
+            },
+            "example": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f"
+          },
+          {
+            "$ref": "#/components/parameters/Range"
+          },
+          {
+            "$ref": "#/components/parameters/IfRange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Полный неизменяемый ZIP.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Запрошенный диапазон байтов.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              },
+              "Content-Range": {
+                "$ref": "#/components/headers/ContentRange"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный диапазон.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "416": {
+            "description": "Диапазон вне ZIP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Content-Range": {
+                "$ref": "#/components/headers/ContentRange"
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Токен владельца задания. Создайте 32 случайных байта и закодируйте их в base64url без символов заполнения."
+      }
+    },
+    "parameters": {
+      "PreparationId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "UUID, созданный клиентом.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "93a4cb6d-a263-4d15-b959-45f9dc54dc11"
+      },
+      "RequestedAt": {
+        "name": "X-Preparation-Requested-At",
+        "in": "header",
+        "required": true,
+        "description": "Исходное время в UTC RFC 3339. Используйте текущее время UTC при первой отправке и сохраните его для повторов.",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "example": "2026-12-06T12:00:00Z"
+      },
+      "Range": {
+        "name": "Range",
+        "in": "header",
+        "description": "Необязательный одиночный диапазон байтов.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "bytes=128-"
+          ]
+        }
+      },
+      "IfRange": {
+        "name": "If-Range",
+        "in": "header",
+        "description": "Сильный ETag ранее скачанной версии.",
+        "schema": {
+          "type": "string",
+          "examples": [
+            "\"33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f\""
+          ]
+        }
+      }
+    },
+    "headers": {
+      "RetryAfter": {
+        "description": "Сколько секунд ждать до следующего запроса.",
+        "schema": {
+          "type": "integer",
+          "example": 5
+        }
+      },
+      "ContentLength": {
+        "description": "Размер тела ответа в байтах.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "ContentRange": {
+        "description": "Выданный диапазон и размер ZIP или доступный размер при ошибке диапазона.",
+        "schema": {
+          "type": "string",
+          "example": "bytes 128-1008/1009"
+        }
+      },
+      "ETag": {
+        "description": "Сильный идентификатор ZIP на основе SHA‑256.",
+        "schema": {
+          "type": "string",
+          "example": "\"33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f\""
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "description": "Задание или архив недоступны.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "NOT_FOUND"
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Исчерпан лимит загрузок, скачиваний или очереди.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "RATE_LIMITED"
+              }
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Сервис или опубликованный ZIP временно недоступен.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "SERVICE_UNAVAILABLE"
+              }
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "Failure": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Failure"
+          }
+        }
+      },
+      "Preparation": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "expiresAt",
+          "gpxSha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gpxSha256": {
+            "$ref": "#/components/schemas/Sha256",
+            "description": "SHA‑256 исходных байтов GPX."
+          },
+          "map": {
+            "$ref": "#/components/schemas/PreparedMap",
+            "description": "Присутствует при READY."
+          },
+          "error": {
+            "$ref": "#/components/schemas/Failure",
+            "description": "Присутствует при FAILED. Коды подготовки включают MAP_NO_COVERAGE, MAP_SOURCE_UNAVAILABLE, MAP_LIMIT_EXCEEDED, MAP_PACKAGE_UNAVAILABLE и MAP_PREPARATION_FAILED."
+          }
+        }
+      },
+      "MapMetadata": {
+        "type": "object",
+        "required": [
+          "contentType",
+          "sizeBytes",
+          "sha256",
+          "packageVersion",
+          "styleVersion",
+          "dataVersion",
+          "attribution",
+          "coverage"
+        ],
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "const": "application/zip"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "packageVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "styleVersion": {
+            "type": "string"
+          },
+          "dataVersion": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/MapCoverage"
+          }
+        }
+      },
+      "PreparedMap": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MapMetadata"
+          },
+          {
+            "type": "object",
+            "required": [
+              "downloadPath"
+            ],
+            "properties": {
+              "downloadPath": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            }
+          }
+        ]
+      },
+      "CatalogRegion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MapMetadata"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "url"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri-reference"
+              }
+            }
+          }
+        ]
+      },
+      "RegionCatalog": {
+        "type": "object",
+        "required": [
+          "regions"
+        ],
+        "properties": {
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogRegion"
+            }
+          }
+        }
+      },
+      "MapCoverage": {
+        "type": "object",
+        "required": [
+          "kind",
+          "bbox"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "REGION",
+              "CORRIDOR"
+            ]
+          },
+          "bbox": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number"
+            },
+            "description": "Границы в порядке запад, юг, восток, север."
+          },
+          "geometry": {
+            "type": "object",
+            "description": "GeoJSON фактической области вырезки при CORRIDOR.",
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "properties": {
+              "type": {
+                "const": "Polygon"
+              },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

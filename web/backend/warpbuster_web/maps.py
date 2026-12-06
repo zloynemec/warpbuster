@@ -1,0 +1,387 @@
+"""GPX-to-offline-map HTTP service; all map bytes come from the published catalog."""
+
+import asyncio
+import base64
+import hashlib
+import json
+import logging
+import os
+import re
+import sqlite3
+import threading
+import time
+from contextlib import suppress
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+from tempfile import mkstemp
+from uuid import UUID
+
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect, Request
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Route
+from warpbuster.gpx.course import (
+    GpxCoursePointLimitError,
+    GpxCourseReadError,
+    read_gpx_course,
+)
+from warpbuster_osm_manager.config import OsmManagerConfig
+from warpbuster_osm_manager.coverage import ParsedGeometry, plan_from_geometry, validated_point
+from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
+
+from .maps_catalog import MapCatalog, PackageUnavailable
+from .maps_generation import BuildError, MapGenerator
+from .maps_store import MapsError, MapsStore
+from .store import valid_token
+from .worker import run_queue
+
+LOG = logging.getLogger(__name__)
+MAPS_PREFIX = "/api/maps/v1"
+GPX_LIMIT_BYTES = 20 * 1024 * 1024
+GPX_MAX_POINTS = 100_000
+REQUEST_WINDOW_SECONDS = 24 * 60 * 60
+MAX_FUTURE_SECONDS = 5 * 60
+REQUESTED_AT = re.compile(
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]([0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(?:\.([0-9]+))?(?:[Zz]|\+00:00)"
+)
+BYTE_RANGE = re.compile(r"bytes=([0-9]*)-([0-9]*)", re.IGNORECASE)
+
+
+def maps_error_response(error):
+    code = (
+        error.detail
+        if isinstance(error, MapsError)
+        else ("NOT_FOUND" if error.status_code == 404 else "INVALID_REQUEST")
+    )
+    return JSONResponse({"error": {"code": code}}, error.status_code, headers=error.headers)
+
+
+def _identity(request):
+    authorization = request.headers.getlist("authorization")
+    scheme, _, token = authorization[0].partition(" ") if len(authorization) == 1 else ("", "", "")
+    if scheme.lower() != "bearer" or not valid_token(token):
+        raise MapsError(404, "NOT_FOUND")
+    secret = base64.urlsafe_b64decode(token + "=")
+    if base64.urlsafe_b64encode(secret).decode().rstrip("=") != token:
+        raise MapsError(404, "NOT_FOUND")
+    uid = request.path_params["id"]
+    try:
+        canonical = str(UUID(uid))
+    except ValueError:
+        raise MapsError(404, "NOT_FOUND") from None
+    if canonical != uid.lower():
+        raise MapsError(404, "NOT_FOUND")
+    return canonical, hashlib.sha256(secret).hexdigest()
+
+
+def _requested_at(request):
+    values = request.headers.getlist("x-preparation-requested-at")
+    match = REQUESTED_AT.fullmatch(values[0]) if len(values) == 1 else None
+    if match is None:
+        raise MapsError(400, "INVALID_REQUEST")
+    day, clock, fraction = match.groups()
+    canonical = f"{day}T{clock}"
+    if fraction and (fraction := fraction.rstrip("0")):
+        canonical += "." + fraction
+    canonical += "Z"
+    try:
+        timestamp = datetime.fromisoformat(canonical).timestamp()
+    except ValueError, OverflowError, OSError:
+        raise MapsError(400, "INVALID_REQUEST") from None
+    if timestamp > time.time() + MAX_FUTURE_SECONDS:
+        raise MapsError(400, "INVALID_REQUEST")
+    return canonical, timestamp + REQUEST_WINDOW_SECONDS
+
+
+def _validate_gpx(path):
+    try:
+        return read_gpx_course(path, maximum_points=GPX_MAX_POINTS)
+    except GpxCoursePointLimitError:
+        raise MapsError(422, "GPX_TOO_MANY_POINTS") from None
+    except GpxCourseReadError:
+        raise MapsError(422, "INVALID_GPX") from None
+
+
+def _status(job, status_code=200):
+    state = job["state"]
+    payload = {
+        "id": job["id"],
+        "state": state,
+        "expiresAt": datetime.fromtimestamp(job["expires"], UTC).isoformat().replace("+00:00", "Z"),
+        "gpxSha256": job["gpx_sha256"],
+    }
+    if state == "READY":
+        map_info = json.loads(job["map_json"])
+        map_info.pop("_generated", None)
+        payload["map"] = {
+            **map_info,
+            "downloadPath": f"{MAPS_PREFIX}/preparations/{job['id']}/artifacts/map",
+        }
+    if state == "FAILED":
+        payload["error"] = {"code": job["error"]}
+    return JSONResponse(
+        payload,
+        status_code,
+        headers={"Retry-After": "5"} if state in {"QUEUED", "RUNNING"} else None,
+    )
+
+
+class MapFileResponse(FileResponse):
+    """Reuse Starlette's file streaming with a single byte range for resume."""
+
+    def __init__(self, path, info, digest, slots):
+        super().__init__(
+            path, media_type="application/zip", stat_result=info, headers={"ETag": f'"{digest}"'}
+        )
+        self.file_size = info.st_size
+        self.slots = slots
+
+    async def __call__(self, scope, receive, send):
+        if not self.slots.acquire(blocking=False):
+            response = maps_error_response(MapsError(429, "RATE_LIMITED"))
+            return await response(scope, receive, send)
+        try:
+            request = Request(scope)
+            value = request.headers.get("range")
+            if (
+                request.method == "GET"
+                and value is not None
+                and "," not in value
+                and request.headers.get("if-range", self.headers["etag"])
+                in {self.headers["etag"], self.headers["last-modified"]}
+            ):
+                scope = self._single_range(scope, value)
+            elif value is not None:
+                scope = {**scope, "headers": [(k, v) for k, v in scope["headers"] if k != b"range"]}
+            await super().__call__(scope, receive, send)
+        finally:
+            self.slots.release()
+
+    def _single_range(self, scope, value):
+        match = BYTE_RANGE.fullmatch(value) if len(value) <= 128 else None
+        if not match or not any(match.groups()):
+            raise MapsError(400, "INVALID_REQUEST")
+        first, last = match.groups()
+        if first and last and int(last) < int(first):
+            raise MapsError(400, "INVALID_REQUEST")
+        if (first and int(first) >= self.file_size) or (not first and int(last) == 0):
+            error = MapsError(416, "INVALID_REQUEST")
+            error.headers = {"Content-Range": f"bytes */{self.file_size}"}
+            raise error
+        if not first:
+            value = f"bytes=-{min(int(last), self.file_size)}"
+        return {
+            **scope,
+            "headers": [(k, v) for k, v in scope["headers"] if k != b"range"]
+            + [(b"range", value.encode("ascii"))],
+        }
+
+
+class MapsAPI:
+    def __init__(self, config):
+        self.store = MapsStore(config)
+        self.catalog = MapCatalog(config.data_dir / "map-regions")
+        self.generator = MapGenerator(config, self.store.root)
+        defaults = OsmManagerConfig.defaults()
+        self.coverage = replace(
+            defaults,
+            gpx_corridor_buffer_m=config.osm_coverage_buffer_m,
+            maximum_requested_area_km2=config.osm_maximum_area_km2,
+            maximum_ensure_cells=config.osm_maximum_cells,
+            maximum_cells_per_overpass_request=min(
+                defaults.maximum_cells_per_overpass_request, config.osm_maximum_cells
+            ),
+        )
+        self.uploads = threading.BoundedSemaphore(2)
+        self.downloads = threading.BoundedSemaphore(4)
+        self.stop_event = threading.Event()
+        self.thread = None
+
+    def routes(self):
+        return [
+            Route("/docs", self.docs),
+            Route("/openapi.json", self.openapi),
+            Route("/preparations/{id}", self.submit, methods=["PUT"]),
+            Route("/preparations/{id}", self.status, methods=["GET"]),
+            Route("/preparations/{id}", self.delete, methods=["DELETE"]),
+            Route("/preparations/{id}/artifacts/map", self.artifact),
+            Route("/regions", self.regions),
+            Route("/regions/{digest}.zip", self.region_archive),
+        ]
+
+    def docs(self, request):
+        return FileResponse(self.store.config.static_dir / "api-docs" / "maps.html")
+
+    def openapi(self, request):
+        return FileResponse(self.store.config.static_dir / "api-docs" / "maps.openapi.json")
+
+    def start(self):
+        self.store.recover()
+        self.store.expire()
+        self.stop_event.clear()
+        self.thread = threading.Thread(target=self.run, name="warpbuster-maps", daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        if self.thread is not None:
+            self.thread.join()
+
+    def run(self):
+        while not self.stop_event.is_set():
+            try:
+                self.store.requeue_running()
+                run_queue(
+                    self.store, self.stop_event, self.process, maintenance=self.generator.prune
+                )
+            except OSError, sqlite3.Error:
+                LOG.warning("Maps state=worker_retry code=SERVICE_UNAVAILABLE")
+                self.stop_event.wait(self.store.config.worker_poll_seconds)
+
+    def process(self, job):
+        started = time.monotonic()
+        map_info = None
+        error = None
+        try:
+            course = _validate_gpx(self.store.root / job["input"])
+            line = tuple(
+                validated_point(point.longitude, point.latitude)
+                for point in course.segments[0].points
+            )
+            plan = plan_from_geometry(
+                ParsedGeometry((line,)),
+                self.coverage,
+                source_kind="gpx",
+                buffer_m=self.coverage.gpx_corridor_buffer_m,
+            )
+            with suppress(PackageUnavailable):
+                map_info = self.catalog.select(plan.cells)
+            if map_info is None:
+                map_info = self.generator.prepare(plan.cells, self.coverage)
+        except RequestLimitError:
+            error = "MAP_LIMIT_EXCEEDED"
+        except InvalidInputError:
+            error = "MAP_NO_COVERAGE"
+        except PackageUnavailable:
+            error = "MAP_PACKAGE_UNAVAILABLE"
+        except BuildError as failure:
+            error = failure.code
+        except Exception:
+            error = "MAP_PREPARATION_FAILED"
+        self.store.finish(job, map_info=map_info, error=error)
+        LOG.info(
+            "Maps state=%s size_bytes=%s duration_ms=%s code=%s",
+            "FAILED" if error else "READY",
+            map_info["sizeBytes"] if map_info else 0,
+            round((time.monotonic() - started) * 1000),
+            error,
+        )
+
+    async def submit(self, request):
+        uid, owner = _identity(request)
+        requested_at, expires = _requested_at(request)
+        if request.url.query:
+            raise MapsError(400, "INVALID_REQUEST")
+        if (
+            request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            != "application/xml"
+            or request.headers.get("content-encoding", "identity").lower() != "identity"
+        ):
+            raise MapsError(415, "UNSUPPORTED_MEDIA_TYPE")
+        try:
+            declared_size = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            raise MapsError(400, "INVALID_REQUEST") from None
+        if declared_size < 0:
+            raise MapsError(400, "INVALID_REQUEST")
+        if declared_size > GPX_LIMIT_BYTES:
+            raise MapsError(413, "GPX_TOO_LARGE")
+        try:
+            await run_in_threadpool(self.store.check_put, uid, owner, requested_at, expires)
+            if not self.uploads.acquire(blocking=False):
+                raise MapsError(429, "RATE_LIMITED")
+            try:
+                return await self._receive(request, uid, owner, requested_at, expires)
+            finally:
+                self.uploads.release()
+        except OSError, sqlite3.Error:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+
+    async def _receive(self, request, uid, owner, requested_at, expires):
+        fd, name = mkstemp(prefix="upload-", suffix=".part", dir=self.store.root)
+        staged = Path(name)
+        digest = hashlib.sha256()
+        size = 0
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                async with asyncio.timeout(self.store.config.upload_timeout_seconds):
+                    async for chunk in request.stream():
+                        size += len(chunk)
+                        if size > GPX_LIMIT_BYTES:
+                            raise MapsError(413, "GPX_TOO_LARGE")
+                        digest.update(chunk)
+                        await run_in_threadpool(stream.write, chunk)
+            checksum = digest.hexdigest()
+            existing = await run_in_threadpool(
+                self.store.check_put, uid, owner, requested_at, expires, checksum
+            )
+            if existing is not None:
+                return _status(existing)
+            await run_in_threadpool(_validate_gpx, staged)
+            row, created = await run_in_threadpool(
+                self.store.reserve, uid, owner, requested_at, expires, checksum, staged
+            )
+            return _status(row, 202 if created else 200)
+        except TimeoutError, ClientDisconnect:
+            raise MapsError(400, "INVALID_REQUEST") from None
+        finally:
+            staged.unlink(missing_ok=True)
+
+    def status(self, request):
+        return _status(self._owned_job(request))
+
+    def delete(self, request):
+        self._owned_job(request, delete=True)
+        return Response(status_code=204)
+
+    def artifact(self, request):
+        job = self._owned_job(request)
+        if job["state"] != "READY":
+            raise MapsError(409, "ARTIFACT_NOT_READY")
+        return self._response(json.loads(job["map_json"]))
+
+    def regions(self, request):
+        if self.catalog.entries is None:
+            raise MapsError(503, "SERVICE_UNAVAILABLE")
+        regions = []
+        for _, entry in self.catalog.entries:
+            try:
+                self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
+            except PackageUnavailable:
+                raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+            regions.append({**entry, "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip"})
+        return JSONResponse({"regions": regions})
+
+    def region_archive(self, request):
+        if self.catalog.entries is None:
+            raise MapsError(503, "SERVICE_UNAVAILABLE")
+        for _, entry in self.catalog.entries:
+            if entry["sha256"] == request.path_params["digest"]:
+                return self._response(entry)
+        raise MapsError(404, "NOT_FOUND")
+
+    def _owned_job(self, request, *, delete=False):
+        try:
+            return self.store.get(*_identity(request), delete=delete)
+        except sqlite3.Error:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+
+    def _response(self, meta):
+        catalog = self.generator.cache if meta.get("_generated") else self.catalog
+        try:
+            path, info = catalog.archive(meta["sha256"], size=meta["sizeBytes"])
+        except PackageUnavailable:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+        return MapFileResponse(path, info, meta["sha256"], self.downloads)

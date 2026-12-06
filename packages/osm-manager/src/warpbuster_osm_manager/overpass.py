@@ -118,6 +118,15 @@ class OverpassClient:
     def fetch(self, bounds: BoundingBox, destination: Path) -> DownloadedOsm:
         """Download and validate one Overpass bbox with bounded retry."""
         query = build_overpass_query(bounds, self.config.network_timeout_seconds)
+        return self._fetch_query(query, destination)
+
+    def fetch_peaks(self, bounds: BoundingBox, destination: Path) -> DownloadedOsm:
+        """Fetch summit nodes and their tags inside a single map rectangle."""
+        timeout = max(1, int(self.config.network_timeout_seconds))
+        query = f'[out:xml][timeout:{timeout}];node["natural"="peak"]({bounds.as_overpass()});out body;'
+        return self._fetch_query(query, destination)
+
+    def _fetch_query(self, query: str, destination: Path) -> DownloadedOsm:
         body = urllib.parse.urlencode({"data": query}).encode()
         headers = {
             "Accept": "application/xml",

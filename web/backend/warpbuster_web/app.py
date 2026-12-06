@@ -30,6 +30,8 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from .config import WebConfig
+from .maps import MAPS_PREFIX, MapsAPI, maps_error_response
+from .maps_store import MapsError
 from .metadata import HOME_DESCRIPTION, HOME_TITLE, render_page, result_metadata
 from .store import CapacityError, Store, valid_token
 from .uploads import fit_zip_upload
@@ -72,6 +74,12 @@ CONTENT_SECURITY_POLICY = (
     + "; child-src blob: "
     + METRIKA_HTTPS
     + "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+)
+SCALAR_CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; script-src 'self' "
+    "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0/dist/browser/standalone.js; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 
 
@@ -162,14 +170,16 @@ class PrivacyMiddleware:
         async def private_send(message):
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
+                policy = (
+                    SCALAR_CONTENT_SECURITY_POLICY
+                    if scope["path"] == f"{MAPS_PREFIX}/docs"
+                    else CONTENT_SECURITY_POLICY
+                )
                 headers.extend(
                     [
                         (b"referrer-policy", b"no-referrer"),
                         (b"x-content-type-options", b"nosniff"),
-                        (
-                            b"content-security-policy",
-                            CONTENT_SECURITY_POLICY.encode("ascii"),
-                        ),
+                        (b"content-security-policy", policy.encode("ascii")),
                     ]
                 )
                 if scope["path"].startswith(("/api/", "/res/")):
@@ -191,15 +201,19 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
     config = config or WebConfig.from_environment()
     store = Store(config)
     worker = Worker(store)
+    maps = MapsAPI(config)
 
     @asynccontextmanager
     async def lifespan(app):
         if start_worker:
             worker.start()
         try:
+            if start_worker:
+                maps.start()
             yield
         finally:
             if start_worker:
+                await asyncio.to_thread(maps.stop)
                 await asyncio.to_thread(worker.stop)
 
     def require_same_origin(request: Request):
@@ -520,6 +534,8 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
         )
 
     async def http_error(request, error):
+        if request.url.path == MAPS_PREFIX or request.url.path.startswith(MAPS_PREFIX + "/"):
+            return maps_error_response(error)
         if error.status_code == 404 and not request.url.path.startswith("/api/"):
             return page_response(
                 (config.static_dir / "404" / "index.html").read_text(encoding="utf-8"),
@@ -537,6 +553,10 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
 
     async def internal_error(request, error):
         # No exception text or debug traceback is ever returned to a public visitor.
+        if request.url.path.startswith(MAPS_PREFIX + "/"):
+            response = maps_error_response(MapsError(503, "SERVICE_UNAVAILABLE"))
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
         return JSONResponse(
             {"detail": "Сервис временно недоступен. Попробуйте позже."},
             status_code=503,
@@ -559,6 +579,7 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
             Route("/api/results/{uid}/status", status),
             Route("/api/results/{uid}", result),
             Route("/api/results/{uid}/download", download),
+            Mount(MAPS_PREFIX, routes=maps.routes()),
             Mount("/assets", StaticFiles(directory=config.static_dir / "assets")),
         ],
         middleware=[
@@ -576,5 +597,6 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
     )
     app.state.store = store
     app.state.worker = worker
+    app.state.maps = maps
     app.state.config = config
     return app

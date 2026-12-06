@@ -1,0 +1,708 @@
+"""Maps API acceptance with isolated state and synthetic course geometry."""
+
+import hashlib
+import io
+import json
+import re
+import secrets
+import struct
+import threading
+import time
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.error import HTTPError
+from uuid import uuid4
+
+import pytest
+from starlette.testclient import TestClient
+from tests.test_repair_cli import _repairable_fixture
+from warpbuster_osm_manager.config import OsmManagerConfig
+from warpbuster_osm_manager.errors import ErrorCode, OsmManagerError
+from warpbuster_osm_manager.models import CellId
+from warpbuster_web import maps_generation, maps_store
+from warpbuster_web.app import create_app
+from warpbuster_web.config import WebConfig
+from warpbuster_web.maps import GPX_LIMIT_BYTES, GPX_MAX_POINTS
+
+ORIGIN = "http://127.0.0.1:8000"
+BASE = "/api/maps/v1"
+GPX = b"<gpx><rte><rtept lat='45' lon='10'/><rtept lat='45.001' lon='10'/></rte></gpx>"
+
+
+@pytest.fixture(autouse=True)
+def isolate_map_sources(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise maps_generation.BuildError("MAP_PACKAGE_UNAVAILABLE")
+
+    monkeypatch.setattr(maps_generation, "_run", unavailable)
+
+
+def headers():
+    return {
+        "Authorization": f"Bearer {secrets.token_urlsafe(32)}",
+        "Content-Type": "application/xml",
+        "X-Preparation-Requested-At": datetime.now(UTC).isoformat(),
+    }
+
+
+def test_map_submission_replay_and_delete(tmp_path):
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+    endpoint = f"{BASE}/preparations/{uuid4()}"
+    owner = headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        submitted = client.put(endpoint, headers=owner, content=GPX)
+        assert submitted.status_code == 202
+        assert submitted.json()["gpxSha256"] == hashlib.sha256(GPX).hexdigest()
+        assert submitted.json()["state"] == "QUEUED"
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 200
+        changed = client.put(endpoint, headers=owner, content=GPX + b"\n")
+        assert changed.json() == {"error": {"code": "REQUEST_CONFLICT"}}
+        assert client.get(endpoint, headers=headers()).status_code == 404
+        assert client.delete(endpoint, headers=owner).status_code == 204
+        assert client.get(endpoint, headers=owner).status_code == 404
+        repeated = client.put(endpoint, headers=owner, content=GPX)
+        assert repeated.status_code == 410
+        assert repeated.json() == {"error": {"code": "REQUEST_DELETED"}}
+
+
+def map_endpoint():
+    return f"{BASE}/preparations/{uuid4()}"
+
+
+def pmtiles(bounds, *, include_contours=True, layers=None):
+    """One real MVT tile and one PMTiles root directory entry, uncompressed."""
+
+    def message(field, payload):
+        return bytes((field * 8 + 2, len(payload))) + payload
+
+    if layers is None:
+        layers = ["roads", "contours"] if include_contours else ["roads"]
+    # One line near 10° E, 45° N on the world tile at z=0.
+    feature = bytes.fromhex("1802220809e42182170a1200")
+    tile = b"".join(
+        message(3, message(1, name.encode()) + message(2, feature) + bytes.fromhex("2880207802"))
+        for name in layers
+    )
+    directory = bytes([1, 0, 1, len(tile), 1])
+    metadata = json.dumps({"vector_layers": [{"id": layer} for layer in layers]}).encode()
+    header = bytearray(127)
+    header[:8] = b"PMTiles\x03"
+    metadata_offset = len(header) + len(directory)
+    tiles_offset = metadata_offset + len(metadata)
+    struct.pack_into(
+        "<11Q",
+        header,
+        8,
+        127,
+        len(directory),
+        metadata_offset,
+        len(metadata),
+        tiles_offset,
+        0,
+        tiles_offset,
+        len(tile),
+        1,
+        1,
+        1,
+    )
+    header[96:100] = bytes([1, 1, 1, 1])
+    struct.pack_into("<4i", header, 102, *(round(value * 10_000_000) for value in bounds))
+    return bytes(header) + directory + metadata + tile
+
+
+def publish_region(root, *, version="1", bounds=None, fault=None):
+    directory = root / "map-regions"
+    directory.mkdir(exist_ok=True, parents=True)
+    bounds = bounds or [9, 44, 11, 46]
+    style = {
+        "version": 8,
+        "sources": {"region": {"type": "vector", "url": "pmtiles://map.pmtiles"}},
+        "glyphs": "glyphs/{fontstack}/{range}.pbf",
+        "layers": [
+            {"id": "contours", "type": "line", "source": "region", "source-layer": "contours"},
+            {
+                "id": "labels",
+                "type": "symbol",
+                "source": "region",
+                "source-layer": "roads",
+                "layout": {"text-field": "A", "text-font": ["Test Regular"]},
+            },
+        ],
+    }
+    if fault == "external":
+        style["sources"]["region"]["url"] = "https://example.test/tiles"
+    if fault == "sprite":
+        style["layers"][1]["layout"]["icon-image"] = "trail-marker"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("map.pmtiles", pmtiles(bounds, include_contours=fault != "contours"))
+        archive.writestr("style.json", json.dumps(style))
+        if fault != "glyphs":
+            # A protobuf font stack for the fixture's single label, A.
+            archive.writestr(
+                "glyphs/Test Regular/0-255.pbf",
+                bytes.fromhex(
+                    "0a260a0c5465737420526567756c61721205302d3235351a0f08411201ff18012001280030003801"
+                ),
+            )
+        if fault == "traversal":
+            archive.writestr("../escaped", b"unexpected")
+    contents = buffer.getvalue()
+    digest = hashlib.sha256(contents).hexdigest()
+    if fault == "digest":
+        digest = "0" * 64
+    package = directory / f"{digest}.zip"
+    package.write_bytes(contents)
+    (directory / "catalog.json").write_text(
+        json.dumps(
+            {
+                "regions": [
+                    {
+                        "id": "pilot",
+                        "name": "Pilot",
+                        "sha256": digest,
+                        "packageVersion": 1,
+                        "styleVersion": version,
+                        "dataVersion": version,
+                        "attribution": "Synthetic fixture",
+                        "bbox": bounds,
+                        "contourLayer": "contours",
+                        "glyphRanges": ["0-255"],
+                    }
+                ]
+            }
+        )
+    )
+    return package
+
+
+def finish(app):
+    maps = app.state.maps
+    job = maps.store.claim()
+    assert job is not None
+    maps.process(job)
+    maps.store.expire()
+
+
+@pytest.mark.parametrize("with_elevation", [False, True])
+def test_ready_map_is_the_catalog_zip_and_supports_authorized_resume(tmp_path, with_elevation):
+    root = tmp_path / "private"
+    path = publish_region(root)
+    original_zip = path.read_bytes()
+    gpx = GPX
+    if with_elevation:
+        gpx = (
+            b"<gpx xmlns='http://www.topografix.com/GPX/1/1'><trk><trkseg>"
+            b"<trkpt lat='45' lon='10'><ele>12</ele></trkpt>"
+            b"<trkpt lat='45.001' lon='10'/></trkseg></trk></gpx>"
+        )
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        submitted = client.put(endpoint, headers=owner, content=gpx)
+        assert submitted.status_code == 202
+        assert submitted.headers["retry-after"] == "5"
+        assert client.get(endpoint + "/artifacts/map", headers=owner).status_code == 409
+        finish(app)
+        ready = client.get(endpoint, headers=owner).json()
+        assert ready["state"] == "READY"
+        assert ready["gpxSha256"] == hashlib.sha256(gpx).hexdigest()
+        assert not list(app.state.maps.store.root.glob("*.gpx"))
+        meta = ready["map"]
+        (entry,) = client.get(f"{BASE}/regions").json()["regions"]
+        for key in meta.keys() - {"downloadPath"}:
+            assert entry[key] == meta[key]
+        public = client.get(entry["url"])
+        assert public.content == original_zip
+        assert meta["sha256"] == hashlib.sha256(original_zip).hexdigest()
+        assert meta["sizeBytes"] == len(original_zip)
+        assert client.get(f"/map-regions/{path.name}").status_code == 404
+
+        download = meta["downloadPath"]
+        full = client.get(download, headers=owner)
+        assert full.content == original_zip
+        assert full.headers["content-length"] == str(len(original_zip))
+        assert "content-encoding" not in full.headers
+        assert full.headers["etag"] == f'"{meta["sha256"]}"'
+        ranges = {"Range": "bytes=7-", "If-Range": full.headers["etag"]}
+        assert client.get(download, headers={**headers(), **ranges}).status_code == 404
+        assert client.head(download, headers=headers()).status_code == 404
+        partial = client.get(download, headers={**owner, **ranges})
+        assert partial.status_code == 206
+        assert (
+            partial.headers["content-range"]
+            == f"bytes 7-{len(original_zip) - 1}/{len(original_zip)}"
+        )
+        assert partial.headers["content-length"] == str(len(original_zip) - 7)
+        assert partial.content == original_zip[7:]
+        stale = client.get(download, headers={**owner, **ranges, "If-Range": '"stale"'})
+        assert stale.status_code == 200 and stale.content == original_zip
+        tail = client.get(download, headers={**owner, "Range": "bytes=-999999"})
+        assert tail.status_code == 206 and tail.content == original_zip
+        assert client.get(download, headers={**owner, "Range": "bytes=9-8"}).json() == {
+            "error": {"code": "INVALID_REQUEST"}
+        }
+        beyond = client.get(download, headers={**owner, "Range": "bytes=999999-"})
+        assert beyond.status_code == 416
+        assert beyond.headers["content-range"] == f"bytes */{len(original_zip)}"
+        assert beyond.json() == {"error": {"code": "INVALID_REQUEST"}}
+        assert client.head(download, headers=owner).headers["etag"] == full.headers["etag"]
+
+        assert client.delete(endpoint, headers=owner).status_code == 204
+        assert client.get(download, headers={**owner, **ranges}).status_code == 404
+        assert client.get(entry["url"]).content == original_zip
+
+
+@pytest.mark.parametrize(
+    "fault", ["external", "contours", "glyphs", "sprite", "traversal", "digest"]
+)
+def test_invalid_catalog_package_is_never_published(tmp_path, fault):
+    root = tmp_path / "private"
+    publish_region(root, fault=fault)
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(f"{BASE}/regions").status_code == 503
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        status = client.get(endpoint, headers=owner).json()
+    assert status["state"] == "FAILED"
+    assert status["error"] == {"code": "MAP_PACKAGE_UNAVAILABLE"}
+    assert "map" not in status
+
+
+def test_catalog_update_preserves_prepared_version_and_missing_zip_is_reported(tmp_path):
+    root = tmp_path / "private"
+    old = publish_region(root)
+    original_zip = old.read_bytes()
+    config = WebConfig(data_dir=root)
+    app = create_app(config, start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        old_meta = client.get(endpoint, headers=owner).json()["map"]
+
+    # Version 2 has different bytes and covers a larger region.
+    new = publish_region(root, version="2", bounds=[8, 43, 12, 47])
+    assert old != new
+    with TestClient(create_app(config, start_worker=False), base_url=ORIGIN) as client:
+        (current,) = client.get(f"{BASE}/regions").json()["regions"]
+        assert current["dataVersion"] == "2"
+        assert client.get(old_meta["downloadPath"], headers=owner).content == original_zip
+        old.unlink()
+        unavailable = client.get(old_meta["downloadPath"], headers=owner)
+        assert unavailable.status_code == 503
+        assert unavailable.json() == {"error": {"code": "SERVICE_UNAVAILABLE"}}
+        assert unavailable.headers["retry-after"] == "5"
+
+        # Removing the current package before preparation prevents READY publication.
+        new.unlink()
+        assert client.get(f"{BASE}/regions").status_code == 503
+        other = map_endpoint()
+        assert client.put(other, headers=owner, content=GPX).status_code == 202
+        finish(client.app)
+        failure = client.get(other, headers=owner).json()
+        assert failure["state"] == "FAILED"
+        assert failure["error"] == {"code": "MAP_PACKAGE_UNAVAILABLE"}
+
+
+def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monkeypatch):
+    root = tmp_path / "private"
+    publish_region(root, bounds=[9.9999, 44.9999, 10.0001, 45.0011])
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+
+    def unsupported(cells, config):
+        assert cells
+        raise maps_generation.BuildError("MAP_NO_COVERAGE")
+
+    monkeypatch.setattr(app.state.maps.generator, "prepare", unsupported)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        failure = client.get(endpoint, headers=owner).json()
+        assert failure["state"] == "FAILED"
+        assert failure["error"] == {"code": "MAP_NO_COVERAGE"}
+
+
+@pytest.mark.parametrize("with_peaks", [True, False])
+def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
+    tmp_path, monkeypatch, with_peaks
+):
+    maps_endpoint = "https://maps-overpass.example.test/api/interpreter"
+    config = WebConfig(
+        data_dir=tmp_path / "private",
+        maps_overpass_url=maps_endpoint,
+        osm_overpass_url="https://fit-overpass.example.test/api/interpreter",
+    )
+    app = create_app(config, start_worker=False)
+    style_path = app.state.config.static_dir / "assets" / "maps" / "topographic.style.json"
+    style = json.loads(style_path.read_text())
+    base_layers = sorted(
+        {layer["source-layer"] for layer in style["layers"] if layer.get("source") == "base"}
+    )
+    archive_bounds = [9, 44, 11, 46]
+    source_requests = []
+    peak_requests = []
+
+    def fetch_peaks(client, bounds, destination):
+        assert client.config.overpass_url == maps_endpoint
+        assert client.config.network_timeout_seconds <= maps_generation.PEAKS_TIMEOUT_SECONDS
+        peak_requests.append(bounds)
+        lon, lat = (bounds.west + bounds.east) / 2, (bounds.south + bounds.north) / 2
+        nodes = f"""
+        <node id="1" lat="{lat}" lon="{lon}">
+          <tag k="natural" v="peak"/><tag k="name:ru" v="Вершина"/>
+          <tag k="ele" v="162"/>
+        </node>
+        <node id="2" lat="{lat}" lon="{lon}">
+          <tag k="natural" v="peak"/><tag k="name" v="Named Without Height"/>
+        </node>
+        <node id="3" lat="{lat}" lon="{lon}">
+          <tag k="natural" v="peak"/><tag k="ele" v="-0.5"/>
+        </node>
+        <node id="4" lat="{lat}" lon="{lon}">
+          <tag k="natural" v="peak"/><tag k="ele" v="unknown"/>
+        </node>
+        <node id="5" lat="0" lon="0">
+          <tag k="natural" v="peak"/><tag k="ele" v="888"/>
+        </node>"""
+        destination.write_text(f"<osm>{nodes if with_peaks else ''}</osm>")
+
+    def run(command, deadline, *, source=False):
+        if command[1] == "extract":
+            source_requests.append(command)
+            assert command[2].startswith("https://")
+            assert command[4].startswith("--bbox=")
+            Path(command[3]).write_bytes(pmtiles(archive_bounds, layers=base_layers))
+        if command[0] == "tippecanoe":
+            layers = ["contours"]
+            if with_peaks:
+                peaks_arg = next(arg for arg in command if arg.startswith("peaks:"))
+                peaks = Path(peaks_arg.removeprefix("peaks:"))
+                assert [json.loads(line)["properties"] for line in peaks.read_text().splitlines()] == [
+                    {"name:ru": "Вершина", "ele": "162"},
+                    {"name": "Named Without Height"},
+                    {"ele": "-0.5"},
+                    {},
+                ]
+                layers.append("peaks")
+            Path(command[2]).write_bytes(pmtiles(archive_bounds, layers=layers))
+
+    def download(tile, path, deadline):
+        source_requests.append(tile)
+        assert tile.startswith("N44_") or tile.startswith("N45_")
+
+    monkeypatch.setattr(maps_generation, "_run", run)
+    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_peaks", fetch_peaks)
+    monkeypatch.setattr(maps_generation, "_download_dem", download)
+    monkeypatch.setattr(maps_generation, "_contour_lines", lambda *args: None)
+    monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        for update_file in (GPX, GPX + b"\n"):
+            endpoint, owner = map_endpoint(), headers()
+            assert client.put(endpoint, headers=owner, content=update_file).status_code == 202
+            finish(app)
+            result = client.get(endpoint, headers=owner).json()
+            assert result["state"] == "READY"
+            assert result["gpxSha256"] == hashlib.sha256(update_file).hexdigest()
+            assert result["map"]["coverage"]["kind"] == "CORRIDOR"
+            assert result["map"]["coverage"]["geometry"]["type"] == "Polygon"
+            assert result["map"]["styleVersion"] == "topographic-3"
+            assert "_generated" not in result["map"]
+            archive = client.get(result["map"]["downloadPath"], headers=owner)
+            assert archive.status_code == 200
+            assert hashlib.sha256(archive.content).hexdigest() == result["map"]["sha256"]
+            with zipfile.ZipFile(io.BytesIO(archive.content)) as bundle:
+                assert {"map.pmtiles", "contours.pmtiles", "style.json"} <= set(bundle.namelist())
+                layers = {layer["id"]: layer for layer in json.loads(bundle.read("style.json"))["layers"]}
+                assert layers["water-names"]["source-layer"] == "water"
+                assert layers["waterway-names"]["layout"]["symbol-placement"] == "line"
+                assert layers["landmark-names"]["source-layer"] == "pois"
+                if with_peaks:
+                    assert layers["summits"]["source-layer"] == "peaks"
+                    assert layers["summits"]["layout"]["icon-image"] == "summit"
+                    assert {"summit.json", "summit.png", "summit@2x.json", "summit@2x.png"} <= set(
+                        bundle.namelist()
+                    )
+                else:
+                    assert "summits" not in layers
+                assert layers["contours-minor"]["minzoom"] == 15
+                assert all(not name.endswith(".gpx") for name in bundle.namelist())
+            assert client.delete(endpoint, headers=owner).status_code == 204
+            assert client.get(result["map"]["downloadPath"], headers=owner).status_code == 404
+        assert len([item for item in source_requests if isinstance(item, list)]) == 1
+        assert len(peak_requests) == 1
+        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+
+
+@pytest.mark.parametrize(
+    ("cause", "diagnostic"),
+    [
+        (TimeoutError("private details"), "reason=TimeoutError http_status=None"),
+        (
+            HTTPError("https://example.test", 503, "private details", None, None),
+            "reason=HTTPError http_status=503",
+        ),
+    ],
+)
+def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplog, cause, diagnostic):
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+
+    def extract(command, deadline, *, source=False):
+        assert command[1] == "extract"
+        Path(command[3]).touch()
+
+    def fetch_peaks(client, bounds, destination):
+        assert client.config.network_timeout_seconds == 60
+        raise OsmManagerError(ErrorCode.OVERPASS_UNAVAILABLE, "private details") from cause
+
+    monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
+    monkeypatch.setattr(maps_generation, "_run", extract)
+    monkeypatch.setattr(maps_generation.OverpassClient, "fetch_peaks", fetch_peaks)
+    caplog.set_level("INFO", logger=maps_generation.__name__)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        failed = client.get(endpoint, headers=owner).json()
+        assert failed["state"] == "FAILED"
+        assert failed["error"] == {"code": "MAP_SOURCE_UNAVAILABLE"}
+    assert "stage=protomaps_extract status=OK" in caplog.text
+    assert "stage=overpass_peaks status=STARTED timeout_seconds=60" in caplog.text
+    assert "stage=overpass_peaks status=FAILED" in caplog.text
+    assert "upstream_code=OVERPASS_UNAVAILABLE" in caplog.text
+    assert diagnostic in caplog.text
+    assert "private details" not in caplog.text
+    assert "https://example.test" not in caplog.text
+    assert owner["Authorization"] not in caplog.text
+    assert not list((tmp_path / "private").rglob("*.zip"))
+
+
+@pytest.mark.parametrize(
+    "gpx",
+    [
+        b"<gpx><rte></rte></gpx>",
+        b"<gpx><rte><rtept lat='45' lon='10'/><rtept lat='45' lon='10'/></rte></gpx>",
+        GPX.replace(b"45.001", b"nan"),
+        GPX.replace(b"45.001", b"90.001"),
+        GPX.replace(b"</gpx>", b"<trk/></gpx>"),
+        GPX.replace(b"</gpx>", b"<rte/></gpx>"),
+        b"<!DOCTYPE gpx>" + GPX,
+        ("<!DOCTYPE gpx>" + GPX.decode()).encode("utf-16"),
+        GPX[:-1],
+    ],
+)
+def test_rejected_gpx_leaves_no_upload(tmp_path, gpx):
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        invalid = client.put(endpoint, headers=owner, content=gpx)
+        assert invalid.status_code == 422
+        assert invalid.json() == {"error": {"code": "INVALID_GPX"}}
+        assert client.get(endpoint, headers=owner).status_code == 404
+    assert not list(app.state.maps.store.root.glob("upload-*"))
+
+
+def test_generated_rectangle_budget_counts_the_planner_cells_before_rounding():
+    corners = (CellId(zoom=12, x=2152, y=1476), CellId(zoom=12, x=2154, y=1478))
+    config = replace(
+        OsmManagerConfig.defaults(), maximum_ensure_cells=9, maximum_cells_per_overpass_request=8
+    )
+    bounds = maps_generation._bounds(corners, config)
+    assert bounds.west < bounds.east and bounds.south < bounds.north
+    with pytest.raises(maps_generation.BuildError, match="MAP_LIMIT_EXCEEDED"):
+        maps_generation._bounds(corners, replace(config, maximum_ensure_cells=8))
+
+
+def test_streaming_and_point_count_boundaries(tmp_path):
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+    padding = b" " * (GPX_LIMIT_BYTES - len(GPX))
+    with TestClient(app, base_url=ORIGIN) as client:
+        accepted = client.put(map_endpoint(), headers=headers(), content=iter((GPX, padding)))
+        assert accepted.status_code == 202
+        assert accepted.json()["gpxSha256"] == hashlib.sha256(GPX + padding).hexdigest()
+        oversized = client.put(
+            map_endpoint(), headers=headers(), content=iter((GPX, padding, b" "))
+        )
+        assert oversized.status_code == 413
+        assert oversized.json() == {"error": {"code": "GPX_TOO_LARGE"}}
+
+        vertex = b"<rtept lat='45' lon='10'/>"
+        exact = GPX.replace(vertex, vertex * (GPX_MAX_POINTS - 1))
+        assert client.put(map_endpoint(), headers=headers(), content=exact).status_code == 202
+        beyond = client.put(
+            map_endpoint(), headers=headers(), content=exact.replace(b"<rte>", b"<rte>" + vertex)
+        )
+        assert beyond.status_code == 422
+        assert beyond.json() == {"error": {"code": "GPX_TOO_MANY_POINTS"}}
+    assert not list(app.state.maps.store.root.glob("*.part"))
+
+
+def test_wrong_media_type_and_future_clock_are_rejected(tmp_path):
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        invalid = client.put(
+            endpoint, headers={**owner, "Content-Type": "application/gpx+xml"}, content=GPX
+        )
+        assert invalid.status_code == 415
+        assert invalid.json() == {"error": {"code": "UNSUPPORTED_MEDIA_TYPE"}}
+        future = (datetime.now(UTC) + timedelta(minutes=6)).isoformat()
+        invalid = client.put(
+            endpoint, headers={**owner, "X-Preparation-Requested-At": future}, content=GPX
+        )
+        assert invalid.status_code == 400
+        assert invalid.json() == {"error": {"code": "INVALID_REQUEST"}}
+
+
+def test_parallel_replays_reserve_once_and_have_a_separate_budget_from_fit(tmp_path):
+    config = WebConfig(data_dir=tmp_path / "private", maps_max_pending_jobs=1, max_pending_jobs=1)
+    app = create_app(config, start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client, ThreadPoolExecutor(max_workers=2) as pool:
+        start = threading.Barrier(2)
+
+        def submit():
+            start.wait(timeout=5)
+            return client.put(endpoint, headers=owner, content=GPX)
+
+        pending = [pool.submit(submit) for _ in range(2)]
+        results = [request.result(timeout=5) for request in pending]
+        assert sorted(result.status_code for result in results) == [200, 202]
+        assert results[0].json() == results[1].json()
+        assert len(list(app.state.maps.store.root.glob("*.gpx"))) == 1
+        limit = client.put(map_endpoint(), headers=headers(), content=GPX)
+        assert limit.status_code == 429
+        assert limit.json() == {"error": {"code": "RATE_LIMITED"}}
+        assert limit.headers["retry-after"] == "5"
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 200
+
+        browser = {"X-WarpBuster-Request": "1", "Origin": ORIGIN}
+        assert client.get("/api/session", headers=browser).status_code == 200
+        fixture = tmp_path / "fit"
+        fixture.mkdir()
+        original, _ = _repairable_fixture(fixture)
+        queued_fit = client.post(
+            "/api/jobs",
+            headers={**browser, "X-WarpBuster-Upload-ID": str(uuid4())},
+            files={"activity": ("original.fit", original.read_bytes())},
+        )
+        assert queued_fit.status_code == 202
+
+
+def test_deleted_or_expired_work_cannot_publish_and_a_stale_put_cannot_resurrect_it(
+    tmp_path, monkeypatch
+):
+    root = tmp_path / "private"
+    publish_region(root)
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    maps = app.state.maps
+    now = time.time()
+    clock = SimpleNamespace(time=lambda: now)
+    monkeypatch.setattr(maps_store, "time", clock)
+    removed, expiring, owner = map_endpoint(), map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        for path in (removed, expiring):
+            assert client.put(path, headers=owner, content=GPX).status_code == 202
+        deleted_job = maps.store.claim()
+        assert client.get(removed, headers=owner).json()["state"] == "RUNNING"
+        assert client.delete(removed, headers=owner).status_code == 204
+        maps.process(deleted_job)
+        assert client.get(removed + "/artifacts/map", headers=owner).status_code == 404
+        assert client.put(removed, headers=owner, content=GPX).json() == {
+            "error": {"code": "REQUEST_DELETED"}
+        }
+
+        expiring_job = maps.store.claim()
+        original_select = maps.catalog.select
+
+        def expire_during_publication(cells):
+            nonlocal now
+            now = expiring_job["expires"] + 1
+            return original_select(cells)
+
+        monkeypatch.setattr(maps.catalog, "select", expire_during_publication)
+        maps.process(expiring_job)
+        assert client.get(expiring, headers=owner).status_code == 404
+        for path in (removed, expiring):
+            ended = client.put(path, headers=owner, content=GPX)
+            assert ended.status_code == 410
+            assert ended.json() == {"error": {"code": "REQUEST_EXPIRED"}}
+        maps.store.expire()
+        assert not list(maps.store.root.glob("*.gpx"))
+        assert maps.store.claim() is None
+        for path in (removed, expiring):
+            assert client.put(path, headers=owner, content=GPX).json() == {
+                "error": {"code": "REQUEST_EXPIRED"}
+            }
+
+
+def test_worker_recovers_an_interrupted_preparation(tmp_path):
+    root = tmp_path / "private"
+    publish_region(root)
+    config = WebConfig(data_dir=root, worker_poll_seconds=0.01)
+    first = create_app(config, start_worker=False)
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(first, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        assert first.state.maps.store.claim() is not None
+        assert client.get(endpoint, headers=owner).json()["state"] == "RUNNING"
+
+    directory = first.state.maps.store.root
+    orphan = directory / "upload-orphan.part"
+    orphan.write_bytes(b"partial")
+    with TestClient(create_app(config), base_url=ORIGIN) as client:
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            status = client.get(endpoint, headers=owner).json()
+            if status["state"] in {"READY", "FAILED"} and not list(directory.glob("upload-*")):
+                break
+            time.sleep(0.01)
+        assert status["state"] == "READY"
+        assert not list(directory.glob("upload-*"))
+        assert client.get(status["map"]["downloadPath"], headers=owner).status_code == 200
+
+
+def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(tmp_path):
+    root = tmp_path / "private"
+    published_zip = publish_region(root).read_bytes()
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    with TestClient(app, base_url=ORIGIN) as client:
+        page = client.get(f"{BASE}/docs")
+        spec_response = client.get(f"{BASE}/openapi.json")
+        assert page.status_code == spec_response.status_code == 200
+        assert "sha384-" in page.text and 'crossorigin="anonymous"' in page.text
+        assert page.headers["referrer-policy"] == "no-referrer"
+        policy = page.headers["content-security-policy"]
+        bundle = re.search(r'src="(https://cdn\.jsdelivr\.net/[^"]+)"', page.text)
+        assert bundle is not None
+        assert f"script-src 'self' {bundle[1]};" in policy and "connect-src 'self'" in policy
+        assert "cdn.jsdelivr.net" not in spec_response.headers["content-security-policy"]
+        assert "cdn.jsdelivr.net" not in client.get("/fix").headers["content-security-policy"]
+        assert client.get("/assets/maps-docs.js").status_code == 200
+
+        assert spec_response.headers["content-type"] == "application/json"
+        spec = spec_response.json()
+        assert spec["servers"] == [{"url": BASE}]
+        assert spec["security"] == [{"bearerAuth": []}]
+        documents = spec["paths"]
+        ready = documents["/preparations/{id}"]["get"]["responses"]["200"]["content"]
+        example = ready["application/json"]["examples"]["ready"]["value"]["map"]
+        assert example["styleVersion"] == maps_generation.STYLE_VERSION
+        assert example["coverage"]["kind"] == "CORRIDOR"
+        assert example["coverage"]["geometry"]["type"] == "Polygon"
+        media = documents["/preparations/{id}"]["put"]["requestBody"]["content"]
+        gpx = media["application/xml"]["examples"]["route"]["value"].encode()
+        endpoint, owner = map_endpoint(), headers()
+        assert client.put(endpoint, headers=owner, content=gpx).status_code == 202
+        finish(app)
+        status = client.get(endpoint, headers=owner).json()
+        assert status["gpxSha256"] == hashlib.sha256(gpx).hexdigest()
+        assert client.get(status["map"]["downloadPath"], headers=owner).content == published_zip

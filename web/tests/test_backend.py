@@ -439,8 +439,9 @@ def test_invalid_form_rejected_without_storing_a_job(app, client, files, variant
     with app.state.store.connect() as db:
         assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
     assert not list(app.state.store.uploads_dir.iterdir())
+    assert not list(app.state.maps.store.root.glob("upload-*"))
     assert not any(
-        path.is_dir() and path.name not in {"uploads", "logs"}
+        path.is_dir() and path.name not in {"uploads", "logs", "maps-private"}
         for path in app.state.config.data_dir.iterdir()
     )
 

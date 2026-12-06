@@ -1,3 +1,8 @@
+FROM golang:1.26-trixie AS maps-tools
+
+RUN GOBIN=/out go install github.com/protomaps/go-pmtiles@v1.31.2
+
+
 FROM python:3.14.7-slim-trixie AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -34,13 +39,14 @@ LABEL org.opencontainers.image.title="WarpBuster Web" \
       org.opencontainers.image.source="https://github.com/zloynemec/warpbuster"
 
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libexpat1 \
+    && apt-get install --yes --no-install-recommends libexpat1 tippecanoe \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid "${APP_GID}" warpbuster \
     && useradd --uid "${APP_UID}" --gid "${APP_GID}" --no-create-home --shell /usr/sbin/nologin warpbuster \
     && install -d -o "${APP_UID}" -g "${APP_GID}" -m 0700 /data /app/web
 
 COPY --from=builder /wheels /wheels
+COPY --from=maps-tools /out/go-pmtiles /usr/local/bin/pmtiles
 RUN python -m pip install --no-index --find-links=/wheels warpbuster-web==0.1.0 \
     && rm -rf /wheels
 

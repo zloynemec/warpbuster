@@ -102,6 +102,23 @@ def test_capacity_defaults_match_public_deployment_policy(monkeypatch):
     assert config.osm_maximum_area_km2 == 1_000.0
 
 
+def test_maps_overpass_can_be_configured_separately(monkeypatch):
+    maps_endpoint = "https://maps-overpass.example.test/api/interpreter"
+    fit_endpoint = "https://fit-overpass.example.test/api/interpreter"
+    monkeypatch.setenv("WARPBUSTER_WEB_MAPS_OVERPASS_URL", maps_endpoint)
+    monkeypatch.setenv("WARPBUSTER_WEB_OSM_OVERPASS_URL", fit_endpoint)
+    config = WebConfig.from_environment()
+    assert config.maps_overpass_url == maps_endpoint
+    assert config.osm_overpass_url == fit_endpoint
+    assert "WARPBUSTER_WEB_MAPS_OVERPASS_URL" not in config.processor_environment()
+
+
+@pytest.mark.parametrize("endpoint", ["http://osm.test/api", "https://osm.test/api?key=value"])
+def test_maps_overpass_rejects_unsafe_urls(endpoint):
+    with pytest.raises(ValueError, match="maps_overpass_url"):
+        WebConfig(maps_overpass_url=endpoint)
+
+
 def test_capacity_limits_can_be_overridden_from_environment(monkeypatch):
     for name, value in LIMIT_ENVIRONMENT.items():
         monkeypatch.setenv(name, value)

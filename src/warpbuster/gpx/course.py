@@ -18,24 +18,44 @@ class GpxCourseReadError(ValueError):
     """Raised when a GPX file cannot provide a usable reference polyline."""
 
 
-def read_gpx_course(path: str | Path) -> CourseData:
-    """Parse GPX tracks and routes as independent continuous course segments."""
+class GpxCoursePointLimitError(GpxCourseReadError):
+    """The requested continuous course exceeds its point budget."""
+
+
+class _CourseTreeBuilder(ElementTree.TreeBuilder):
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise GpxCourseReadError("DTD and entity declarations are not supported")
+
+
+def read_gpx_course(path: str | Path, *, maximum_points: int | None = None) -> CourseData:
+    """Parse GPX segments. With a point budget, require a single continuous course."""
     source_path = Path(path)
     raw_bytes = source_path.read_bytes()
-    _reject_unsafe_xml(source_path, raw_bytes)
+    parser = None
+    if maximum_points is None:
+        _reject_unsafe_xml(source_path, raw_bytes)
+    else:
+        parser = ElementTree.XMLParser(target=_CourseTreeBuilder())
     try:
-        root = ElementTree.fromstring(raw_bytes)
-    except ElementTree.ParseError as error:
+        root = ElementTree.fromstring(raw_bytes, parser=parser)
+    except (ElementTree.ParseError, LookupError) as error:
         raise GpxCourseReadError(f"cannot decode GPX course {source_path}: {error}") from error
     if _local_name(root.tag) != "gpx":
         raise GpxCourseReadError(f"cannot decode GPX course {source_path}: root element is not gpx")
 
     raw_segments: list[tuple[Element, ...]] = []
-    for track in _children(root, "trk"):
+    tracks = tuple(_children(root, "trk"))
+    routes = tuple(_children(root, "rte"))
+    for track in tracks:
         raw_segments.extend(
             tuple(_children(segment, "trkpt")) for segment in _children(track, "trkseg")
         )
-    raw_segments.extend(tuple(_children(route, "rtept")) for route in _children(root, "rte"))
+    raw_segments.extend(tuple(_children(route, "rtept")) for route in routes)
+    if maximum_points is not None:
+        if len(tracks) + len(routes) != 1 or len(raw_segments) != 1:
+            raise GpxCourseReadError("GPX must contain one continuous track or route")
+        if len(raw_segments[0]) > maximum_points:
+            raise GpxCoursePointLimitError("GPX course exceeds the point limit")
 
     segments: list[CourseSegment] = []
     global_point_index = 0
@@ -54,6 +74,9 @@ def read_gpx_course(path: str | Path) -> CourseData:
             f"cannot decode GPX course {source_path}: no segment with at least two points"
         )
 
+    total_distance_m = sum(segment.length_m for segment in segments)
+    if maximum_points is not None and total_distance_m <= 0:
+        raise GpxCourseReadError("GPX course must have nonzero length")
     return CourseData(
         source_path=source_path,
         raw_bytes=raw_bytes,
@@ -61,7 +84,7 @@ def read_gpx_course(path: str | Path) -> CourseData:
         creator=_attribute(root, "creator"),
         segments=tuple(segments),
         point_count=sum(len(segment.points) for segment in segments),
-        total_distance_m=sum(segment.length_m for segment in segments),
+        total_distance_m=total_distance_m,
     )
 
 

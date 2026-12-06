@@ -12,6 +12,8 @@ dependencies = [
     "starlette>=0.52.1,<0.53",
     "uvicorn>=0.34,<1",
     "python-multipart>=0.0.20,<1",
+    "contourpy>=1.3.3,<2",
+    "rasterio>=1.5,<2",
 ]
 
 [project.scripts]

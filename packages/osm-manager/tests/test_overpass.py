@@ -4,6 +4,7 @@ from email.message import Message
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs
 
 import pytest
 from conftest import osm_xml
@@ -47,6 +48,24 @@ def test_query_fetches_highways_and_referenced_nodes() -> None:
     assert "(._;>;);" in query
     assert "out meta" in query
     assert bounds.as_overpass() in query
+
+
+def test_peak_query_sends_only_bounds_and_requests_node_tags(
+    tmp_path: Path, manager_config: OsmManagerConfig
+) -> None:
+    bounds = BoundingBox(33.6, 44.4, 33.7, 44.5)
+    transport = FakeTransport('<osm><node id="1" lat="44.45" lon="33.65"/></osm>')
+    result = OverpassClient(manager_config, transport=transport).fetch_peaks(
+        bounds, tmp_path / "peaks.osm"
+    )
+    assert result.validation.node_count == 1
+    assert result.validation.way_count == 0
+    body = transport.calls[0]["body"]
+    assert isinstance(body, bytes)
+    timeout = int(manager_config.network_timeout_seconds)
+    assert parse_qs(body.decode()) == {
+        "data": [f'[out:xml][timeout:{timeout}];node["natural"="peak"]({bounds.as_overpass()});out body;']
+    }
 
 
 def test_client_sends_identified_post_and_retries_boundedly(

@@ -22,6 +22,17 @@ class CapacityError(Exception):
     """The bounded local service is full."""
 
 
+@contextmanager
+def open_database(path):
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
 class Store:
     def __init__(self, config: WebConfig):
         self.config = config
@@ -58,15 +69,8 @@ class Store:
                 )
         self.path.chmod(0o600)
 
-    @contextmanager
     def connect(self):
-        db = sqlite3.connect(self.path, timeout=10)
-        db.row_factory = sqlite3.Row
-        try:
-            with db:
-                yield db
-        finally:
-            db.close()
+        return open_database(self.path)
 
     def owner(self, token: str | None) -> str | None:
         if not token or not valid_token(token):

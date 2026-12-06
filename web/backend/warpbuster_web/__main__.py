@@ -1,6 +1,7 @@
 """Run with python -m warpbuster_web; public origin is configured independently of bind."""
 
 import argparse
+import logging
 import os
 from ipaddress import IPv4Address
 
@@ -19,6 +20,8 @@ def main():
     except ValueError:
         parser.error("--host must be an IPv4 address or localhost")
     os.umask(0o077)
+    logging.basicConfig(format="%(levelname)s: %(message)s")
+    logging.getLogger("warpbuster_web").setLevel(logging.INFO)
     uvicorn.run(create_app(), host=host, port=args.port, access_log=False)
 
 

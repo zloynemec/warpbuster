@@ -67,6 +67,10 @@ class WebConfig(PipelineConfig):
     max_jobs: int = 1_000  # Stored, unexpired jobs across all owners.
     max_owner_jobs: int = 100  # Unexpired jobs owned by one anonymous session.
     max_pending_jobs: int = 50  # Queued + processing jobs across all owners.
+    maps_max_jobs: int = 1_000  # Preparations and deletion markers.
+    maps_max_pending_jobs: int = 16  # Queued + running map preparations.
+    maps_basemap_url: str = "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"
+    maps_overpass_url: str | None = None  # Prefer this endpoint for map peak tags.
     max_sessions: int = 10_000  # Bound anonymous-session storage.
     log_max_bytes: int = 5 * 1024 * 1024  # Rotate each local event journal at 5 MiB.
     log_backups: int = 3  # Retain this many previous journal files.
@@ -76,6 +80,26 @@ class WebConfig(PipelineConfig):
         super().__post_init__()
         if self.fit_altitude_datum is not None:
             raise ValueError("web cannot assert FIT altitude datum for arbitrary uploads")
+        basemap = urlsplit(self.maps_basemap_url)
+        if (
+            basemap.scheme != "https"
+            or not basemap.hostname
+            or basemap.username is not None
+            or basemap.password is not None
+            or basemap.fragment
+        ):
+            raise ValueError("maps_basemap_url must be an HTTPS PMTiles source")
+        if self.maps_overpass_url is not None:
+            overpass = urlsplit(self.maps_overpass_url)
+            if (
+                overpass.scheme != "https"
+                or not overpass.hostname
+                or overpass.username is not None
+                or overpass.password is not None
+                or overpass.query
+                or overpass.fragment
+            ):
+                raise ValueError("maps_overpass_url must be an HTTPS endpoint without credentials")
         if self.yandex_metrika_id and (
             not isinstance(self.yandex_metrika_id, str)
             or not self.yandex_metrika_id.isascii()
@@ -102,7 +126,12 @@ class WebConfig(PipelineConfig):
             raise ValueError("Non-loopback deployments require HTTPS")
         if self.data_dir.resolve().is_relative_to(self.static_dir.resolve()):
             raise ValueError("Private data must be outside the static directory")
-        for name in ("zip_max_entries", "zip_max_directory_bytes"):
+        for name in (
+            "zip_max_entries",
+            "zip_max_directory_bytes",
+            "maps_max_jobs",
+            "maps_max_pending_jobs",
+        ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
@@ -301,4 +330,14 @@ class WebConfig(PipelineConfig):
             max_pending_jobs=positive_integer_environment(
                 "WARPBUSTER_WEB_MAX_PENDING_JOBS", defaults.max_pending_jobs
             ),
+            maps_max_jobs=positive_integer_environment(
+                "WARPBUSTER_WEB_MAPS_MAX_JOBS", defaults.maps_max_jobs
+            ),
+            maps_max_pending_jobs=positive_integer_environment(
+                "WARPBUSTER_WEB_MAPS_MAX_PENDING_JOBS", defaults.maps_max_pending_jobs
+            ),
+            maps_basemap_url=os.environ.get(
+                "WARPBUSTER_WEB_MAPS_BASEMAP_URL", defaults.maps_basemap_url
+            ),
+            maps_overpass_url=os.environ.get("WARPBUSTER_WEB_MAPS_OVERPASS_URL") or None,
         )
