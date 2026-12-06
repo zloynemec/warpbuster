@@ -28,7 +28,7 @@ LOG = logging.getLogger(__name__)
 CACHE_SECONDS = 25 * 60 * 60  # Covers a preparation's 24 hours plus allowed clock skew.
 CACHE_BYTES = 512 * 1024 * 1024
 PACKAGE_BYTES = 64 * 1024 * 1024
-DEM_TILE_BYTES = 32 * 1024 * 1024
+DEM_TILE_BYTES = 80 * 1024 * 1024  # Allow a full Float32 tile and its GeoTIFF overviews.
 MAX_DEM_TILES = 8
 BUILD_SECONDS = 120
 MIN_ZOOM = 9
@@ -151,6 +151,12 @@ def _download_dem(tile, path, deadline):
                 _remaining(deadline)
                 size += len(chunk)
                 if size > DEM_TILE_BYTES:
+                    LOG.warning(
+                        "Maps stage=copernicus_download status=LIMIT_EXCEEDED "
+                        "size_bytes=%d limit_bytes=%d",
+                        size,
+                        DEM_TILE_BYTES,
+                    )
                     raise BuildError("MAP_LIMIT_EXCEEDED")
                 file.write(chunk)
     except urllib.error.HTTPError as error:

@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import re
 import secrets
 import struct
@@ -10,6 +11,7 @@ import threading
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -483,6 +485,27 @@ def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplo
     assert "https://example.test" not in caplog.text
     assert owner["Authorization"] not in caplog.text
     assert not list((tmp_path / "private").rglob("*.zip"))
+
+
+@pytest.mark.parametrize("size", [45_578_379, maps_generation.DEM_TILE_BYTES + 1])
+def test_dem_download_accepts_full_size_cog_but_stops_at_byte_limit(monkeypatch, size):
+    remaining = size
+
+    def read(chunk_bytes):
+        nonlocal remaining
+        count = min(chunk_bytes, remaining)
+        remaining -= count
+        return bytes(count)
+
+    response = nullcontext(SimpleNamespace(read=read))
+    monkeypatch.setattr(maps_generation.urllib.request, "urlopen", lambda *args, **kwargs: response)
+    deadline = time.monotonic() + 10
+    if size > maps_generation.DEM_TILE_BYTES:
+        with pytest.raises(maps_generation.BuildError, match="MAP_LIMIT_EXCEEDED"):
+            maps_generation._download_dem("N44_00_E010_00", Path(os.devnull), deadline)
+    else:
+        maps_generation._download_dem("N44_00_E010_00", Path(os.devnull), deadline)
+    assert remaining == 0
 
 
 @pytest.mark.parametrize(

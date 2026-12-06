@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "2695f0a81b8e37b2471621799de146d491e962a72224356ef092da030c572dab",
+  "source_digest_sha256": "fb17da506fb42037f38398770bb739a078b6ecb09060d68c61b1bdad41486065",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -248262,7 +248262,7 @@
     },
     {
       "path": "web/backend/warpbuster_web/maps_generation.py",
-      "sha256": "0c96bf28eab1bbaf081b266dcd816c4a43e4f862bf01c43b169eef4951b331c4",
+      "sha256": "89bc381eac2adc04eea6c5130d5189429ebf3d47627a36c27159dd77505ecff4",
       "description": "Build and cache private offline map packages from bounded public data requests.",
       "symbols": [
         {
@@ -248334,7 +248334,7 @@
           "id": "web/backend/warpbuster_web/maps_generation.py::_download_dem",
           "kind": "FunctionDef",
           "line": 141,
-          "end_line": 161,
+          "end_line": 167,
           "description": null,
           "decorators": [],
           "arguments": "tile, path, deadline",
@@ -248343,8 +248343,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_write_feature",
           "kind": "FunctionDef",
-          "line": 164,
-          "end_line": 176,
+          "line": 170,
+          "end_line": 182,
           "description": null,
           "decorators": [],
           "arguments": "stream, kind, coordinates, properties",
@@ -248353,8 +248353,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_write_peaks",
           "kind": "FunctionDef",
-          "line": 179,
-          "end_line": 195,
+          "line": 185,
+          "end_line": 201,
           "description": null,
           "decorators": [],
           "arguments": "source, bounds, stream",
@@ -248363,8 +248363,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_contour_lines",
           "kind": "FunctionDef",
-          "line": 198,
-          "end_line": 232,
+          "line": 204,
+          "end_line": 238,
           "description": null,
           "decorators": [],
           "arguments": "source_path, bounds, stream, deadline",
@@ -248373,8 +248373,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::_run",
           "kind": "FunctionDef",
-          "line": 235,
-          "end_line": 249,
+          "line": 241,
+          "end_line": 255,
           "description": null,
           "decorators": [],
           "arguments": "command, deadline, *, source=False",
@@ -248383,8 +248383,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator",
           "kind": "ClassDef",
-          "line": 252,
-          "end_line": 455,
+          "line": 258,
+          "end_line": 461,
           "description": null,
           "decorators": [],
           "bases": [],
@@ -248394,8 +248394,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.__init__",
           "kind": "FunctionDef",
-          "line": 253,
-          "end_line": 257,
+          "line": 259,
+          "end_line": 263,
           "description": null,
           "decorators": [],
           "arguments": "self, config, private_directory",
@@ -248404,8 +248404,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.prune",
           "kind": "FunctionDef",
-          "line": 259,
-          "end_line": 277,
+          "line": 265,
+          "end_line": 283,
           "description": null,
           "decorators": [],
           "arguments": "self, *, force=False",
@@ -248414,8 +248414,8 @@
         {
           "id": "web/backend/warpbuster_web/maps_generation.py::MapGenerator.prepare",
           "kind": "FunctionDef",
-          "line": 279,
-          "end_line": 455,
+          "line": 285,
+          "end_line": 461,
           "description": null,
           "decorators": [],
           "arguments": "self, cells, coverage_config",
@@ -248556,25 +248556,25 @@
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
-          "node": 2446,
+          "node": 2452,
           "kind": "comprehension",
           "line": 116,
           "python": " for box in boxes"
         },
         {
-          "node": 2449,
+          "node": 2455,
           "kind": "comprehension",
           "line": 117,
           "python": " for box in boxes"
         },
         {
-          "node": 2452,
+          "node": 2458,
           "kind": "comprehension",
           "line": 118,
           "python": " for box in boxes"
         },
         {
-          "node": 2455,
+          "node": 2461,
           "kind": "comprehension",
           "line": 119,
           "python": " for box in boxes"
@@ -248592,13 +248592,13 @@
           "python": "lon >= 0"
         },
         {
-          "node": 1551,
+          "node": 1552,
           "kind": "Compare",
           "line": 125,
           "python": "lat >= 0"
         },
         {
-          "node": 1557,
+          "node": 1558,
           "kind": "Compare",
           "line": 125,
           "python": "lon >= 0"
@@ -248676,477 +248676,477 @@
           "python": "size > DEM_TILE_BYTES"
         },
         {
-          "node": 1096,
+          "node": 1097,
           "kind": "Raise",
-          "line": 154,
+          "line": 160,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
           "node": 260,
           "kind": "ExceptHandler",
-          "line": 156,
+          "line": 162,
           "python": "urllib.error.HTTPError"
         },
         {
           "node": 453,
           "kind": "Raise",
-          "line": 157,
+          "line": 163,
           "python": "raise BuildError('MAP_NO_COVERAGE' if error.code == 404 else 'MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
-          "node": 1101,
+          "node": 1102,
           "kind": "IfExp",
-          "line": 158,
+          "line": 164,
           "python": "error.code == 404"
         },
         {
-          "node": 1596,
+          "node": 1598,
           "kind": "Compare",
-          "line": 158,
+          "line": 164,
           "python": "error.code == 404"
         },
         {
           "node": 261,
           "kind": "ExceptHandler",
-          "line": 160,
+          "line": 166,
           "python": "OSError"
         },
         {
           "node": 455,
           "kind": "Raise",
-          "line": 161,
+          "line": 167,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
           "node": 149,
           "kind": "For",
-          "line": 180,
+          "line": 186,
           "python": "node in ElementTree.parse(source).getroot().findall('node')"
         },
         {
           "node": 724,
           "kind": "comprehension",
-          "line": 183,
+          "line": 189,
           "python": " for tag in node.findall('tag') if 'k' in tag.attrib and 'v' in tag.attrib"
         },
         {
-          "node": 1120,
+          "node": 1121,
           "kind": "BoolOp",
-          "line": 184,
+          "line": 190,
           "python": "'k' in tag.attrib and 'v' in tag.attrib"
         },
         {
-          "node": 1620,
+          "node": 1622,
           "kind": "Compare",
-          "line": 184,
+          "line": 190,
           "python": "'k' in tag.attrib"
         },
         {
-          "node": 1621,
+          "node": 1623,
           "kind": "Compare",
-          "line": 184,
+          "line": 190,
           "python": "'v' in tag.attrib"
         },
         {
           "node": 274,
           "kind": "If",
-          "line": 187,
+          "line": 193,
           "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
         },
         {
           "node": 465,
           "kind": "BoolOp",
-          "line": 187,
+          "line": 193,
           "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
         },
         {
           "node": 732,
           "kind": "Compare",
-          "line": 187,
+          "line": 193,
           "python": "tags.get('natural') != 'peak'"
         },
         {
-          "node": 1131,
+          "node": 1132,
           "kind": "BoolOp",
-          "line": 188,
+          "line": 194,
           "python": "bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north"
         },
         {
-          "node": 1633,
+          "node": 1635,
           "kind": "Compare",
-          "line": 188,
+          "line": 194,
           "python": "bounds.west <= lon <= bounds.east"
         },
         {
-          "node": 1634,
+          "node": 1636,
           "kind": "Compare",
-          "line": 188,
+          "line": 194,
           "python": "bounds.south <= lat <= bounds.north"
         },
         {
           "node": 466,
           "kind": "Continue",
-          "line": 190,
+          "line": 196,
           "python": "continue"
         },
         {
           "node": 737,
           "kind": "comprehension",
-          "line": 191,
+          "line": 197,
           "python": " for key in ('name', 'name:ru') if tags.get(key)"
         },
         {
           "node": 277,
           "kind": "If",
-          "line": 193,
+          "line": 199,
           "python": "ELEVATION_METRES.fullmatch(ele)"
         },
         {
           "node": 288,
           "kind": "If",
-          "line": 205,
+          "line": 211,
           "python": "source.crs is None or source.crs.to_epsg() != 4326"
         },
         {
           "node": 476,
           "kind": "BoolOp",
-          "line": 205,
+          "line": 211,
           "python": "source.crs is None or source.crs.to_epsg() != 4326"
         },
         {
           "node": 753,
           "kind": "Compare",
-          "line": 205,
+          "line": 211,
           "python": "source.crs is None"
         },
         {
           "node": 754,
           "kind": "Compare",
-          "line": 205,
+          "line": 211,
           "python": "source.crs.to_epsg() != 4326"
         },
         {
           "node": 477,
           "kind": "Raise",
-          "line": 206,
+          "line": 212,
           "python": "raise BuildError('MAP_PREPARATION_FAILED')"
         },
         {
           "node": 293,
           "kind": "If",
-          "line": 221,
+          "line": 227,
           "python": "min(heights.shape) < 2 or not heights.count()"
         },
         {
           "node": 486,
           "kind": "BoolOp",
-          "line": 221,
+          "line": 227,
           "python": "min(heights.shape) < 2 or not heights.count()"
         },
         {
           "node": 767,
           "kind": "Compare",
-          "line": 221,
+          "line": 227,
           "python": "min(heights.shape) < 2"
         },
         {
           "node": 299,
           "kind": "For",
-          "line": 228,
+          "line": 234,
           "python": "height in range(first, math.ceil(float(heights.max())), CONTOUR_INTERVAL_M)"
         },
         {
           "node": 501,
           "kind": "For",
-          "line": 230,
+          "line": 236,
           "python": "line in contours.lines(height)"
         },
         {
           "node": 797,
           "kind": "If",
-          "line": 231,
+          "line": 237,
           "python": "len(line) >= 2"
         },
         {
-          "node": 1217,
+          "node": 1218,
           "kind": "Compare",
-          "line": 231,
+          "line": 237,
           "python": "len(line) >= 2"
         },
         {
           "node": 157,
           "kind": "Try",
-          "line": 236,
+          "line": 242,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 305,
           "kind": "ExceptHandler",
-          "line": 244,
+          "line": 250,
           "python": "FileNotFoundError"
         },
         {
           "node": 504,
           "kind": "Raise",
-          "line": 245,
+          "line": 251,
           "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE') from error"
         },
         {
           "node": 306,
           "kind": "ExceptHandler",
-          "line": 246,
+          "line": 252,
           "python": "subprocess.TimeoutExpired"
         },
         {
           "node": 506,
           "kind": "Raise",
-          "line": 247,
+          "line": 253,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
           "node": 307,
           "kind": "ExceptHandler",
-          "line": 248,
+          "line": 254,
           "python": "subprocess.CalledProcessError"
         },
         {
           "node": 508,
           "kind": "Raise",
-          "line": 249,
+          "line": 255,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE' if source else 'MAP_PREPARATION_FAILED') from error"
         },
         {
-          "node": 1235,
+          "node": 1236,
           "kind": "IfExp",
-          "line": 249,
+          "line": 255,
           "python": "source"
         },
         {
           "node": 315,
           "kind": "If",
-          "line": 261,
+          "line": 267,
           "python": "not force and now - self.last_pruned < 60"
         },
         {
           "node": 525,
           "kind": "BoolOp",
-          "line": 261,
+          "line": 267,
           "python": "not force and now - self.last_pruned < 60"
         },
         {
           "node": 831,
           "kind": "Compare",
-          "line": 261,
+          "line": 267,
           "python": "now - self.last_pruned < 60"
         },
         {
           "node": 318,
           "kind": "For",
-          "line": 265,
+          "line": 271,
           "python": "manifest in self.cache.directory.glob('*.json')"
         },
         {
           "node": 533,
           "kind": "If",
-          "line": 266,
+          "line": 272,
           "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
         },
         {
           "node": 840,
           "kind": "Compare",
-          "line": 266,
+          "line": 272,
           "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
         },
         {
           "node": 842,
           "kind": "Continue",
-          "line": 268,
+          "line": 274,
           "python": "continue"
         },
         {
           "node": 534,
           "kind": "Try",
-          "line": 269,
+          "line": 275,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 844,
           "kind": "ExceptHandler",
-          "line": 271,
+          "line": 277,
           "python": "(ValueError, KeyError, TypeError)"
         },
         {
           "node": 319,
           "kind": "For",
-          "line": 274,
+          "line": 280,
           "python": "archive in self.cache.directory.glob('*.zip')"
         },
         {
           "node": 537,
           "kind": "If",
-          "line": 275,
+          "line": 281,
           "python": "archive.stem not in kept"
         },
         {
           "node": 848,
           "kind": "Compare",
-          "line": 275,
+          "line": 281,
           "python": "archive.stem not in kept"
         },
         {
           "node": 548,
           "kind": "BoolOp",
-          "line": 283,
+          "line": 289,
           "python": "self.config.maps_overpass_url or self.config.osm_overpass_url or PEAKS_ORIGIN"
         },
         {
           "node": 332,
           "kind": "If",
-          "line": 305,
+          "line": 311,
           "python": "manifest.is_file()"
         },
         {
           "node": 563,
           "kind": "Try",
-          "line": 307,
+          "line": 313,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 893,
           "kind": "ExceptHandler",
-          "line": 309,
+          "line": 315,
           "python": "PackageUnavailable"
         },
         {
           "node": 334,
           "kind": "If",
-          "line": 316,
+          "line": 322,
           "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
         },
         {
           "node": 565,
           "kind": "BoolOp",
-          "line": 316,
+          "line": 322,
           "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
         },
         {
           "node": 567,
           "kind": "Raise",
-          "line": 318,
+          "line": 324,
           "python": "raise BuildError('MAP_PACKAGE_UNAVAILABLE')"
         },
         {
           "node": 918,
           "kind": "If",
-          "line": 338,
-          "python": "basemap.stat().st_size > PACKAGE_BYTES"
-        },
-        {
-          "node": 1349,
-          "kind": "Compare",
-          "line": 338,
+          "line": 344,
           "python": "basemap.stat().st_size > PACKAGE_BYTES"
         },
         {
           "node": 1350,
+          "kind": "Compare",
+          "line": 344,
+          "python": "basemap.stat().st_size > PACKAGE_BYTES"
+        },
+        {
+          "node": 1351,
           "kind": "Raise",
-          "line": 339,
+          "line": 345,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         },
         {
           "node": 924,
           "kind": "Try",
-          "line": 349,
+          "line": 355,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1364,
+          "node": 1365,
           "kind": "ExceptHandler",
-          "line": 351,
+          "line": 357,
           "python": "OsmManagerError"
         },
         {
-          "node": 1824,
+          "node": 1826,
           "kind": "Raise",
-          "line": 352,
+          "line": 358,
           "python": "raise BuildError('MAP_SOURCE_UNAVAILABLE') from error"
         },
         {
           "node": 934,
           "kind": "For",
-          "line": 369,
+          "line": 375,
           "python": "tile in tiles"
         },
         {
           "node": 583,
           "kind": "If",
-          "line": 376,
+          "line": 382,
           "python": "peaks.stat().st_size"
         },
         {
-          "node": 1864,
+          "node": 1866,
           "kind": "comprehension",
-          "line": 381,
+          "line": 387,
           "python": " for layer in empty_style['layers'] if layer['id'] != 'summits'"
         },
         {
-          "node": 2311,
+          "node": 2317,
           "kind": "Compare",
-          "line": 381,
+          "line": 387,
           "python": "layer['id'] != 'summits'"
         },
         {
           "node": 956,
           "kind": "For",
-          "line": 410,
+          "line": 416,
           "python": "suffix in ('.json', '.png', '@2x.json', '@2x.png')"
         },
         {
           "node": 957,
           "kind": "For",
-          "line": 413,
+          "line": 419,
           "python": "name in (*[f'{block}.pbf' for block in GLYPH_RANGES], 'OFL.txt')"
         },
         {
-          "node": 2649,
+          "node": 2659,
           "kind": "comprehension",
-          "line": 413,
+          "line": 419,
           "python": " for block in GLYPH_RANGES"
         },
         {
-          "node": 2377,
+          "node": 2383,
           "kind": "comprehension",
-          "line": 418,
+          "line": 424,
           "python": " for path in self.cache.directory.glob('*.zip')"
         },
         {
           "node": 961,
           "kind": "If",
-          "line": 419,
+          "line": 425,
           "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
-        },
-        {
-          "node": 1428,
-          "kind": "BoolOp",
-          "line": 419,
-          "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
-        },
-        {
-          "node": 1926,
-          "kind": "Compare",
-          "line": 419,
-          "python": "size > PACKAGE_BYTES"
-        },
-        {
-          "node": 1927,
-          "kind": "Compare",
-          "line": 419,
-          "python": "used + size > CACHE_BYTES"
         },
         {
           "node": 1429,
+          "kind": "BoolOp",
+          "line": 425,
+          "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
+        },
+        {
+          "node": 1928,
+          "kind": "Compare",
+          "line": 425,
+          "python": "size > PACKAGE_BYTES"
+        },
+        {
+          "node": 1929,
+          "kind": "Compare",
+          "line": 425,
+          "python": "used + size > CACHE_BYTES"
+        },
+        {
+          "node": 1430,
           "kind": "Raise",
-          "line": 420,
+          "line": 426,
           "python": "raise BuildError('MAP_LIMIT_EXCEEDED')"
         }
       ],
@@ -249438,7 +249438,7 @@
               }
             ],
             "value": {
-              "python": "32 * 1024 * 1024"
+              "python": "80 * 1024 * 1024"
             }
           },
           {
@@ -250145,8 +250145,15 @@
                             },
                             "body": [
                               {
-                                "kind": "Raise",
+                                "kind": "Expr",
                                 "line": 154,
+                                "value": {
+                                  "python": "LOG.warning('Maps stage=copernicus_download status=LIMIT_EXCEEDED size_bytes=%d limit_bytes=%d', size, DEM_TILE_BYTES)"
+                                }
+                              },
+                              {
+                                "kind": "Raise",
+                                "line": 160,
                                 "exc": {
                                   "python": "BuildError('MAP_LIMIT_EXCEEDED')"
                                 },
@@ -250157,7 +250164,7 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 155,
+                            "line": 161,
                             "value": {
                               "python": "file.write(chunk)"
                             }
@@ -250171,7 +250178,7 @@
                 "handlers": [
                   {
                     "kind": "ExceptHandler",
-                    "line": 156,
+                    "line": 162,
                     "type": {
                       "python": "urllib.error.HTTPError"
                     },
@@ -250179,7 +250186,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 157,
+                        "line": 163,
                         "exc": {
                           "python": "BuildError('MAP_NO_COVERAGE' if error.code == 404 else 'MAP_SOURCE_UNAVAILABLE')"
                         },
@@ -250191,7 +250198,7 @@
                   },
                   {
                     "kind": "ExceptHandler",
-                    "line": 160,
+                    "line": 166,
                     "type": {
                       "python": "OSError"
                     },
@@ -250199,7 +250206,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 161,
+                        "line": 167,
                         "exc": {
                           "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                         },
@@ -250220,7 +250227,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 164,
+            "line": 170,
             "name": "_write_feature",
             "args": {
               "python": "stream, kind, coordinates, properties"
@@ -250228,7 +250235,7 @@
             "body": [
               {
                 "kind": "Expr",
-                "line": 165,
+                "line": 171,
                 "value": {
                   "python": "stream.write(json.dumps({'type': 'Feature', 'geometry': {'type': kind, 'coordinates': coordinates}, 'properties': properties}, separators=(',', ':'), allow_nan=False) + '\\n')"
                 }
@@ -250240,7 +250247,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 179,
+            "line": 185,
             "name": "_write_peaks",
             "args": {
               "python": "source, bounds, stream"
@@ -250248,7 +250255,7 @@
             "body": [
               {
                 "kind": "For",
-                "line": 180,
+                "line": 186,
                 "target": {
                   "python": "node"
                 },
@@ -250258,7 +250265,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 181,
+                    "line": 187,
                     "targets": [
                       {
                         "python": "tags"
@@ -250270,7 +250277,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 186,
+                    "line": 192,
                     "targets": [
                       {
                         "python": "(lon, lat)"
@@ -250282,21 +250289,21 @@
                   },
                   {
                     "kind": "If",
-                    "line": 187,
+                    "line": 193,
                     "test": {
                       "python": "tags.get('natural') != 'peak' or not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north)"
                     },
                     "body": [
                       {
                         "kind": "Continue",
-                        "line": 190
+                        "line": 196
                       }
                     ],
                     "orelse": []
                   },
                   {
                     "kind": "Assign",
-                    "line": 191,
+                    "line": 197,
                     "targets": [
                       {
                         "python": "props"
@@ -250308,7 +250315,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 192,
+                    "line": 198,
                     "targets": [
                       {
                         "python": "ele"
@@ -250320,14 +250327,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 193,
+                    "line": 199,
                     "test": {
                       "python": "ELEVATION_METRES.fullmatch(ele)"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 194,
+                        "line": 200,
                         "targets": [
                           {
                             "python": "props['ele']"
@@ -250342,7 +250349,7 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 195,
+                    "line": 201,
                     "value": {
                       "python": "_write_feature(stream, 'Point', [lon, lat], props)"
                     }
@@ -250357,7 +250364,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 198,
+            "line": 204,
             "name": "_contour_lines",
             "args": {
               "python": "source_path, bounds, stream, deadline"
@@ -250365,7 +250372,7 @@
             "body": [
               {
                 "kind": "Import",
-                "line": 199,
+                "line": 205,
                 "names": [
                   {
                     "python": "contourpy"
@@ -250374,7 +250381,7 @@
               },
               {
                 "kind": "Import",
-                "line": 200,
+                "line": 206,
                 "names": [
                   {
                     "python": "numpy as np"
@@ -250383,7 +250390,7 @@
               },
               {
                 "kind": "Import",
-                "line": 201,
+                "line": 207,
                 "names": [
                   {
                     "python": "rasterio"
@@ -250392,7 +250399,7 @@
               },
               {
                 "kind": "ImportFrom",
-                "line": 202,
+                "line": 208,
                 "module": "rasterio.windows",
                 "names": [
                   {
@@ -250403,7 +250410,7 @@
               },
               {
                 "kind": "With",
-                "line": 204,
+                "line": 210,
                 "items": [
                   {
                     "python": "rasterio.open(source_path) as source"
@@ -250412,14 +250419,14 @@
                 "body": [
                   {
                     "kind": "If",
-                    "line": 205,
+                    "line": 211,
                     "test": {
                       "python": "source.crs is None or source.crs.to_epsg() != 4326"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 206,
+                        "line": 212,
                         "exc": {
                           "python": "BuildError('MAP_PREPARATION_FAILED')"
                         },
@@ -250430,7 +250437,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 207,
+                    "line": 213,
                     "targets": [
                       {
                         "python": "margin"
@@ -250442,7 +250449,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 208,
+                    "line": 214,
                     "targets": [
                       {
                         "python": "window"
@@ -250454,7 +250461,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 218,
+                    "line": 224,
                     "targets": [
                       {
                         "python": "window"
@@ -250466,7 +250473,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 220,
+                    "line": 226,
                     "targets": [
                       {
                         "python": "heights"
@@ -250478,14 +250485,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 221,
+                    "line": 227,
                     "test": {
                       "python": "min(heights.shape) < 2 or not heights.count()"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 222,
+                        "line": 228,
                         "value": null
                       }
                     ],
@@ -250493,7 +250500,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 223,
+                    "line": 229,
                     "targets": [
                       {
                         "python": "transform"
@@ -250505,7 +250512,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 224,
+                    "line": 230,
                     "targets": [
                       {
                         "python": "x"
@@ -250517,7 +250524,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 225,
+                    "line": 231,
                     "targets": [
                       {
                         "python": "y"
@@ -250529,7 +250536,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 226,
+                    "line": 232,
                     "targets": [
                       {
                         "python": "contours"
@@ -250541,7 +250548,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 227,
+                    "line": 233,
                     "targets": [
                       {
                         "python": "first"
@@ -250553,7 +250560,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 228,
+                    "line": 234,
                     "target": {
                       "python": "height"
                     },
@@ -250563,14 +250570,14 @@
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 229,
+                        "line": 235,
                         "value": {
                           "python": "_remaining(deadline)"
                         }
                       },
                       {
                         "kind": "For",
-                        "line": 230,
+                        "line": 236,
                         "target": {
                           "python": "line"
                         },
@@ -250580,14 +250587,14 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 231,
+                            "line": 237,
                             "test": {
                               "python": "len(line) >= 2"
                             },
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 232,
+                                "line": 238,
                                 "value": {
                                   "python": "_write_feature(stream, 'LineString', line.tolist(), {'ele': height})"
                                 }
@@ -250610,7 +250617,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 235,
+            "line": 241,
             "name": "_run",
             "args": {
               "python": "command, deadline, *, source=False"
@@ -250618,11 +250625,11 @@
             "body": [
               {
                 "kind": "Try",
-                "line": 236,
+                "line": 242,
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 237,
+                    "line": 243,
                     "value": {
                       "python": "subprocess.run(command, check=True, timeout=_remaining(deadline), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)"
                     }
@@ -250631,7 +250638,7 @@
                 "handlers": [
                   {
                     "kind": "ExceptHandler",
-                    "line": 244,
+                    "line": 250,
                     "type": {
                       "python": "FileNotFoundError"
                     },
@@ -250639,7 +250646,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 245,
+                        "line": 251,
                         "exc": {
                           "python": "BuildError('MAP_PACKAGE_UNAVAILABLE')"
                         },
@@ -250651,7 +250658,7 @@
                   },
                   {
                     "kind": "ExceptHandler",
-                    "line": 246,
+                    "line": 252,
                     "type": {
                       "python": "subprocess.TimeoutExpired"
                     },
@@ -250659,7 +250666,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 247,
+                        "line": 253,
                         "exc": {
                           "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                         },
@@ -250671,7 +250678,7 @@
                   },
                   {
                     "kind": "ExceptHandler",
-                    "line": 248,
+                    "line": 254,
                     "type": {
                       "python": "subprocess.CalledProcessError"
                     },
@@ -250679,7 +250686,7 @@
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 249,
+                        "line": 255,
                         "exc": {
                           "python": "BuildError('MAP_SOURCE_UNAVAILABLE' if source else 'MAP_PREPARATION_FAILED')"
                         },
@@ -250700,14 +250707,14 @@
           },
           {
             "kind": "ClassDef",
-            "line": 252,
+            "line": 258,
             "name": "MapGenerator",
             "bases": [],
             "keywords": [],
             "body": [
               {
                 "kind": "FunctionDef",
-                "line": 253,
+                "line": 259,
                 "name": "__init__",
                 "args": {
                   "python": "self, config, private_directory"
@@ -250715,7 +250722,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 254,
+                    "line": 260,
                     "targets": [
                       {
                         "python": "self.config"
@@ -250727,7 +250734,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 255,
+                    "line": 261,
                     "targets": [
                       {
                         "python": "self.private_directory"
@@ -250739,7 +250746,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 256,
+                    "line": 262,
                     "targets": [
                       {
                         "python": "self.cache"
@@ -250751,7 +250758,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 257,
+                    "line": 263,
                     "targets": [
                       {
                         "python": "self.last_pruned"
@@ -250768,7 +250775,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 259,
+                "line": 265,
                 "name": "prune",
                 "args": {
                   "python": "self, *, force=False"
@@ -250776,7 +250783,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 260,
+                    "line": 266,
                     "targets": [
                       {
                         "python": "now"
@@ -250788,14 +250795,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 261,
+                    "line": 267,
                     "test": {
                       "python": "not force and now - self.last_pruned < 60"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 262,
+                        "line": 268,
                         "value": null
                       }
                     ],
@@ -250803,7 +250810,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 263,
+                    "line": 269,
                     "targets": [
                       {
                         "python": "self.last_pruned"
@@ -250815,7 +250822,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 264,
+                    "line": 270,
                     "targets": [
                       {
                         "python": "kept"
@@ -250827,7 +250834,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 265,
+                    "line": 271,
                     "target": {
                       "python": "manifest"
                     },
@@ -250837,32 +250844,32 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 266,
+                        "line": 272,
                         "test": {
                           "python": "manifest.stat().st_mtime < now - CACHE_SECONDS"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 267,
+                            "line": 273,
                             "value": {
                               "python": "manifest.unlink()"
                             }
                           },
                           {
                             "kind": "Continue",
-                            "line": 268
+                            "line": 274
                           }
                         ],
                         "orelse": []
                       },
                       {
                         "kind": "Try",
-                        "line": 269,
+                        "line": 275,
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 270,
+                            "line": 276,
                             "value": {
                               "python": "kept.add(json.loads(manifest.read_text())['sha256'])"
                             }
@@ -250871,7 +250878,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 271,
+                            "line": 277,
                             "type": {
                               "python": "(ValueError, KeyError, TypeError)"
                             },
@@ -250879,14 +250886,14 @@
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 272,
+                                "line": 278,
                                 "value": {
                                   "python": "LOG.warning('Maps state=cache_invalid code=MAP_PACKAGE_UNAVAILABLE')"
                                 }
                               },
                               {
                                 "kind": "Expr",
-                                "line": 273,
+                                "line": 279,
                                 "value": {
                                   "python": "manifest.unlink()"
                                 }
@@ -250902,7 +250909,7 @@
                   },
                   {
                     "kind": "For",
-                    "line": 274,
+                    "line": 280,
                     "target": {
                       "python": "archive"
                     },
@@ -250912,21 +250919,21 @@
                     "body": [
                       {
                         "kind": "If",
-                        "line": 275,
+                        "line": 281,
                         "test": {
                           "python": "archive.stem not in kept"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 276,
+                            "line": 282,
                             "value": {
                               "python": "archive.unlink()"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 277,
+                            "line": 283,
                             "value": {
                               "python": "self.cache.verified.pop(archive.stem, None)"
                             }
@@ -250944,7 +250951,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 279,
+                "line": 285,
                 "name": "prepare",
                 "args": {
                   "python": "self, cells, coverage_config"
@@ -250952,7 +250959,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 280,
+                    "line": 286,
                     "targets": [
                       {
                         "python": "bounds"
@@ -250964,7 +250971,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 281,
+                    "line": 287,
                     "targets": [
                       {
                         "python": "tiles"
@@ -250976,7 +250983,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 282,
+                    "line": 288,
                     "targets": [
                       {
                         "python": "source"
@@ -250988,7 +250995,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 283,
+                    "line": 289,
                     "targets": [
                       {
                         "python": "peaks_origin"
@@ -251000,7 +251007,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 284,
+                    "line": 290,
                     "targets": [
                       {
                         "python": "bbox"
@@ -251012,7 +251019,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 285,
+                    "line": 291,
                     "targets": [
                       {
                         "python": "style_path"
@@ -251024,7 +251031,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 286,
+                    "line": 292,
                     "targets": [
                       {
                         "python": "style"
@@ -251036,7 +251043,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 287,
+                    "line": 293,
                     "targets": [
                       {
                         "python": "key"
@@ -251048,21 +251055,21 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 302,
+                    "line": 308,
                     "value": {
                       "python": "self.cache.directory.mkdir(mode=448, exist_ok=True)"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 303,
+                    "line": 309,
                     "value": {
                       "python": "self.prune(force=True)"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 304,
+                    "line": 310,
                     "targets": [
                       {
                         "python": "manifest"
@@ -251074,14 +251081,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 305,
+                    "line": 311,
                     "test": {
                       "python": "manifest.is_file()"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 306,
+                        "line": 312,
                         "targets": [
                           {
                             "python": "info"
@@ -251093,11 +251100,11 @@
                       },
                       {
                         "kind": "Try",
-                        "line": 307,
+                        "line": 313,
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 308,
+                            "line": 314,
                             "value": {
                               "python": "self.cache.archive(info['sha256'], size=info['sizeBytes'])"
                             }
@@ -251106,7 +251113,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 309,
+                            "line": 315,
                             "type": {
                               "python": "PackageUnavailable"
                             },
@@ -251114,7 +251121,7 @@
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 310,
+                                "line": 316,
                                 "value": {
                                   "python": "manifest.unlink()"
                                 }
@@ -251125,21 +251132,21 @@
                         "orelse": [
                           {
                             "kind": "Expr",
-                            "line": 312,
+                            "line": 318,
                             "value": {
                               "python": "manifest.touch()"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 313,
+                            "line": 319,
                             "value": {
                               "python": "LOG.info('Maps stage=cache status=HIT size_bytes=%d', info['sizeBytes'])"
                             }
                           },
                           {
                             "kind": "Return",
-                            "line": 314,
+                            "line": 320,
                             "value": {
                               "python": "info"
                             }
@@ -251152,28 +251159,28 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 315,
+                    "line": 321,
                     "value": {
                       "python": "LOG.info('Maps stage=cache status=MISS')"
                     }
                   },
                   {
                     "kind": "If",
-                    "line": 316,
+                    "line": 322,
                     "test": {
                       "python": "not shutil.which('pmtiles') or not shutil.which('tippecanoe')"
                     },
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 317,
+                        "line": 323,
                         "value": {
                           "python": "LOG.warning('Maps stage=toolchain status=FAILED code=MAP_PACKAGE_UNAVAILABLE')"
                         }
                       },
                       {
                         "kind": "Raise",
-                        "line": 318,
+                        "line": 324,
                         "exc": {
                           "python": "BuildError('MAP_PACKAGE_UNAVAILABLE')"
                         },
@@ -251184,7 +251191,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 319,
+                    "line": 325,
                     "targets": [
                       {
                         "python": "deadline"
@@ -251196,7 +251203,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 320,
+                    "line": 326,
                     "items": [
                       {
                         "python": "TemporaryDirectory(prefix='map-build-', dir=self.private_directory) as work"
@@ -251205,7 +251212,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 321,
+                        "line": 327,
                         "targets": [
                           {
                             "python": "directory"
@@ -251217,7 +251224,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 322,
+                        "line": 328,
                         "targets": [
                           {
                             "python": "basemap"
@@ -251229,7 +251236,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 323,
+                        "line": 329,
                         "targets": [
                           {
                             "python": "contours"
@@ -251241,7 +251248,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 324,
+                        "line": 330,
                         "items": [
                           {
                             "python": "_stage('protomaps_extract')"
@@ -251250,21 +251257,21 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 325,
+                            "line": 331,
                             "value": {
                               "python": "_run(['pmtiles', 'extract', source, str(basemap), '--bbox=' + ','.join(map(str, bbox)), f'--minzoom={MIN_ZOOM}', f'--maxzoom={MAX_ZOOM}'], deadline, source=True)"
                             }
                           },
                           {
                             "kind": "If",
-                            "line": 338,
+                            "line": 344,
                             "test": {
                               "python": "basemap.stat().st_size > PACKAGE_BYTES"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 339,
+                                "line": 345,
                                 "exc": {
                                   "python": "BuildError('MAP_LIMIT_EXCEEDED')"
                                 },
@@ -251277,7 +251284,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 340,
+                        "line": 346,
                         "targets": [
                           {
                             "python": "peak_config"
@@ -251289,7 +251296,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 347,
+                        "line": 353,
                         "targets": [
                           {
                             "python": "peaks_xml"
@@ -251301,7 +251308,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 348,
+                        "line": 354,
                         "items": [
                           {
                             "python": "_stage('overpass_peaks', timeout_seconds=peak_config.network_timeout_seconds)"
@@ -251310,11 +251317,11 @@
                         "body": [
                           {
                             "kind": "Try",
-                            "line": 349,
+                            "line": 355,
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 350,
+                                "line": 356,
                                 "value": {
                                   "python": "OverpassClient(peak_config).fetch_peaks(bounds, peaks_xml)"
                                 }
@@ -251323,7 +251330,7 @@
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 351,
+                                "line": 357,
                                 "type": {
                                   "python": "OsmManagerError"
                                 },
@@ -251331,7 +251338,7 @@
                                 "body": [
                                   {
                                     "kind": "Raise",
-                                    "line": 352,
+                                    "line": 358,
                                     "exc": {
                                       "python": "BuildError('MAP_SOURCE_UNAVAILABLE')"
                                     },
@@ -251349,7 +251356,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 353,
+                        "line": 359,
                         "targets": [
                           {
                             "python": "peaks"
@@ -251361,7 +251368,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 354,
+                        "line": 360,
                         "items": [
                           {
                             "python": "_stage('encode_peaks')"
@@ -251373,7 +251380,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 355,
+                            "line": 361,
                             "value": {
                               "python": "_write_peaks(peaks_xml, bounds, stream)"
                             }
@@ -251382,7 +251389,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 357,
+                        "line": 363,
                         "targets": [
                           {
                             "python": "features"
@@ -251394,7 +251401,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 358,
+                        "line": 364,
                         "items": [
                           {
                             "python": "features.open('w') as stream"
@@ -251403,14 +251410,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 360,
+                            "line": 366,
                             "value": {
                               "python": "_write_feature(stream, 'MultiPoint', [[bounds.west - 1e-05, bounds.south - 1e-05], [bounds.east + 1e-05, bounds.north + 1e-05]], {})"
                             }
                           },
                           {
                             "kind": "For",
-                            "line": 369,
+                            "line": 375,
                             "target": {
                               "python": "tile"
                             },
@@ -251420,7 +251427,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 370,
+                                "line": 376,
                                 "targets": [
                                   {
                                     "python": "terrain"
@@ -251432,7 +251439,7 @@
                               },
                               {
                                 "kind": "With",
-                                "line": 371,
+                                "line": 377,
                                 "items": [
                                   {
                                     "python": "_stage('copernicus_download')"
@@ -251441,7 +251448,7 @@
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 372,
+                                    "line": 378,
                                     "value": {
                                       "python": "_download_dem(tile, terrain, deadline)"
                                     }
@@ -251450,7 +251457,7 @@
                               },
                               {
                                 "kind": "With",
-                                "line": 373,
+                                "line": 379,
                                 "items": [
                                   {
                                     "python": "_stage('generate_contours')"
@@ -251459,7 +251466,7 @@
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 374,
+                                    "line": 380,
                                     "value": {
                                       "python": "_contour_lines(terrain, bounds, stream, deadline)"
                                     }
@@ -251473,7 +251480,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 375,
+                        "line": 381,
                         "targets": [
                           {
                             "python": "layers"
@@ -251485,14 +251492,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 376,
+                        "line": 382,
                         "test": {
                           "python": "peaks.stat().st_size"
                         },
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 377,
+                            "line": 383,
                             "value": {
                               "python": "layers.extend(('-L', f'peaks:{peaks}'))"
                             }
@@ -251501,7 +251508,7 @@
                         "orelse": [
                           {
                             "kind": "Assign",
-                            "line": 379,
+                            "line": 385,
                             "targets": [
                               {
                                 "python": "empty_style"
@@ -251513,7 +251520,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 380,
+                            "line": 386,
                             "targets": [
                               {
                                 "python": "empty_style['layers']"
@@ -251525,7 +251532,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 383,
+                            "line": 389,
                             "targets": [
                               {
                                 "python": "style"
@@ -251539,7 +251546,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 384,
+                        "line": 390,
                         "items": [
                           {
                             "python": "_stage('tippecanoe_encode')"
@@ -251548,7 +251555,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 385,
+                            "line": 391,
                             "value": {
                               "python": "_run(['tippecanoe', '-o', str(contours), '-Z', str(MIN_ZOOM), '-z', str(MAX_ZOOM), '--drop-rate=1', '--drop-densest-as-needed', *layers], deadline)"
                             }
@@ -251557,7 +251564,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 400,
+                        "line": 406,
                         "items": [
                           {
                             "python": "_stage('verify_basemap')"
@@ -251566,7 +251573,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 401,
+                            "line": 407,
                             "value": {
                               "python": "_run(['pmtiles', 'verify', str(basemap)], deadline)"
                             }
@@ -251575,7 +251582,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 402,
+                        "line": 408,
                         "items": [
                           {
                             "python": "_stage('verify_terrain')"
@@ -251584,7 +251591,7 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 403,
+                            "line": 409,
                             "value": {
                               "python": "_run(['pmtiles', 'verify', str(contours)], deadline)"
                             }
@@ -251593,7 +251600,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 404,
+                        "line": 410,
                         "targets": [
                           {
                             "python": "bundle"
@@ -251605,7 +251612,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 405,
+                        "line": 411,
                         "items": [
                           {
                             "python": "_stage('package_zip')"
@@ -251617,35 +251624,35 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 406,
+                            "line": 412,
                             "value": {
                               "python": "archive.write(basemap, 'map.pmtiles')"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 407,
+                            "line": 413,
                             "value": {
                               "python": "archive.write(contours, 'contours.pmtiles')"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 408,
+                            "line": 414,
                             "value": {
                               "python": "archive.writestr('style.json', style)"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 409,
+                            "line": 415,
                             "value": {
                               "python": "archive.writestr('ATTRIBUTION.txt', ATTRIBUTION_NOTICE)"
                             }
                           },
                           {
                             "kind": "For",
-                            "line": 410,
+                            "line": 416,
                             "target": {
                               "python": "suffix"
                             },
@@ -251655,7 +251662,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 411,
+                                "line": 417,
                                 "targets": [
                                   {
                                     "python": "sprite"
@@ -251667,7 +251674,7 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 412,
+                                "line": 418,
                                 "value": {
                                   "python": "archive.write(style_path.parent / sprite, sprite)"
                                 }
@@ -251677,7 +251684,7 @@
                           },
                           {
                             "kind": "For",
-                            "line": 413,
+                            "line": 419,
                             "target": {
                               "python": "name"
                             },
@@ -251687,7 +251694,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 414,
+                                "line": 420,
                                 "targets": [
                                   {
                                     "python": "glyph"
@@ -251699,7 +251706,7 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 415,
+                                "line": 421,
                                 "value": {
                                   "python": "archive.write(style_path.parent / glyph, glyph)"
                                 }
@@ -251711,7 +251718,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 416,
+                        "line": 422,
                         "items": [
                           {
                             "python": "_stage('validate_zip')"
@@ -251720,7 +251727,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 417,
+                            "line": 423,
                             "targets": [
                               {
                                 "python": "size"
@@ -251732,7 +251739,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 418,
+                            "line": 424,
                             "targets": [
                               {
                                 "python": "used"
@@ -251744,14 +251751,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 419,
+                            "line": 425,
                             "test": {
                               "python": "size > PACKAGE_BYTES or used + size > CACHE_BYTES"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 420,
+                                "line": 426,
                                 "exc": {
                                   "python": "BuildError('MAP_LIMIT_EXCEEDED')"
                                 },
@@ -251762,14 +251769,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 421,
+                            "line": 427,
                             "value": {
                               "python": "verify_inventory(bundle, bounds, 'contours', list(GLYPH_RANGES))"
                             }
                           },
                           {
                             "kind": "With",
-                            "line": 422,
+                            "line": 428,
                             "items": [
                               {
                                 "python": "bundle.open('rb') as stream"
@@ -251778,7 +251785,7 @@
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 423,
+                                "line": 429,
                                 "targets": [
                                   {
                                     "python": "digest"
@@ -251794,7 +251801,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 424,
+                        "line": 430,
                         "targets": [
                           {
                             "python": "info"
@@ -251806,7 +251813,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 450,
+                        "line": 456,
                         "items": [
                           {
                             "python": "_stage('publish_zip')"
@@ -251815,14 +251822,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 451,
+                            "line": 457,
                             "value": {
                               "python": "bundle.replace(self.cache.directory / f'{digest}.zip')"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 452,
+                            "line": 458,
                             "targets": [
                               {
                                 "python": "staged_manifest"
@@ -251834,14 +251841,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 453,
+                            "line": 459,
                             "value": {
                               "python": "staged_manifest.write_text(json.dumps(info))"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 454,
+                            "line": 460,
                             "value": {
                               "python": "staged_manifest.replace(manifest)"
                             }
@@ -251850,7 +251857,7 @@
                       },
                       {
                         "kind": "Return",
-                        "line": 455,
+                        "line": 461,
                         "value": {
                           "python": "info"
                         }
