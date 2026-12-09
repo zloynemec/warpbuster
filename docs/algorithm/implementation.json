@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "5130c2930ebaf3f07c3f503a69b0cbde6cbbbbe171cbdbbc4902e98368cf56f0",
+  "source_digest_sha256": "13c1e688ff28f32b07be4ab5ad208674e5a29b99be93393f2de0558b2a82c9cf",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -49,7 +49,7 @@
   "counts": {
     "python_modules": 136,
     "symbols": 1331,
-    "decision_points": 10487,
+    "decision_points": 10484,
     "resources": 17
   },
   "modules": [
@@ -265440,7 +265440,7 @@
     },
     {
       "path": "web/backend/warpbuster_web/region_catalog.py",
-      "sha256": "18b16a24be48e3913a9413ca95c7c0fab4f023d3d65cd05522191b62fdbb4827",
+      "sha256": "6107c03ea48fa5d641000e99aaeeea1227d4270e49213e58a7e8889bbc34be2c",
       "description": "Versioned publication of immutable regional map packages.",
       "symbols": [
         {
@@ -265537,7 +265537,7 @@
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog",
           "kind": "ClassDef",
           "line": 268,
-          "end_line": 650,
+          "end_line": 648,
           "description": null,
           "decorators": [],
           "bases": [
@@ -265634,7 +265634,7 @@
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog.select",
           "kind": "FunctionDef",
           "line": 406,
-          "end_line": 448,
+          "end_line": 446,
           "description": null,
           "decorators": [
             "contextmanager"
@@ -265645,8 +265645,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog.publish",
           "kind": "FunctionDef",
-          "line": 450,
-          "end_line": 490,
+          "line": 448,
+          "end_line": 488,
           "description": null,
           "decorators": [],
           "arguments": "self, entry, source, *, snapshot=None",
@@ -265655,8 +265655,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog._check_parent",
           "kind": "FunctionDef",
-          "line": 493,
-          "end_line": 513,
+          "line": 491,
+          "end_line": 511,
           "description": null,
           "decorators": [
             "staticmethod"
@@ -265667,8 +265667,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog._activate",
           "kind": "FunctionDef",
-          "line": 516,
-          "end_line": 552,
+          "line": 514,
+          "end_line": 550,
           "description": null,
           "decorators": [
             "staticmethod"
@@ -265679,8 +265679,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog._retire_active",
           "kind": "FunctionDef",
-          "line": 555,
-          "end_line": 562,
+          "line": 553,
+          "end_line": 560,
           "description": null,
           "decorators": [
             "staticmethod"
@@ -265691,8 +265691,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog.rollback",
           "kind": "FunctionDef",
-          "line": 564,
-          "end_line": 587,
+          "line": 562,
+          "end_line": 585,
           "description": null,
           "decorators": [],
           "arguments": "self, region_id",
@@ -265701,8 +265701,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog.unpublish",
           "kind": "FunctionDef",
-          "line": 589,
-          "end_line": 596,
+          "line": 587,
+          "end_line": 594,
           "description": null,
           "decorators": [],
           "arguments": "self, region_id",
@@ -265711,8 +265711,8 @@
         {
           "id": "web/backend/warpbuster_web/region_catalog.py::MapCatalog.prune",
           "kind": "FunctionDef",
-          "line": 598,
-          "end_line": 650,
+          "line": 596,
+          "end_line": 648,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -266393,7 +266393,7 @@
           "python": "not isinstance(entries, list)"
         },
         {
-          "node": 2122,
+          "node": 2121,
           "kind": "Raise",
           "line": 303,
           "python": "raise ValueError('invalid legacy region list')"
@@ -266405,19 +266405,19 @@
           "python": "entry in entries"
         },
         {
-          "node": 2128,
+          "node": 2127,
           "kind": "If",
           "line": 307,
           "python": "info['id'] in ids"
         },
         {
-          "node": 2558,
+          "node": 2554,
           "kind": "Compare",
           "line": 307,
           "python": "info['id'] in ids"
         },
         {
-          "node": 2559,
+          "node": 2555,
           "kind": "Raise",
           "line": 308,
           "python": "raise ValueError('duplicate legacy region')"
@@ -266429,7 +266429,7 @@
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 2140,
+          "node": 2139,
           "kind": "comprehension",
           "line": 322,
           "python": " for row in db.execute(\"\\n                        SELECT p.* FROM region_packages p\\n                        JOIN region_version_counters c USING (region_id)\\n                        WHERE p.state='ACTIVE' ORDER BY c.rowid\\n                    \")"
@@ -266459,7 +266459,7 @@
           "python": "not key"
         },
         {
-          "node": 2159,
+          "node": 2158,
           "kind": "comprehension",
           "line": 369,
           "python": " for row in rows"
@@ -266489,7 +266489,7 @@
           "python": "row is not None"
         },
         {
-          "node": 2168,
+          "node": 2167,
           "kind": "Compare",
           "line": 386,
           "python": "row is not None"
@@ -266519,7 +266519,7 @@
           "python": "row is not None"
         },
         {
-          "node": 2179,
+          "node": 2178,
           "kind": "Compare",
           "line": 401,
           "python": "row is not None"
@@ -266597,7 +266597,7 @@
           "python": "'geometry' in coverage and (not shape(coverage['geometry']).covers(required_geometry))"
         },
         {
-          "node": 2204,
+          "node": 2203,
           "kind": "Compare",
           "line": 423,
           "python": "'geometry' in coverage"
@@ -266615,315 +266615,297 @@
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 2209,
-          "kind": "If",
-          "line": 430,
-          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
-        },
-        {
-          "node": 2640,
-          "kind": "Compare",
-          "line": 430,
-          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
-        },
-        {
-          "node": 2641,
-          "kind": "Continue",
-          "line": 431,
-          "python": "continue"
-        },
-        {
-          "node": 1696,
+          "node": 1695,
           "kind": "ExceptHandler",
-          "line": 432,
-          "python": "(OSError, PackageUnavailable)"
+          "line": 429,
+          "python": "PackageUnavailable"
         },
         {
-          "node": 2211,
+          "node": 2207,
           "kind": "Continue",
-          "line": 433,
+          "line": 430,
           "python": "continue"
         },
         {
-          "node": 2960,
+          "node": 2937,
           "kind": "comprehension",
-          "line": 436,
-          "python": " for key in ('contentType', 'sizeBytes', 'sha256', 'packageVersion', 'styleVersion', 'dataVersion', 'attribution', 'coverage')"
+          "line": 433,
+          "python": " for key in ('contentType', 'sizeBytes', 'unpackedSizeBytes', 'sha256', 'packageVersion', 'styleVersion', 'dataVersion', 'attribution', 'coverage')"
         },
         {
           "node": 349,
           "kind": "If",
-          "line": 454,
+          "line": 452,
           "python": "not stat.S_ISREG(source_info.st_mode)"
         },
         {
           "node": 710,
           "kind": "Raise",
-          "line": 455,
+          "line": 453,
           "python": "raise ValueError('regional ZIP must be a regular file')"
         },
         {
           "node": 350,
           "kind": "If",
-          "line": 456,
+          "line": 454,
           "python": "source_info.st_size > REGION_PROFILE.zip_bytes"
         },
         {
           "node": 711,
           "kind": "Compare",
-          "line": 456,
+          "line": 454,
           "python": "source_info.st_size > REGION_PROFILE.zip_bytes"
         },
         {
           "node": 712,
           "kind": "Raise",
-          "line": 457,
+          "line": 455,
           "python": "raise ValueError('ZIP exceeds the regional package limit')"
         },
         {
           "node": 1201,
           "kind": "If",
-          "line": 462,
+          "line": 460,
+          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != info['sha256']"
+        },
+        {
+          "node": 1728,
+          "kind": "Compare",
+          "line": 460,
           "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != info['sha256']"
         },
         {
           "node": 1729,
-          "kind": "Compare",
-          "line": 462,
-          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != info['sha256']"
-        },
-        {
-          "node": 1730,
           "kind": "Raise",
-          "line": 463,
+          "line": 461,
           "python": "raise ValueError('ZIP SHA-256 does not match the manifest')"
         },
         {
           "node": 1214,
           "kind": "If",
-          "line": 472,
+          "line": 470,
           "python": "created"
         },
         {
           "node": 1215,
           "kind": "Try",
-          "line": 474,
+          "line": 472,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1758,
+          "node": 1757,
           "kind": "If",
-          "line": 475,
+          "line": 473,
           "python": "created"
         },
         {
-          "node": 2273,
+          "node": 2269,
           "kind": "Try",
-          "line": 477,
+          "line": 475,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1763,
+          "node": 1762,
           "kind": "ExceptHandler",
-          "line": 487,
+          "line": 485,
           "python": "Exception"
         },
         {
-          "node": 2281,
+          "node": 2277,
           "kind": "If",
-          "line": 488,
+          "line": 486,
           "python": "created"
         },
         {
-          "node": 2282,
+          "node": 2278,
           "kind": "Raise",
-          "line": 490,
+          "line": 488,
           "python": "raise"
         },
         {
           "node": 353,
           "kind": "If",
-          "line": 494,
+          "line": 492,
           "python": "info['regionType'] != 'LOCAL_AREA'"
         },
         {
           "node": 725,
           "kind": "Compare",
-          "line": 494,
+          "line": 492,
           "python": "info['regionType'] != 'LOCAL_AREA'"
         },
         {
           "node": 355,
           "kind": "If",
-          "line": 502,
+          "line": 500,
           "python": "row is None"
         },
         {
           "node": 729,
           "kind": "Compare",
-          "line": 502,
+          "line": 500,
           "python": "row is None"
         },
         {
           "node": 732,
           "kind": "If",
-          "line": 506,
+          "line": 504,
           "python": "data['regionType'] != 'ADMINISTRATIVE'"
         },
         {
           "node": 1228,
           "kind": "Compare",
-          "line": 506,
+          "line": 504,
           "python": "data['regionType'] != 'ADMINISTRATIVE'"
         },
         {
           "node": 1229,
           "kind": "Raise",
-          "line": 507,
+          "line": 505,
           "python": "raise ValueError('parent region must be administrative')"
         },
         {
           "node": 1233,
           "kind": "IfExp",
-          "line": 510,
+          "line": 508,
           "python": "'geometry' in coverage"
         },
         {
-          "node": 1785,
+          "node": 1784,
           "kind": "Compare",
-          "line": 510,
+          "line": 508,
           "python": "'geometry' in coverage"
         },
         {
           "node": 356,
           "kind": "If",
-          "line": 512,
+          "line": 510,
           "python": "not parent.covers(_polygon(info['coverage']['geometry']))"
         },
         {
           "node": 736,
           "kind": "Raise",
-          "line": 513,
+          "line": 511,
           "python": "raise ValueError('local area is outside the parent region')"
         },
         {
           "node": 363,
           "kind": "If",
-          "line": 524,
+          "line": 522,
           "python": "previous is not None"
         },
         {
           "node": 750,
           "kind": "Compare",
-          "line": 524,
+          "line": 522,
           "python": "previous is not None"
         },
         {
-          "node": 1837,
+          "node": 1836,
           "kind": "comprehension",
-          "line": 550,
+          "line": 548,
           "python": " for name in names"
         },
         {
           "node": 772,
           "kind": "If",
-          "line": 571,
+          "line": 569,
           "python": "row is None"
         },
         {
           "node": 1285,
           "kind": "Compare",
-          "line": 571,
+          "line": 569,
           "python": "row is None"
         },
         {
           "node": 1286,
           "kind": "Raise",
-          "line": 572,
+          "line": 570,
           "python": "raise ValueError('no rollback version for this region')"
         },
         {
           "node": 795,
           "kind": "For",
-          "line": 613,
+          "line": 611,
           "python": "(digest,) in candidates"
         },
         {
           "node": 1313,
           "kind": "If",
-          "line": 614,
+          "line": 612,
+          "python": "digest in retained"
+        },
+        {
+          "node": 1904,
+          "kind": "Compare",
+          "line": 612,
           "python": "digest in retained"
         },
         {
           "node": 1905,
-          "kind": "Compare",
-          "line": 614,
-          "python": "digest in retained"
-        },
-        {
-          "node": 1906,
           "kind": "Continue",
-          "line": 615,
+          "line": 613,
           "python": "continue"
         },
         {
           "node": 1315,
           "kind": "Try",
-          "line": 617,
+          "line": 615,
           "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 1909,
+          "kind": "ExceptHandler",
+          "line": 617,
+          "python": "BlockingIOError"
+        },
+        {
+          "node": 2419,
+          "kind": "Continue",
+          "line": 618,
+          "python": "continue"
         },
         {
           "node": 1910,
           "kind": "ExceptHandler",
           "line": 619,
-          "python": "BlockingIOError"
-        },
-        {
-          "node": 2423,
-          "kind": "Continue",
-          "line": 620,
-          "python": "continue"
-        },
-        {
-          "node": 1911,
-          "kind": "ExceptHandler",
-          "line": 621,
           "python": "FileNotFoundError"
         },
         {
           "node": 1316,
           "kind": "Try",
-          "line": 623,
+          "line": 621,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 2429,
+          "node": 2425,
           "kind": "Compare",
-          "line": 632,
+          "line": 630,
           "python": "db.execute('SELECT 1 FROM region_packages WHERE sha256=?', (digest,)).fetchone() is None"
         },
         {
-          "node": 1914,
+          "node": 1913,
           "kind": "If",
-          "line": 637,
+          "line": 635,
+          "python": "unused"
+        },
+        {
+          "node": 1916,
+          "kind": "If",
+          "line": 641,
           "python": "unused"
         },
         {
           "node": 1917,
           "kind": "If",
-          "line": 643,
-          "python": "unused"
-        },
-        {
-          "node": 1918,
-          "kind": "If",
-          "line": 648,
+          "line": 646,
           "python": "locked is not None"
         },
         {
-          "node": 2440,
+          "node": 2436,
           "kind": "Compare",
-          "line": 648,
+          "line": 646,
           "python": "locked is not None"
         }
       ],
@@ -269240,55 +269222,25 @@
                             "line": 427,
                             "body": [
                               {
-                                "kind": "Assign",
+                                "kind": "Expr",
                                 "line": 428,
-                                "targets": [
-                                  {
-                                    "python": "(path, _)"
-                                  }
-                                ],
                                 "value": {
                                   "python": "self.archive(entry['sha256'], size=entry['sizeBytes'])"
                                 }
-                              },
-                              {
-                                "kind": "With",
-                                "line": 429,
-                                "items": [
-                                  {
-                                    "python": "path.open('rb') as stream"
-                                  }
-                                ],
-                                "body": [
-                                  {
-                                    "kind": "If",
-                                    "line": 430,
-                                    "test": {
-                                      "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
-                                    },
-                                    "body": [
-                                      {
-                                        "kind": "Continue",
-                                        "line": 431
-                                      }
-                                    ],
-                                    "orelse": []
-                                  }
-                                ]
                               }
                             ],
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 432,
+                                "line": 429,
                                 "type": {
-                                  "python": "(OSError, PackageUnavailable)"
+                                  "python": "PackageUnavailable"
                                 },
                                 "name": null,
                                 "body": [
                                   {
                                     "kind": "Continue",
-                                    "line": 433
+                                    "line": 430
                                   }
                                 ]
                               }
@@ -269298,14 +269250,14 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 434,
+                            "line": 431,
                             "value": {
-                              "python": "(yield ({key: entry[key] for key in ('contentType', 'sizeBytes', 'sha256', 'packageVersion', 'styleVersion', 'dataVersion', 'attribution', 'coverage')} | {'_regionId': entry['id'], '_regionVersion': entry['regionVersion']}))"
+                              "python": "(yield ({key: entry[key] for key in ('contentType', 'sizeBytes', 'unpackedSizeBytes', 'sha256', 'packageVersion', 'styleVersion', 'dataVersion', 'attribution', 'coverage')} | {'_regionId': entry['id'], '_regionVersion': entry['regionVersion']}))"
                             }
                           },
                           {
                             "kind": "Return",
-                            "line": 447,
+                            "line": 445,
                             "value": null
                           }
                         ],
@@ -269315,7 +269267,7 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 448,
+                    "line": 446,
                     "value": {
                       "python": "(yield None)"
                     }
@@ -269331,7 +269283,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 450,
+                "line": 448,
                 "name": "publish",
                 "args": {
                   "python": "self, entry, source, *, snapshot=None"
@@ -269339,7 +269291,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 451,
+                    "line": 449,
                     "targets": [
                       {
                         "python": "(info, bounds)"
@@ -269351,14 +269303,14 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 452,
+                    "line": 450,
                     "value": {
                       "python": "self.initialize()"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 453,
+                    "line": 451,
                     "targets": [
                       {
                         "python": "source_info"
@@ -269370,14 +269322,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 454,
+                    "line": 452,
                     "test": {
                       "python": "not stat.S_ISREG(source_info.st_mode)"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 455,
+                        "line": 453,
                         "exc": {
                           "python": "ValueError('regional ZIP must be a regular file')"
                         },
@@ -269388,14 +269340,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 456,
+                    "line": 454,
                     "test": {
                       "python": "source_info.st_size > REGION_PROFILE.zip_bytes"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 457,
+                        "line": 455,
                         "exc": {
                           "python": "ValueError('ZIP exceeds the regional package limit')"
                         },
@@ -269406,7 +269358,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 458,
+                    "line": 456,
                     "items": [
                       {
                         "python": "TemporaryDirectory(prefix='.publish-', dir=self.directory) as work"
@@ -269415,7 +269367,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 459,
+                        "line": 457,
                         "targets": [
                           {
                             "python": "staged"
@@ -269427,14 +269379,14 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 460,
+                        "line": 458,
                         "value": {
                           "python": "shutil.copyfile(source, staged)"
                         }
                       },
                       {
                         "kind": "With",
-                        "line": 461,
+                        "line": 459,
                         "items": [
                           {
                             "python": "staged.open('rb+') as stream"
@@ -269443,14 +269395,14 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 462,
+                            "line": 460,
                             "test": {
                               "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != info['sha256']"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 463,
+                                "line": 461,
                                 "exc": {
                                   "python": "ValueError('ZIP SHA-256 does not match the manifest')"
                                 },
@@ -269461,7 +269413,7 @@
                           },
                           {
                             "kind": "Expr",
-                            "line": 464,
+                            "line": 462,
                             "value": {
                               "python": "os.fsync(stream.fileno())"
                             }
@@ -269470,14 +269422,14 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 465,
+                        "line": 463,
                         "value": {
                           "python": "_check_package(entry, staged, staged.stat().st_size, info, bounds)"
                         }
                       },
                       {
                         "kind": "Assign",
-                        "line": 466,
+                        "line": 464,
                         "targets": [
                           {
                             "python": "names"
@@ -269489,7 +269441,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 467,
+                        "line": 465,
                         "targets": [
                           {
                             "python": "digest"
@@ -269501,7 +269453,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 468,
+                        "line": 466,
                         "targets": [
                           {
                             "python": "destination"
@@ -269513,7 +269465,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 469,
+                        "line": 467,
                         "items": [
                           {
                             "python": "self._writer()"
@@ -269525,14 +269477,14 @@
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 470,
+                            "line": 468,
                             "value": {
                               "python": "self._check_parent(db, entry, info)"
                             }
                           },
                           {
                             "kind": "Assign",
-                            "line": 471,
+                            "line": 469,
                             "targets": [
                               {
                                 "python": "created"
@@ -269544,14 +269496,14 @@
                           },
                           {
                             "kind": "If",
-                            "line": 472,
+                            "line": 470,
                             "test": {
                               "python": "created"
                             },
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 473,
+                                "line": 471,
                                 "value": {
                                   "python": "os.link(staged, destination)"
                                 }
@@ -269561,18 +269513,18 @@
                           },
                           {
                             "kind": "Try",
-                            "line": 474,
+                            "line": 472,
                             "body": [
                               {
                                 "kind": "If",
-                                "line": 475,
+                                "line": 473,
                                 "test": {
                                   "python": "created"
                                 },
                                 "body": [
                                   {
                                     "kind": "Assign",
-                                    "line": 476,
+                                    "line": 474,
                                     "targets": [
                                       {
                                         "python": "directory_fd"
@@ -269584,11 +269536,11 @@
                                   },
                                   {
                                     "kind": "Try",
-                                    "line": 477,
+                                    "line": 475,
                                     "body": [
                                       {
                                         "kind": "Expr",
-                                        "line": 478,
+                                        "line": 476,
                                         "value": {
                                           "python": "os.fsync(directory_fd)"
                                         }
@@ -269599,7 +269551,7 @@
                                     "finalbody": [
                                       {
                                         "kind": "Expr",
-                                        "line": 480,
+                                        "line": 478,
                                         "value": {
                                           "python": "os.close(directory_fd)"
                                         }
@@ -269610,7 +269562,7 @@
                                 "orelse": [
                                   {
                                     "kind": "Expr",
-                                    "line": 482,
+                                    "line": 480,
                                     "value": {
                                       "python": "self.archive(digest, size=info['sizeBytes'])"
                                     }
@@ -269619,7 +269571,7 @@
                               },
                               {
                                 "kind": "Assign",
-                                "line": 483,
+                                "line": 481,
                                 "targets": [
                                   {
                                     "python": "result"
@@ -269631,21 +269583,21 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 484,
+                                "line": 482,
                                 "value": {
                                   "python": "db.execute('DELETE FROM region_cleanup_pending WHERE sha256=?', (digest,))"
                                 }
                               },
                               {
                                 "kind": "Expr",
-                                "line": 485,
+                                "line": 483,
                                 "value": {
                                   "python": "db.commit()"
                                 }
                               },
                               {
                                 "kind": "Return",
-                                "line": 486,
+                                "line": 484,
                                 "value": {
                                   "python": "result"
                                 }
@@ -269654,7 +269606,7 @@
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 487,
+                                "line": 485,
                                 "type": {
                                   "python": "Exception"
                                 },
@@ -269662,14 +269614,14 @@
                                 "body": [
                                   {
                                     "kind": "If",
-                                    "line": 488,
+                                    "line": 486,
                                     "test": {
                                       "python": "created"
                                     },
                                     "body": [
                                       {
                                         "kind": "Expr",
-                                        "line": 489,
+                                        "line": 487,
                                         "value": {
                                           "python": "destination.unlink(missing_ok=True)"
                                         }
@@ -269679,7 +269631,7 @@
                                   },
                                   {
                                     "kind": "Raise",
-                                    "line": 490,
+                                    "line": 488,
                                     "exc": null,
                                     "cause": null
                                   }
@@ -269700,7 +269652,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 493,
+                "line": 491,
                 "name": "_check_parent",
                 "args": {
                   "python": "db, entry, info"
@@ -269708,14 +269660,14 @@
                 "body": [
                   {
                     "kind": "If",
-                    "line": 494,
+                    "line": 492,
                     "test": {
                       "python": "info['regionType'] != 'LOCAL_AREA'"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 495,
+                        "line": 493,
                         "value": null
                       }
                     ],
@@ -269723,7 +269675,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 496,
+                    "line": 494,
                     "targets": [
                       {
                         "python": "row"
@@ -269735,14 +269687,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 502,
+                    "line": 500,
                     "test": {
                       "python": "row is None"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 503,
+                        "line": 501,
                         "targets": [
                           {
                             "python": "parent"
@@ -269756,7 +269708,7 @@
                     "orelse": [
                       {
                         "kind": "Assign",
-                        "line": 505,
+                        "line": 503,
                         "targets": [
                           {
                             "python": "data"
@@ -269768,14 +269720,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 506,
+                        "line": 504,
                         "test": {
                           "python": "data['regionType'] != 'ADMINISTRATIVE'"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 507,
+                            "line": 505,
                             "exc": {
                               "python": "ValueError('parent region must be administrative')"
                             },
@@ -269786,7 +269738,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 508,
+                        "line": 506,
                         "targets": [
                           {
                             "python": "coverage"
@@ -269798,7 +269750,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 509,
+                        "line": 507,
                         "targets": [
                           {
                             "python": "parent"
@@ -269812,14 +269764,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 512,
+                    "line": 510,
                     "test": {
                       "python": "not parent.covers(_polygon(info['coverage']['geometry']))"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 513,
+                        "line": 511,
                         "exc": {
                           "python": "ValueError('local area is outside the parent region')"
                         },
@@ -269839,7 +269791,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 516,
+                "line": 514,
                 "name": "_activate",
                 "args": {
                   "python": "db, info, names, now"
@@ -269847,7 +269799,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 517,
+                    "line": 515,
                     "targets": [
                       {
                         "python": "(region_id, digest)"
@@ -269859,7 +269811,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 518,
+                    "line": 516,
                     "targets": [
                       {
                         "python": "metadata"
@@ -269871,7 +269823,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 519,
+                    "line": 517,
                     "targets": [
                       {
                         "python": "key"
@@ -269883,7 +269835,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 520,
+                    "line": 518,
                     "targets": [
                       {
                         "python": "previous"
@@ -269895,14 +269847,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 524,
+                    "line": 522,
                     "test": {
                       "python": "previous is not None"
                     },
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 525,
+                        "line": 523,
                         "value": {
                           "python": "previous['region_version']"
                         }
@@ -269912,7 +269864,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 526,
+                    "line": 524,
                     "targets": [
                       {
                         "python": "version"
@@ -269924,35 +269876,35 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 534,
+                    "line": 532,
                     "value": {
                       "python": "db.execute(\"UPDATE region_packages SET state='RETIRED' WHERE region_id=? AND state='ROLLBACK'\", (region_id,))"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 538,
+                    "line": 536,
                     "value": {
                       "python": "MapCatalog._retire_active(db, region_id, 'ROLLBACK', now)"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 539,
+                    "line": 537,
                     "value": {
                       "python": "db.execute(\"\\n            INSERT INTO region_packages (\\n                region_id, region_version, sha256, publication_key, metadata, state,\\n                published_at, activated_at\\n            ) VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?, ?)\\n            \", (region_id, version, digest, key, metadata, now, now))"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 548,
+                    "line": 546,
                     "value": {
                       "python": "db.executemany('INSERT INTO region_package_names VALUES (?, ?, ?, ?, ?)', [(region_id, version, *name) for name in names])"
                     }
                   },
                   {
                     "kind": "Return",
-                    "line": 552,
+                    "line": 550,
                     "value": {
                       "python": "version"
                     }
@@ -269968,7 +269920,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 555,
+                "line": 553,
                 "name": "_retire_active",
                 "args": {
                   "python": "db, region_id, state, now"
@@ -269976,7 +269928,7 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 556,
+                    "line": 554,
                     "value": {
                       "python": "db.execute(\"\\n            UPDATE region_packages SET state=?, retired_at=?, retain_until=?\\n            WHERE region_id=? AND state='ACTIVE'\\n            \", (state, now, now + RETENTION_SECONDS, region_id))"
                     }
@@ -269992,7 +269944,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 564,
+                "line": 562,
                 "name": "rollback",
                 "args": {
                   "python": "self, region_id"
@@ -270000,14 +269952,14 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 565,
+                    "line": 563,
                     "value": {
                       "python": "self.initialize()"
                     }
                   },
                   {
                     "kind": "With",
-                    "line": 566,
+                    "line": 564,
                     "items": [
                       {
                         "python": "self._writer()"
@@ -270019,7 +269971,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 567,
+                        "line": 565,
                         "targets": [
                           {
                             "python": "row"
@@ -270031,14 +269983,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 571,
+                        "line": 569,
                         "test": {
                           "python": "row is None"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 572,
+                            "line": 570,
                             "exc": {
                               "python": "ValueError('no rollback version for this region')"
                             },
@@ -270049,14 +270001,14 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 573,
+                        "line": 571,
                         "value": {
                           "python": "self.archive(row['sha256'], size=_row_info(row)['sizeBytes'])"
                         }
                       },
                       {
                         "kind": "Assign",
-                        "line": 574,
+                        "line": 572,
                         "targets": [
                           {
                             "python": "now"
@@ -270068,28 +270020,28 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 575,
+                        "line": 573,
                         "value": {
                           "python": "db.execute(\"UPDATE region_packages SET state='RETIRED' WHERE region_id=? AND state='ROLLBACK'\", (region_id,))"
                         }
                       },
                       {
                         "kind": "Expr",
-                        "line": 579,
+                        "line": 577,
                         "value": {
                           "python": "self._retire_active(db, region_id, 'ROLLBACK', now)"
                         }
                       },
                       {
                         "kind": "Expr",
-                        "line": 580,
+                        "line": 578,
                         "value": {
                           "python": "db.execute(\"\\n                UPDATE region_packages SET state='ACTIVE', activated_at=?, retired_at=NULL,\\n                    retain_until=NULL WHERE region_id=? AND region_version=?\\n                \", (now, region_id, row['region_version']))"
                         }
                       },
                       {
                         "kind": "Return",
-                        "line": 587,
+                        "line": 585,
                         "value": {
                           "python": "row['region_version']"
                         }
@@ -270103,7 +270055,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 589,
+                "line": 587,
                 "name": "unpublish",
                 "args": {
                   "python": "self, region_id"
@@ -270111,14 +270063,14 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 590,
+                    "line": 588,
                     "value": {
                       "python": "self.initialize()"
                     }
                   },
                   {
                     "kind": "With",
-                    "line": 591,
+                    "line": 589,
                     "items": [
                       {
                         "python": "self._writer()"
@@ -270130,14 +270082,14 @@
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 592,
+                        "line": 590,
                         "value": {
                           "python": "db.execute(\"UPDATE region_packages SET state='RETIRED' WHERE region_id=? AND state='ROLLBACK'\", (region_id,))"
                         }
                       },
                       {
                         "kind": "Expr",
-                        "line": 596,
+                        "line": 594,
                         "value": {
                           "python": "self._retire_active(db, region_id, 'RETIRED', self.clock())"
                         }
@@ -270151,7 +270103,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 598,
+                "line": 596,
                 "name": "prune",
                 "args": {
                   "python": "self"
@@ -270159,14 +270111,14 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 599,
+                    "line": 597,
                     "value": {
                       "python": "self.initialize()"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 600,
+                    "line": 598,
                     "targets": [
                       {
                         "python": "removed"
@@ -270178,7 +270130,7 @@
                   },
                   {
                     "kind": "With",
-                    "line": 601,
+                    "line": 599,
                     "items": [
                       {
                         "python": "self._writer()"
@@ -270190,7 +270142,7 @@
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 602,
+                        "line": 600,
                         "targets": [
                           {
                             "python": "now"
@@ -270202,7 +270154,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 603,
+                        "line": 601,
                         "targets": [
                           {
                             "python": "retained"
@@ -270214,7 +270166,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 606,
+                        "line": 604,
                         "targets": [
                           {
                             "python": "candidates"
@@ -270226,7 +270178,7 @@
                       },
                       {
                         "kind": "For",
-                        "line": 613,
+                        "line": 611,
                         "target": {
                           "python": "(digest,)"
                         },
@@ -270236,21 +270188,21 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 614,
+                            "line": 612,
                             "test": {
                               "python": "digest in retained"
                             },
                             "body": [
                               {
                                 "kind": "Continue",
-                                "line": 615
+                                "line": 613
                               }
                             ],
                             "orelse": []
                           },
                           {
                             "kind": "Assign",
-                            "line": 616,
+                            "line": 614,
                             "targets": [
                               {
                                 "python": "locked"
@@ -270262,11 +270214,11 @@
                           },
                           {
                             "kind": "Try",
-                            "line": 617,
+                            "line": 615,
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 618,
+                                "line": 616,
                                 "value": {
                                   "python": "locked.__enter__()"
                                 }
@@ -270275,7 +270227,7 @@
                             "handlers": [
                               {
                                 "kind": "ExceptHandler",
-                                "line": 619,
+                                "line": 617,
                                 "type": {
                                   "python": "BlockingIOError"
                                 },
@@ -270283,13 +270235,13 @@
                                 "body": [
                                   {
                                     "kind": "Continue",
-                                    "line": 620
+                                    "line": 618
                                   }
                                 ]
                               },
                               {
                                 "kind": "ExceptHandler",
-                                "line": 621,
+                                "line": 619,
                                 "type": {
                                   "python": "FileNotFoundError"
                                 },
@@ -270297,7 +270249,7 @@
                                 "body": [
                                   {
                                     "kind": "Assign",
-                                    "line": 622,
+                                    "line": 620,
                                     "targets": [
                                       {
                                         "python": "locked"
@@ -270315,11 +270267,11 @@
                           },
                           {
                             "kind": "Try",
-                            "line": 623,
+                            "line": 621,
                             "body": [
                               {
                                 "kind": "Assign",
-                                "line": 624,
+                                "line": 622,
                                 "targets": [
                                   {
                                     "python": "deleted"
@@ -270331,7 +270283,7 @@
                               },
                               {
                                 "kind": "Assign",
-                                "line": 631,
+                                "line": 629,
                                 "targets": [
                                   {
                                     "python": "unused"
@@ -270343,14 +270295,14 @@
                               },
                               {
                                 "kind": "If",
-                                "line": 637,
+                                "line": 635,
                                 "test": {
                                   "python": "unused"
                                 },
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 638,
+                                    "line": 636,
                                     "value": {
                                       "python": "db.execute('INSERT OR IGNORE INTO region_cleanup_pending VALUES (?)', (digest,))"
                                     }
@@ -270360,14 +270312,14 @@
                               },
                               {
                                 "kind": "Expr",
-                                "line": 641,
+                                "line": 639,
                                 "value": {
                                   "python": "db.commit()"
                                 }
                               },
                               {
                                 "kind": "AugAssign",
-                                "line": 642,
+                                "line": 640,
                                 "target": {
                                   "python": "removed"
                                 },
@@ -270380,28 +270332,28 @@
                               },
                               {
                                 "kind": "If",
-                                "line": 643,
+                                "line": 641,
                                 "test": {
                                   "python": "unused"
                                 },
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 644,
+                                    "line": 642,
                                     "value": {
                                       "python": "(self.directory / f'{digest}.zip').unlink(missing_ok=True)"
                                     }
                                   },
                                   {
                                     "kind": "Expr",
-                                    "line": 645,
+                                    "line": 643,
                                     "value": {
                                       "python": "db.execute('DELETE FROM region_cleanup_pending WHERE sha256=?', (digest,))"
                                     }
                                   },
                                   {
                                     "kind": "Expr",
-                                    "line": 646,
+                                    "line": 644,
                                     "value": {
                                       "python": "db.commit()"
                                     }
@@ -270415,14 +270367,14 @@
                             "finalbody": [
                               {
                                 "kind": "If",
-                                "line": 648,
+                                "line": 646,
                                 "test": {
                                   "python": "locked is not None"
                                 },
                                 "body": [
                                   {
                                     "kind": "Expr",
-                                    "line": 649,
+                                    "line": 647,
                                     "value": {
                                       "python": "locked.__exit__(None, None, None)"
                                     }
@@ -270439,7 +270391,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 650,
+                    "line": 648,
                     "value": {
                       "python": "removed"
                     }

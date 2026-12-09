@@ -110,6 +110,7 @@
                         "downloadPath": "/api/maps/v1/preparations/93a4cb6d-a263-4d15-b959-45f9dc54dc11/artifacts/map",
                         "contentType": "application/zip",
                         "sizeBytes": 1009,
+                        "unpackedSizeBytes": 745,
                         "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
                         "packageVersion": 1,
                         "styleVersion": "1",
@@ -1755,6 +1756,11 @@
               "downloadPath": {
                 "type": "string",
                 "format": "uri-reference"
+              },
+              "unpackedSizeBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Размер распакованных файлов в байтах. Передаётся для опубликованного региона при подготовке нового задания."
               }
             }
           }

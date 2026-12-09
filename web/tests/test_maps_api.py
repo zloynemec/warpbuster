@@ -246,6 +246,7 @@ def test_ready_map_is_the_catalog_zip_and_supports_authorized_resume(tmp_path, w
         (entry,) = client.get(f"{BASE}/regions").json()["regions"]
         details = client.get(entry["detailsUrl"]).json()
         assert "coverage" not in entry
+        assert meta["unpackedSizeBytes"] == details["unpackedSizeBytes"]
         for key in meta.keys() - {"downloadPath"}:
             assert details[key] == meta[key]
         public = client.get(entry["url"])
@@ -379,6 +380,31 @@ def catalog_fixture(root, **options):
     package = publish_region(root, **options)
     entry = json.loads(package.with_name("catalog.json").read_text())["regions"][0]
     return entry, package
+
+
+def test_region_selection_reuses_archive_verification_until_file_changes(tmp_path, monkeypatch):
+    entry, package = catalog_fixture(tmp_path / "source")
+    catalog = MapCatalog(tmp_path / "published")
+    catalog.publish(entry, package)
+    digest_file = hashlib.file_digest
+    reads = []
+
+    def count_digest(stream, algorithm):
+        reads.append(algorithm)
+        return digest_file(stream, algorithm)
+
+    monkeypatch.setattr(hashlib, "file_digest", count_digest)
+    required = box(9.9, 44.9, 10.1, 45.1)
+    for _ in range(2):
+        with catalog.select(required, geojson=True, extended=True) as selected:
+            assert selected["sha256"] == entry["sha256"]
+    assert reads == ["sha256"]
+
+    with (catalog.directory / package.name).open("r+b") as archive:
+        archive.write(b"X")
+    with catalog.select(required, geojson=True, extended=True) as selected:
+        assert selected is None
+    assert reads == ["sha256", "sha256"]
 
 
 def _active_names(catalog):

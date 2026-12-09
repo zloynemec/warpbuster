@@ -425,17 +425,15 @@ class MapCatalog(MapArchives):
                 ):
                     continue
                 try:
-                    path, _ = self.archive(entry["sha256"], size=entry["sizeBytes"])
-                    with path.open("rb") as stream:
-                        if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
-                            continue
-                except OSError, PackageUnavailable:
+                    self.archive(entry["sha256"], size=entry["sizeBytes"])
+                except PackageUnavailable:
                     continue
                 yield {
                     key: entry[key]
                     for key in (
                         "contentType",
                         "sizeBytes",
+                        "unpackedSizeBytes",
                         "sha256",
                         "packageVersion",
                         "styleVersion",
