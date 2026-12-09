@@ -1689,6 +1689,17 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
             path: {method.upper() for method in operations if method != "parameters"}
             for path, operations in regional.items()
         } == actual_methods
+        assert {
+            (path, method)
+            for path, operations in regional.items()
+            for method, operation in operations.items()
+            if method != "parameters" and operation.get("x-scalar-ignore")
+        } == {
+            ("/preparations/{id}", "head"),
+            ("/regions", "head"),
+            ("/regions/search", "head"),
+            ("/regions/{regionId}/versions/{regionVersion}", "head"),
+        }
         for path, operations in regional.items():
             for method, operation in operations.items():
                 if method == "parameters":

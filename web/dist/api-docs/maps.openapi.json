@@ -547,6 +547,7 @@
       },
       "head": {
         "operationId": "headPreparation",
+        "x-scalar-ignore": true,
         "tags": [
           "Задания"
         ],
@@ -925,6 +926,7 @@
       },
       "head": {
         "operationId": "headRegions",
+        "x-scalar-ignore": true,
         "tags": [
           "Каталог"
         ],
@@ -1127,6 +1129,7 @@
       },
       "head": {
         "operationId": "headRegionSearch",
+        "x-scalar-ignore": true,
         "tags": [
           "Каталог"
         ],
@@ -1253,6 +1256,7 @@
       },
       "head": {
         "operationId": "headRegionVersion",
+        "x-scalar-ignore": true,
         "tags": [
           "Каталог"
         ],
