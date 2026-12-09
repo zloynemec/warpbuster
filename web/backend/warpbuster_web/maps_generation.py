@@ -24,7 +24,7 @@ from warpbuster_osm_manager.errors import OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
 from warpbuster_osm_manager.overpass import MAP_POINT_KINDS, OverpassClient
 
-from .maps_catalog import MapCatalog, PackageUnavailable, read_pmtiles_metadata, verify_inventory
+from .maps_catalog import MapArchives, PackageUnavailable, read_pmtiles_metadata, verify_inventory
 
 LOG = logging.getLogger(__name__)
 CACHE_SECONDS = 25 * 60 * 60  # Covers a preparation's 24 hours plus allowed clock skew.
@@ -467,7 +467,7 @@ class MapGenerator:
     def __init__(self, config, private_directory):
         self.config = config
         self.private_directory = private_directory
-        self.cache = MapCatalog(private_directory / "generated")
+        self.cache = MapArchives(private_directory / "generated")
         self.last_pruned = 0.0
         self.basemap_build = None
         self.basemap_checked_at = 0.0

@@ -4,17 +4,13 @@ import gzip
 import hashlib
 import io
 import json
-import logging
 import re
 import stat
 import struct
 import zipfile
-import zlib
 
-from warpbuster_osm_manager.coverage import WEB_MERCATOR_MAX_LATITUDE, bounds_for_cell
 from warpbuster_osm_manager.models import BoundingBox
 
-LOG = logging.getLogger(__name__)
 SHA256 = re.compile(r"[0-9a-f]{64}")
 REGION_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 JSON_LIMIT = 2 * 1024 * 1024
@@ -106,8 +102,11 @@ def _pmtiles_layers(archive, name, bounds):
     return {layer["id"] for layer in data["vector_layers"]}
 
 
-def verify_inventory(path, bounds, contour_layer, glyph_ranges):
+def verify_inventory(path, bounds, contour_layer, glyph_ranges, *, unpacked_limit=None):
     with zipfile.ZipFile(path) as archive:
+        unpacked = sum(member.file_size for member in archive.infolist())
+        if unpacked_limit is not None and unpacked > unpacked_limit:
+            raise ValueError("unpacked ZIP exceeds the regional package limit")
         files = set()
         inventory = set()
         for member in archive.infolist():
@@ -194,92 +193,19 @@ def verify_inventory(path, bounds, contour_layer, glyph_ranges):
                 raise ValueError("missing offline sprite")
         if archive.testzip() is not None:
             raise ValueError("ZIP checksum validation failed")
+        return unpacked
 
 
-class MapCatalog:
+class MapArchives:
+    """Verify immutable ZIP files by content hash."""
+
     def __init__(self, directory):
         self.directory = directory
         self.verified = {}
-        try:
-            self.entries = self._load()
-        except (
-            OSError,
-            ValueError,
-            KeyError,
-            TypeError,
-            AttributeError,
-            EOFError,
-            RuntimeError,
-            zipfile.BadZipFile,
-            zlib.error,
-            PackageUnavailable,
-        ):
-            LOG.warning("Maps state=catalog_unavailable code=SERVICE_UNAVAILABLE")
-            self.entries = None
-
-    def _load(self):
-        manifest = self.directory / "catalog.json"
-        if not manifest.exists():
-            return []
-        with manifest.open("rb") as stream:
-            entries = _json(stream)["regions"]
-        regions = []
-        ids = set()
-        for entry in entries:
-            uid = entry["id"]
-            digest = entry["sha256"]
-            names = ("name", "styleVersion", "dataVersion", "attribution", "contourLayer")
-            if (
-                not REGION_ID.fullmatch(uid)
-                or uid in ids
-                or not SHA256.fullmatch(digest)
-                or type(entry["packageVersion"]) is not int
-                or entry["packageVersion"] != 1
-                or any(
-                    not isinstance(entry[name], str) or not entry[name].strip() for name in names
-                )
-            ):
-                raise ValueError("invalid region manifest")
-            values = entry["bbox"]
-            if not isinstance(values, list) or any(
-                type(value) not in {int, float} for value in values
-            ):
-                raise ValueError("invalid region bounds")
-            west, south, east, north = values
-            if not (
-                -180 <= west < east <= 180
-                and -WEB_MERCATOR_MAX_LATITUDE <= south < north <= WEB_MERCATOR_MAX_LATITUDE
-            ):
-                raise ValueError("invalid region bounds")
-            bounds = BoundingBox(west, south, east, north)
-            path, info = self.archive(digest)
-            verify_inventory(path, bounds, entry["contourLayer"], entry.get("glyphRanges"))
-            ids.add(uid)
-            regions.append(
-                (
-                    bounds,
-                    {
-                        "id": uid,
-                        "name": entry["name"],
-                        "contentType": "application/zip",
-                        "sizeBytes": info.st_size,
-                        "sha256": digest,
-                        **{
-                            name: entry[name]
-                            for name in (
-                                "packageVersion",
-                                "styleVersion",
-                                "dataVersion",
-                                "attribution",
-                            )
-                        },
-                        "coverage": {"kind": "REGION", "bbox": [west, south, east, north]},
-                    },
-                )
-            )
-        return regions
 
     def archive(self, digest, *, size=None):
+        if not SHA256.fullmatch(digest):
+            raise PackageUnavailable
         path = self.directory / f"{digest}.zip"
         try:
             info = path.lstat()
@@ -294,20 +220,3 @@ class MapCatalog:
         except OSError:
             raise PackageUnavailable from None
         return path, info
-
-    def select(self, cells):
-        if self.entries is None:
-            raise PackageUnavailable
-        bounds = tuple(map(bounds_for_cell, cells))
-        missing_package = False
-        for region, entry in self.entries:
-            if all(contains(region, cell) for cell in bounds):
-                try:
-                    self.archive(entry["sha256"], size=entry["sizeBytes"])
-                except PackageUnavailable:
-                    missing_package = True
-                    continue
-                return {key: value for key, value in entry.items() if key not in {"id", "name"}}
-        if missing_package:
-            raise PackageUnavailable
-        return None

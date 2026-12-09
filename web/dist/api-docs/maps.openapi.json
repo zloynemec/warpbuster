@@ -520,7 +520,7 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Опубликованные регионы и пути скачивания.",
+            "description": "Активные версии регионов с прямоугольным покрытием в пределах базового профиля и их пути скачивания.",
             "content": {
               "application/json": {
                 "schema": {
@@ -533,9 +533,12 @@
                       "name": "Pilot",
                       "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
                       "contentType": "application/zip",
-                      "sizeBytes": 1009,
+                      "sizeBytes": 1095,
+                      "unpackedSizeBytes": 745,
                       "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
                       "packageVersion": 1,
+                      "regionVersion": 1,
+                      "regionType": "ADMINISTRATIVE",
                       "styleVersion": "1",
                       "dataVersion": "1",
                       "attribution": "Synthetic fixture",
@@ -573,7 +576,7 @@
             "name": "digest",
             "in": "path",
             "required": true,
-            "description": "SHA‑256 из ответа каталога.",
+            "description": "SHA‑256 из ответа каталога. Ранее выданный URL доступен минимум семь суток после замены или снятия версии с публикации.",
             "schema": {
               "$ref": "#/components/schemas/Sha256"
             },
@@ -955,7 +958,10 @@
             "required": [
               "id",
               "name",
-              "url"
+              "url",
+              "regionVersion",
+              "regionType",
+              "unpackedSizeBytes"
             ],
             "properties": {
               "id": {
@@ -963,6 +969,23 @@
               },
               "name": {
                 "type": "string"
+              },
+              "regionVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Номер публикации внутри региона."
+              },
+              "regionType": {
+                "type": "string",
+                "enum": ["ADMINISTRATIVE", "LOCAL_AREA"]
+              },
+              "unpackedSizeBytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "sourceVersion": {
+                "type": "string",
+                "description": "Версия источника границы при наличии в манифесте."
               },
               "url": {
                 "type": "string",

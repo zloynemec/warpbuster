@@ -30,9 +30,10 @@ from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.coverage import ParsedGeometry, plan_from_geometry, validated_point
 from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
 
-from .maps_catalog import MapCatalog, PackageUnavailable
+from .maps_catalog import PackageUnavailable
 from .maps_generation import BuildError, MapGenerator
 from .maps_store import MapsError, MapsStore
+from .region_catalog import MapCatalog, legacy_compatible
 from .store import valid_token
 from .worker import run_queue
 
@@ -114,7 +115,7 @@ def _status(job, status_code=200):
     }
     if state == "READY":
         map_info = json.loads(job["map_json"])
-        map_info.pop("_generated", None)
+        map_info = {key: value for key, value in map_info.items() if not key.startswith("_")}
         payload["map"] = {
             **map_info,
             "downloadPath": f"{MAPS_PREFIX}/preparations/{job['id']}/artifacts/map",
@@ -131,18 +132,20 @@ def _status(job, status_code=200):
 class MapFileResponse(FileResponse):
     """Reuse Starlette's file streaming with a single byte range for resume."""
 
-    def __init__(self, path, info, digest, slots):
+    def __init__(self, path, info, digest, slots, lease=None):
         super().__init__(
             path, media_type="application/zip", stat_result=info, headers={"ETag": f'"{digest}"'}
         )
         self.file_size = info.st_size
         self.slots = slots
+        self.lease = lease
 
     async def __call__(self, scope, receive, send):
-        if not self.slots.acquire(blocking=False):
-            response = maps_error_response(MapsError(429, "RATE_LIMITED"))
-            return await response(scope, receive, send)
+        acquired = self.slots.acquire(blocking=False)
         try:
+            if not acquired:
+                response = maps_error_response(MapsError(429, "RATE_LIMITED"))
+                return await response(scope, receive, send)
             request = Request(scope)
             value = request.headers.get("range")
             if (
@@ -157,7 +160,10 @@ class MapFileResponse(FileResponse):
                 scope = {**scope, "headers": [(k, v) for k, v in scope["headers"] if k != b"range"]}
             await super().__call__(scope, receive, send)
         finally:
-            self.slots.release()
+            if acquired:
+                self.slots.release()
+            if self.lease is not None:
+                self.lease.__exit__(None, None, None)
 
     def _single_range(self, scope, value):
         match = BYTE_RANGE.fullmatch(value) if len(value) <= 128 else None
@@ -353,24 +359,25 @@ class MapsAPI:
         return self._response(json.loads(job["map_json"]))
 
     def regions(self, request):
-        if self.catalog.entries is None:
-            raise MapsError(503, "SERVICE_UNAVAILABLE")
-        regions = []
-        for _, entry in self.catalog.entries:
-            try:
+        try:
+            regions = []
+            for entry in self.catalog.active():
+                if not legacy_compatible(entry):
+                    continue
                 self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
-            except PackageUnavailable:
-                raise MapsError(503, "SERVICE_UNAVAILABLE") from None
-            regions.append({**entry, "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip"})
+                regions.append({**entry, "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip"})
+        except PackageUnavailable:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
         return JSONResponse({"regions": regions})
 
     def region_archive(self, request):
-        if self.catalog.entries is None:
-            raise MapsError(503, "SERVICE_UNAVAILABLE")
-        for _, entry in self.catalog.entries:
-            if entry["sha256"] == request.path_params["digest"]:
-                return self._response(entry)
-        raise MapsError(404, "NOT_FOUND")
+        try:
+            entry = self.catalog.available(request.path_params["digest"])
+        except PackageUnavailable:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+        if entry is None:
+            raise MapsError(404, "NOT_FOUND")
+        return self._response(entry, public=True)
 
     def _owned_job(self, request, *, delete=False):
         try:
@@ -378,10 +385,22 @@ class MapsAPI:
         except sqlite3.Error:
             raise MapsError(503, "SERVICE_UNAVAILABLE") from None
 
-    def _response(self, meta):
-        catalog = self.generator.cache if meta.get("_generated") else self.catalog
+    def _response(self, meta, *, public=False):
+        digest, size = meta["sha256"], meta["sizeBytes"]
+        lease = None
         try:
-            path, info = catalog.archive(meta["sha256"], size=meta["sizeBytes"])
+            if meta.get("_generated"):
+                path, info = self.generator.cache.archive(digest, size=size)
+            else:
+                lease = self.catalog.hold_archive(digest, size)
+                path, info = lease.__enter__()
         except PackageUnavailable:
+            if public:
+                raise MapsError(404, "NOT_FOUND") from None
             raise MapsError(503, "SERVICE_UNAVAILABLE") from None
-        return MapFileResponse(path, info, meta["sha256"], self.downloads)
+        try:
+            return MapFileResponse(path, info, digest, self.downloads, lease)
+        except BaseException:
+            if lease is not None:
+                lease.__exit__(None, None, None)
+            raise

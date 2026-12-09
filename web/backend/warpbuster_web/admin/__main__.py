@@ -30,6 +30,12 @@ def parser() -> argparse.ArgumentParser:
     build = actions.add_parser("build-region-map", help="build an unpublished regional ZIP v1")
     build.add_argument("--manifest", type=Path, required=True)
     build.add_argument("--source-dir", type=Path)
+    publish = actions.add_parser("publish-region", help="publish a verified regional ZIP")
+    publish.add_argument("--manifest", type=Path, required=True)
+    publish.add_argument("--archive", type=Path, required=True)
+    for action in ("rollback-region", "unpublish-region"):
+        actions.add_parser(action).add_argument("region_id")
+    actions.add_parser("prune-regions", help="remove expired, unused regional versions")
     return command
 
 
@@ -40,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             result = purge_tracks(args.data_dir, args.date, confirm=args.confirm == "DELETE")
         elif args.action == "purge-osm-cache":
             result = purge_osm_cache(args.data_dir, confirm=args.confirm == "DELETE")
-        else:
+        elif args.action in {"prepare-map-sources", "build-region-map"}:
             from .map_sources import prepare_map_sources
 
             prepared = prepare_map_sources(args.data_dir, args.manifest, args.source_dir)
@@ -66,6 +72,29 @@ def main(argv: list[str] | None = None) -> int:
                 prepared.pop("coverage")
                 prepared["status"] = "built"
             print(json.dumps(prepared))
+            return 0
+        else:
+            from ..maps_catalog import _json
+            from ..region_catalog import CATALOG_ERRORS, MapCatalog
+
+            catalog = MapCatalog(args.data_dir / "map-regions")
+            try:
+                if args.action == "publish-region":
+                    with args.manifest.open("rb") as stream:
+                        entry = _json(stream)
+                    version = catalog.publish(entry, args.archive)
+                    output = {"regionId": entry["id"], "regionVersion": version}
+                elif args.action == "rollback-region":
+                    version = catalog.rollback(args.region_id)
+                    output = {"regionId": args.region_id, "regionVersion": version}
+                elif args.action == "unpublish-region":
+                    catalog.unpublish(args.region_id)
+                    output = {"regionId": args.region_id}
+                else:
+                    output = {"removedVersions": catalog.prune()}
+            except CATALOG_ERRORS as error:
+                raise AdminError(f"regional catalog operation failed: {error}") from error
+            print(json.dumps({"status": "ok", **output}))
             return 0
     except AdminError as error:
         print(json.dumps({"status": "refused", "error": str(error)}))

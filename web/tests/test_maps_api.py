@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import struct
 import threading
 import time
@@ -26,10 +27,13 @@ from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.errors import ErrorCode, OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
 from warpbuster_web import maps_generation, maps_store
+from warpbuster_web.admin.__main__ import main as admin_main
 from warpbuster_web.app import create_app
 from warpbuster_web.config import WebConfig
 from warpbuster_web.maps import GPX_LIMIT_BYTES, GPX_MAX_POINTS
 from warpbuster_web.maps_catalog import verify_inventory
+from warpbuster_web.region_catalog import RETENTION_SECONDS, MapCatalog
+from warpbuster_web.store import open_database
 
 ORIGIN = "http://127.0.0.1:8000"
 BASE = "/api/maps/v1"
@@ -321,13 +325,16 @@ def test_catalog_update_preserves_prepared_version_and_missing_zip_is_reported(t
         old_meta = client.get(endpoint, headers=owner).json()["map"]
 
     # Version 2 has different bytes and covers a larger region.
-    new = publish_region(root, version="2", bounds=[8, 43, 12, 47])
+    entry, new = catalog_fixture(tmp_path / "new", version="2", bounds=[8, 43, 12, 47])
+    assert app.state.maps.catalog.publish(entry, new) == 2
+    new = old.parent / new.name
     assert old != new
     with TestClient(create_app(config, start_worker=False), base_url=ORIGIN) as client:
         (current,) = client.get(f"{BASE}/regions").json()["regions"]
         assert current["dataVersion"] == "2"
         assert client.get(old_meta["downloadPath"], headers=owner).content == original_zip
         old.unlink()
+        assert client.get(f"{BASE}/regions/{old.name}").status_code == 404
         unavailable = client.get(old_meta["downloadPath"], headers=owner)
         assert unavailable.status_code == 503
         assert unavailable.json() == {"error": {"code": "SERVICE_UNAVAILABLE"}}
@@ -342,6 +349,190 @@ def test_catalog_update_preserves_prepared_version_and_missing_zip_is_reported(t
         failure = client.get(other, headers=owner).json()
         assert failure["state"] == "FAILED"
         assert failure["error"] == {"code": "MAP_PACKAGE_UNAVAILABLE"}
+
+
+def catalog_fixture(root, **options):
+    package = publish_region(root, **options)
+    entry = json.loads(package.with_name("catalog.json").read_text())["regions"][0]
+    return entry, package
+
+
+def _active_names(catalog):
+    with open_database(catalog.path) as db:
+        return [
+            tuple(row)
+            for row in db.execute(
+                """
+                SELECT n.region_id, n.region_version, n.search_key, n.name, n.kind
+                FROM region_package_names n JOIN region_packages p
+                  USING (region_id, region_version)
+                WHERE p.state='ACTIVE' ORDER BY n.region_id, n.search_key
+                """
+            )
+        ]
+
+
+def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_path, capsys):
+    root = tmp_path / "private"
+    original, old = catalog_fixture(root)
+    old_url = f"{BASE}/regions/{old.name}"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    catalog = app.state.maps.catalog
+    clock = [time.time()]
+    catalog.clock = lambda: clock[0]
+    args = ["--data-dir", str(root)]
+
+    def command(*options):
+        assert admin_main([*args, *options]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    with TestClient(app, base_url=ORIGIN) as client:
+        (first,) = client.get(f"{BASE}/regions").json()["regions"]
+        assert (first["id"], first["regionVersion"], first["url"]) == ("pilot", 1, old_url)
+        assert first["sha256"] == original["sha256"]
+        # A legacy edit after the one-time import has no effect on a subsequent process.
+        old.with_name("catalog.json").write_text('{"regions":[]}')
+        assert MapCatalog(old.parent).active()[0]["regionVersion"] == 1
+        assert _active_names(catalog) == [("pilot", 1, "pilot", "Pilot", "MAP")]
+
+        updated, new = catalog_fixture(tmp_path / "v2", version="2", bounds=[8, 43, 12, 47])
+        updated["names"] = [
+            {"name": "Чёрная—гора", "kind": "TOPONYM"},
+            {"name": "Черная гора", "kind": "REGION"},
+        ]
+        manifest = tmp_path / "publish.json"
+        manifest.write_text(json.dumps(updated))
+        publish = ("publish-region", "--manifest", str(manifest), "--archive", str(new))
+        assert command(*publish)["regionVersion"] == 2
+        assert command(*publish)["regionVersion"] == 2
+        (current,) = client.get(f"{BASE}/regions").json()["regions"]
+        assert current["regionVersion"] == 2
+        assert current["sha256"] == updated["sha256"]
+        assert ("pilot", 2, "черная гора", "Черная гора", "REGION") in _active_names(catalog)
+        assert client.get(old_url).content == old.read_bytes()
+
+        assert command("rollback-region", "pilot")["regionVersion"] == 1
+        assert _active_names(catalog) == [("pilot", 1, "pilot", "Pilot", "MAP")]
+        # A delayed publication retry keeps the rollback active.
+        assert command(*publish)["regionVersion"] == 2
+        assert client.get(f"{BASE}/regions").json()["regions"] == [first]
+        assert (
+            client.get(current["url"], headers={"Range": "bytes=0-9"}).content
+            == new.read_bytes()[:10]
+        )
+
+        assert command("unpublish-region", "pilot")["status"] == "ok"
+        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        assert client.get(old_url).status_code == 200
+        assert _active_names(catalog) == []
+        clock[0] = time.time() + RETENTION_SECONDS + 1
+        assert client.get(old_url).status_code == 404
+        assert catalog.prune() == 2
+        assert command(*publish)["regionVersion"] == 3
+
+
+@pytest.mark.parametrize("failure", ["disk", "transaction"])
+def test_failed_catalog_publish_preserves_live_zip_and_names(tmp_path, monkeypatch, failure):
+    root = tmp_path / "private"
+    original, old = catalog_fixture(root)
+    catalog = MapCatalog(old.parent)
+    assert catalog.active()[0]["sha256"] == original["sha256"]
+    entry, new = catalog_fixture(tmp_path / "new", version="2", bounds=[8, 43, 12, 47])
+    if failure == "disk":
+
+        def disk_full(*args):
+            raise OSError("no space left")
+
+        monkeypatch.setattr("warpbuster_web.region_catalog.shutil.copyfile", disk_full)
+        error = OSError
+    else:
+        with open_database(catalog.path) as db:
+            db.execute(
+                """
+                CREATE TRIGGER reject_test_names BEFORE INSERT ON region_package_names
+                BEGIN SELECT RAISE(ABORT, 'name insert failed'); END
+                """
+            )
+        error = sqlite3.IntegrityError
+    with pytest.raises(error):
+        catalog.publish(entry, new)
+    assert catalog.active()[0]["regionVersion"] == 1
+    assert _active_names(catalog) == [("pilot", 1, "pilot", "Pilot", "MAP")]
+    assert not (old.parent / new.name).exists()
+    assert set(old.parent.glob("*.zip")) == {old}
+
+
+def test_parallel_catalog_retries_install_one_version_and_archive(tmp_path):
+    entry, package = catalog_fixture(tmp_path / "input")
+    directory = tmp_path / "live" / "map-regions"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        versions = list(pool.map(lambda _: MapCatalog(directory).publish(entry, package), range(4)))
+    assert versions == [1, 1, 1, 1]
+    with open_database(directory / "catalog.sqlite3") as db:
+        assert db.execute("SELECT COUNT(*) FROM region_packages").fetchone()[0] == 1
+    assert list(directory.glob("*.zip")) == [directory / package.name]
+
+
+def test_region_prune_respects_streams_jobs_and_shared_archives(tmp_path):
+    root = tmp_path / "private"
+    original, old = catalog_fixture(root)
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    catalog = app.state.maps.catalog
+    clock = [time.time()]
+    catalog.clock = lambda: clock[0]
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        job = client.get(endpoint, headers=owner).json()
+        assert job["map"]["sha256"] == original["sha256"]
+        catalog.unpublish("pilot")
+        clock[0] += RETENTION_SECONDS + 1
+        with open_database(app.state.maps.store.path) as db:
+            db.execute("UPDATE preparations SET expires=?", (clock[0] + 1,))
+        assert catalog.prune() == 0
+        assert old.exists()
+        assert client.delete(endpoint, headers=owner).status_code == 204
+        with catalog.hold_archive(original["sha256"], old.stat().st_size):
+            assert catalog.prune() == 0
+            assert old.exists()
+        assert catalog.publish({**original, "id": "test-shared", "name": "Shared"}, old) == 1
+        assert catalog.prune() == 1
+        assert old.exists()
+        assert _active_names(catalog) == [("test-shared", 1, "shared", "Shared", "MAP")]
+        with open_database(catalog.path) as db:
+            assert db.execute("SELECT COUNT(*) FROM region_package_names").fetchone()[0] == 1
+        catalog.unpublish("test-shared")
+        clock[0] += RETENTION_SECONDS + 1
+        assert catalog.prune() == 1
+        assert not old.exists()
+
+
+def test_catalog_keeps_polygon_and_parent_without_offering_it_to_legacy_clients(tmp_path):
+    root = tmp_path / "private"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    catalog = app.state.maps.catalog
+    entry, package = catalog_fixture(tmp_path / "region")
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[9, 44], [11, 44], [11, 46], [9, 46], [9, 44]]],
+    }
+    entry["coverage"] = {"kind": "REGION", "bbox": entry.pop("bbox"), "geometry": geometry}
+    entry.update(regionType="LOCAL_AREA", parentRegionId="test-parent", regionName="Test Parent")
+    entry["parentGeometry"] = {
+        "type": "Polygon",
+        "coordinates": [[[9, 44], [10, 44], [10, 46], [9, 46], [9, 44]]],
+    }
+    with pytest.raises(ValueError, match="outside the parent"):
+        catalog.publish(entry, package)
+    entry["parentGeometry"] = geometry
+    assert catalog.publish(entry, package) == 1
+    (stored,) = catalog.active()
+    assert stored["coverage"] == entry["coverage"]
+    assert stored["parentRegionId"] == "test-parent"
+    assert "parentGeometry" not in stored
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(f"{BASE}/regions").json() == {"regions": []}
 
 
 def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monkeypatch):
