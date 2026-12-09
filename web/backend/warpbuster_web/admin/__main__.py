@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -26,6 +27,9 @@ def parser() -> argparse.ArgumentParser:
     sources = actions.add_parser("prepare-map-sources", help="prepare pinned regional map inputs")
     sources.add_argument("--manifest", type=Path, required=True)
     sources.add_argument("--source-dir", type=Path)
+    build = actions.add_parser("build-region-map", help="build an unpublished regional ZIP v1")
+    build.add_argument("--manifest", type=Path, required=True)
+    build.add_argument("--source-dir", type=Path)
     return command
 
 
@@ -39,7 +43,29 @@ def main(argv: list[str] | None = None) -> int:
         else:
             from .map_sources import prepare_map_sources
 
-            print(json.dumps(prepare_map_sources(args.data_dir, args.manifest, args.source_dir)))
+            prepared = prepare_map_sources(args.data_dir, args.manifest, args.source_dir)
+            if args.action == "build-region-map":
+                from ..config import WebConfig
+                from ..maps_generation import BuildError, MapGenerator
+
+                logging.basicConfig(level=logging.INFO, format="%(message)s")
+                output = args.data_dir / "map-builds" / prepared["regionId"]
+                try:
+                    prepared = MapGenerator(WebConfig.from_environment(), output).build_region(
+                        Path(prepared["path"]), output
+                    )
+                except (
+                    BuildError,
+                    KeyError,
+                    TypeError,
+                    ValueError,
+                    OSError,
+                    RuntimeError,
+                ) as error:
+                    raise AdminError(f"cannot build regional ZIP: {error}") from error
+                prepared.pop("coverage")
+                prepared["status"] = "built"
+            print(json.dumps(prepared))
             return 0
     except AdminError as error:
         print(json.dumps({"status": "refused", "error": str(error)}))

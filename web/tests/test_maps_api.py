@@ -441,7 +441,9 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             if with_peaks:
                 peaks_arg = next(arg for arg in command if arg.startswith("peaks:"))
                 peaks = Path(peaks_arg.removeprefix("peaks:"))
-                assert [json.loads(line)["properties"] for line in peaks.read_text().splitlines()] == [
+                assert [
+                    json.loads(line)["properties"] for line in peaks.read_text().splitlines()
+                ] == [
                     {"name:ru": "Вершина", "ele": "162"},
                     {"name": "Named Without Height"},
                     {"ele": "-0.5"},
@@ -496,7 +498,9 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                     "basemapVersion": BASEMAP_VERSION,
                     "osmDataTimestamp": OSM_DATA_TIMESTAMP,
                 }
-                layers = {layer["id"]: layer for layer in json.loads(bundle.read("style.json"))["layers"]}
+                layers = {
+                    layer["id"]: layer for layer in json.loads(bundle.read("style.json"))["layers"]
+                }
                 fill = layers["landuse"]["paint"]["fill-color"]
                 assert fill[:2] == ["match", ["get", "kind"]]
                 colors = {
@@ -505,7 +509,9 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                     for kind in (kinds if isinstance(kinds, list) else [kinds])
                 }
                 assert colors["wood"] == colors["forest"]
-                assert len({colors[kind] for kind in ("wood", "farmland", "grassland", "scrub")}) == 4
+                assert (
+                    len({colors[kind] for kind in ("wood", "farmland", "grassland", "scrub")}) == 4
+                )
                 assert layers["water-names"]["source-layer"] == "water"
                 assert layers["waterway-names"]["layout"]["symbol-placement"] == "line"
                 assert layers["landmark-names"]["source-layer"] == "pois"
@@ -526,7 +532,9 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
                     assert not {"spring", "saddle", "viewpoint", "waterfall"} & set(
                         layers["landmark-names"]["filter"][2][2][1]
                     )
-                    icons = "summit spring pass shelter camp_site viewpoint water_well ford waterfall"
+                    icons = (
+                        "summit spring pass shelter camp_site viewpoint water_well ford waterfall"
+                    )
                     for sprite, ratio in (("summit", 1), ("summit@2x", 2)):
                         sprites = json.loads(bundle.read(sprite + ".json"))
                         png = bundle.read(sprite + ".png")
@@ -572,6 +580,96 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             assert len(point_requests) == 3
 
 
+@pytest.mark.parametrize("limit", [None, "zip_bytes", "unpacked_bytes", "dem_tiles", "seconds"])
+def test_operator_region_build_uses_pinned_polygons_and_profile(tmp_path, monkeypatch, limit):
+    config = WebConfig(data_dir=tmp_path)
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    geometry = {
+        "type": "Polygon",
+        "coordinates": [[[9, 44], [11, 44], [11, 45], [10, 45], [10, 46], [9, 46], [9, 44]]],
+    }
+    bounds = [9, 44, 11, 46]
+    tiles = {
+        "N44_00_E009_00": '"one"',
+        "N45_00_E009_00": '"two"',
+        "N44_00_E010_00": '"three"',
+    }
+    manifest = {
+        "regionId": "ru-kb",
+        "basemap": {
+            "url": "https://example.test/20260102.pmtiles",
+            "version": BASEMAP_VERSION,
+            "blake3": "1" * 64,
+            "etag": '"basemap"',
+        },
+        "dem": {"origin": maps_generation.DEM_ORIGIN, "tiles": tiles},
+    }
+    (snapshot / "manifest.json").write_text(json.dumps(manifest))
+    (snapshot / "region.geojson").write_text(json.dumps({"geometry": geometry}))
+    output = tmp_path / "map-builds" / "ru-kb"
+    static = config.static_dir / "assets" / "maps" / "topographic.style.json"
+    style = json.loads(static.read_bytes())
+    base_layers = sorted(
+        {layer["source-layer"] for layer in style["layers"] if layer.get("source") == "base"}
+    )
+    commands = []
+    fetched = {}
+
+    def open_basemap(request, *, timeout):
+        assert request.full_url == manifest["basemap"]["url"]
+        assert request.get_method() == "HEAD"
+        assert request.get_header("If-match") == manifest["basemap"]["etag"]
+        return nullcontext(SimpleNamespace(headers={"ETag": manifest["basemap"]["etag"]}))
+
+    def run(command, deadline, *, source=False):
+        commands.append(command)
+        if command[1] == "extract":
+            assert command[2] == manifest["basemap"]["url"]
+            extent = Path(command[4].removeprefix("--region="))
+            assert json.loads(extent.read_bytes()) == geometry
+            Path(command[3]).write_bytes(pmtiles(bounds, layers=base_layers))
+        if command[0] == "tippecanoe":
+            Path(command[2]).write_bytes(pmtiles(bounds, layers=["contours"]))
+
+    def dem(tile, path, deadline, *, etag):
+        fetched[tile] = etag
+        path.write_bytes(b"synthetic DEM")
+
+    monkeypatch.setattr(maps_generation.urllib.request, "urlopen", open_basemap)
+    monkeypatch.setattr(maps_generation, "_run", run)
+    monkeypatch.setattr(maps_generation, "_download_dem", dem)
+    monkeypatch.setattr(maps_generation, "_contour_lines", lambda *args, **kwargs: None)
+    monkeypatch.setattr(maps_generation, "_write_pinned_map_points", lambda *args: None)
+    monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
+    builder = maps_generation.MapGenerator(config, output)
+    if limit is not None:
+        monkeypatch.setattr(
+            maps_generation, "REGION_PROFILE", replace(maps_generation.REGION_PROFILE, **{limit: 0})
+        )
+        with pytest.raises(maps_generation.BuildError, match="MAP_LIMIT_EXCEEDED"):
+            builder.build_region(snapshot, output)
+        assert not list(output.iterdir())
+        return
+
+    info = builder.build_region(snapshot, output)
+    package = output / f"{info['sha256']}.zip"
+    assert fetched == tiles and info["demTiles"] == len(tiles)
+    assert sum(command[1] == "verify" for command in commands) == 2
+    assert info["coverage"] == {"kind": "REGION", "bbox": bounds, "geometry": geometry}
+    assert info["packageVersion"] == 1
+    assert info["sha256"] == hashlib.sha256(package.read_bytes()).hexdigest()
+    assert info["sizeBytes"] == package.stat().st_size
+    assert info["peakWorkBytes"] >= info["sizeBytes"]
+    assert not (tmp_path / "map-regions").exists()
+    assert not (tmp_path / "maps-private").exists()
+    with zipfile.ZipFile(package) as archive:
+        assert archive.testzip() is None
+        assert info["unpackedSizeBytes"] == sum(entry.file_size for entry in archive.infolist())
+        assert json.loads(archive.read("metadata.json"))["sourceManifest"] == manifest
+        assert "OpenStreetMap" in archive.read("ATTRIBUTION.txt").decode()
+
+
 def test_protomaps_index_selects_the_latest_compatible_global_build(isolate_map_sources):
     isolate_map_sources.extend(
         [
@@ -601,7 +699,9 @@ def test_protomaps_index_selects_the_latest_compatible_global_build(isolate_map_
         ),
     ],
 )
-def test_overpass_failure_logs_stage_and_safe_cause(tmp_path, monkeypatch, caplog, cause, diagnostic):
+def test_overpass_failure_logs_stage_and_safe_cause(
+    tmp_path, monkeypatch, caplog, cause, diagnostic
+):
     app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
 
     def extract(command, deadline, *, source=False):

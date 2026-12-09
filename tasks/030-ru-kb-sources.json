@@ -27,11 +27,20 @@
   "basemap": {
     "url": "https://build.protomaps.com/20261206.pmtiles",
     "version": "4.15.2",
-    "blake3": "0c8bc00f7a74a74e2b26953f23f7f68ac7fc293a831a1f964eaa476b9a475c8a"
+    "blake3": "0c8bc00f7a74a74e2b26953f23f7f68ac7fc293a831a1f964eaa476b9a475c8a",
+    "etag": "\"48865d3660bc0b3f51b06b0d3afe752f-523\""
   },
   "dem": {
     "dataset": "Copernicus GLO-30",
     "release": "2021",
-    "origin": "https://copernicus-dem-30m.s3.amazonaws.com"
+    "origin": "https://copernicus-dem-30m.s3.amazonaws.com",
+    "tiles": {
+      "N43_00_E042_00": "\"475c9c9d7ae8d641e9911bdc1b15dfd4\"",
+      "N42_00_E043_00": "\"b42712922c162323c6a20e2b71deb817\"",
+      "N43_00_E043_00": "\"afc059460791fe0f2c79d79de0facdfc\"",
+      "N44_00_E043_00": "\"8300e4a8af3e11fdbad41f8ffded1365\"",
+      "N43_00_E044_00": "\"41e6753c576a71daf55a6115a0159921\"",
+      "N44_00_E044_00": "\"f6237c7b1e9b011c2b799f6fda2d4384\""
+    }
   }
 }

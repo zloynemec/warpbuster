@@ -1,4 +1,4 @@
-"""Build and cache private offline map packages from bounded public data requests."""
+"""Build regional and private offline map packages with the same renderer."""
 
 import hashlib
 import json
@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from xml.etree import ElementTree
 
 from warpbuster_osm_manager.coverage import bounds_for_cell, cell_area_km2
@@ -28,10 +29,7 @@ from .maps_catalog import MapCatalog, PackageUnavailable, read_pmtiles_metadata,
 LOG = logging.getLogger(__name__)
 CACHE_SECONDS = 25 * 60 * 60  # Covers a preparation's 24 hours plus allowed clock skew.
 CACHE_BYTES = 512 * 1024 * 1024
-PACKAGE_BYTES = 64 * 1024 * 1024
 DEM_TILE_BYTES = 80 * 1024 * 1024  # Allow a full Float32 tile and its GeoTIFF overviews.
-MAX_DEM_TILES = 8
-BUILD_SECONDS = 120
 MIN_ZOOM = 9
 MAX_ZOOM = 15
 CONTOUR_INTERVAL_M = 20
@@ -79,6 +77,19 @@ class BasemapBuild:
     url: str
     version: str | None = None
     checksum: str | None = None
+    etag: str | None = None
+
+
+@dataclass(frozen=True)
+class BuildProfile:
+    zip_bytes: int
+    unpacked_bytes: int
+    dem_tiles: int
+    seconds: int
+
+
+CORRIDOR_PROFILE = BuildProfile(64 << 20, 128 << 20, 8, 120)
+REGION_PROFILE = BuildProfile(512 << 20, 1 << 30, 64, 30 * 60)
 
 
 @contextmanager
@@ -138,13 +149,17 @@ def _bounds(cells, config):
     )
 
 
-def _dem_tiles(bounds):
+def _dem_tiles(bounds, limit, region=None):
+    if region is not None:
+        from shapely.geometry import box
+
     tiles = [
         f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}_00_{'E' if lon >= 0 else 'W'}{abs(lon):03d}_00"
         for lon in range(math.floor(bounds.west), math.ceil(bounds.east))
         for lat in range(math.floor(bounds.south), math.ceil(bounds.north))
+        if region is None or region.intersection(box(lon, lat, lon + 1, lat + 1)).area > 0
     ]
-    if len(tiles) > MAX_DEM_TILES:
+    if len(tiles) > limit:
         raise BuildError("MAP_LIMIT_EXCEEDED")
     return tiles
 
@@ -152,7 +167,7 @@ def _dem_tiles(bounds):
 def _remaining(deadline):
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        raise BuildError("MAP_SOURCE_UNAVAILABLE")
+        raise BuildError("MAP_LIMIT_EXCEEDED")
     return remaining
 
 
@@ -208,15 +223,22 @@ def _osm_timestamp(metadata):
     return timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
-def _download_dem(tile, path, deadline):
+def _download_dem(tile, path, deadline, *, etag=None):
     name = f"Copernicus_DSM_COG_10_{tile}_DEM"
     url = f"{DEM_ORIGIN}/{name}/{name}.tif"
+    request = (
+        urllib.request.Request(url, headers={"If-Match": etag, "User-Agent": MAPS_USER_AGENT})
+        if etag
+        else url
+    )
     try:
         with (
-            urllib.request.urlopen(url, timeout=min(15, _remaining(deadline))) as response,
+            urllib.request.urlopen(request, timeout=min(15, _remaining(deadline))) as response,
             path.open("wb") as file,
         ):
             size = 0
+            if etag is not None and response.headers.get("ETag") != etag:
+                raise BuildError("MAP_SOURCE_UNAVAILABLE")
             while chunk := response.read(64 * 1024):
                 _remaining(deadline)
                 size += len(chunk)
@@ -252,6 +274,17 @@ def _write_feature(stream, kind, coordinates, properties):
     )
 
 
+def _emit_map_point(tags, kind, lon, lat, summits, trail_points):
+    props = {key: tags[key] for key in ("name", "name:ru") if tags.get(key)}
+    ele = tags.get("ele", "").strip()
+    if kind in {"peak", "pass"} and ELEVATION_METRES.fullmatch(ele):
+        props["ele"] = ele
+    if kind == "peak":
+        _write_feature(summits, "Point", [lon, lat], props)
+    else:
+        _write_feature(trail_points, "Point", [lon, lat], {"kind": kind, **props})
+
+
 def _write_map_points(source, bounds, summits, trail_points):
     for element in ElementTree.parse(source).getroot():
         if element.tag not in {"node", "way", "relation"}:
@@ -272,21 +305,96 @@ def _write_map_points(source, bounds, summits, trail_points):
             continue
         try:
             lon, lat = float(point.attrib["lon"]), float(point.attrib["lat"])
-        except (KeyError, ValueError):
+        except KeyError, ValueError:
             continue
         if not (bounds.west <= lon <= bounds.east and bounds.south <= lat <= bounds.north):
             continue
-        props = {key: tags[key] for key in ("name", "name:ru") if tags.get(key)}
-        ele = tags.get("ele", "").strip()
-        if kind in {"peak", "pass"} and ELEVATION_METRES.fullmatch(ele):
-            props["ele"] = ele
-        if kind == "peak":
-            _write_feature(summits, "Point", [lon, lat], props)
+        _emit_map_point(tags, kind, lon, lat, summits, trail_points)
+
+
+def _fetch_map_points(config, bounds, directory, deadline):
+    point_config = replace(
+        config,
+        maximum_download_bytes=MAP_POINTS_RESPONSE_BYTES,
+        maximum_retry_count=0,
+        network_timeout_seconds=min(MAP_POINTS_TIMEOUT_SECONDS, _remaining(deadline)),
+    )
+    points_xml = directory / "map-points.osm"
+    with _stage("overpass_map_points", timeout_seconds=point_config.network_timeout_seconds):
+        try:
+            OverpassClient(point_config).fetch_map_points(bounds, points_xml)
+        except OsmManagerError as error:
+            raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
+    return points_xml
+
+
+def _write_pinned_map_points(path, region, summits, trail_points, deadline):
+    import osmium
+    from shapely import from_wkb
+    from shapely.geometry import LineString, Point
+
+    factory = osmium.geom.WKBFactory()
+    features = (
+        osmium.FileProcessor(path)
+        .with_locations()
+        .with_areas()
+        .with_filter(osmium.filter.TagFilter(*MAP_POINT_KINDS))
+    )
+    for obj in features:
+        _remaining(deadline)
+        kind = next(
+            kind for (key, value), kind in MAP_POINT_KINDS.items() if obj.tags.get(key) == value
+        )
+        if obj.is_node():
+            geometry = Point(obj.lon, obj.lat)
+        elif kind == "peak":
+            continue
+        elif obj.is_way():
+            if len(obj.nodes) < 2 or any(not node.location.valid() for node in obj.nodes):
+                continue
+            geometry = LineString([(node.lon, node.lat) for node in obj.nodes])
+        elif obj.is_area() and not obj.from_way():
+            geometry = from_wkb(factory.create_multipolygon(obj))
+            if not geometry.is_valid:
+                continue
         else:
-            _write_feature(trail_points, "Point", [lon, lat], {"kind": kind, **props})
+            continue
+        if not region.intersects(geometry):
+            continue
+        point = region.intersection(geometry).representative_point()
+        _emit_map_point(obj.tags, kind, point.x, point.y, summits, trail_points)
 
 
-def _contour_lines(source_path, bounds, stream, deadline):
+@contextmanager
+def _measure_work(directory):
+    """Sample allocated disk blocks while the isolated regional build runs."""
+    stopped = Event()
+    peak = [0]
+
+    def sample():
+        allocated = 0
+        for path in directory.rglob("*"):
+            try:
+                allocated += path.stat().st_blocks * 512
+            except FileNotFoundError:
+                continue
+        peak[0] = max(allocated, peak[0])
+
+    def monitor():
+        while not stopped.wait(0.25):
+            sample()
+
+    thread = Thread(target=monitor)
+    thread.start()
+    try:
+        yield peak
+    finally:
+        stopped.set()
+        thread.join()
+        sample()
+
+
+def _contour_lines(source_path, bounds, stream, deadline, *, region=None):
     import contourpy
     import numpy as np
     import rasterio
@@ -315,12 +423,25 @@ def _contour_lines(source_path, bounds, stream, deadline):
         x = transform.c + (np.arange(heights.shape[1]) * 2 + 0.5) * transform.a
         y = transform.f + (np.arange(heights.shape[0]) * 2 + 0.5) * transform.e
         contours = contourpy.contour_generator(x=x, y=y, z=heights)
+        if region is not None:
+            from shapely import get_parts
+            from shapely.geometry import LineString, box
+
+            clip = region.intersection(box(*source.bounds))
+            if clip.is_empty:
+                return
         first = math.ceil(float(heights.min()) / CONTOUR_INTERVAL_M) * CONTOUR_INTERVAL_M
         for height in range(first, math.ceil(float(heights.max())), CONTOUR_INTERVAL_M):
             _remaining(deadline)
             for line in contours.lines(height):
-                if len(line) >= 2:
+                if len(line) < 2:
+                    continue
+                if region is None:
                     _write_feature(stream, "LineString", line.tolist(), {"ele": height})
+                else:
+                    for part in get_parts(clip.intersection(LineString(line))):
+                        if part.geom_type == "LineString" and not part.is_empty:
+                            _write_feature(stream, "LineString", list(part.coords), {"ele": height})
 
 
 def _run(command, deadline, *, source=False):
@@ -335,9 +456,11 @@ def _run(command, deadline, *, source=False):
     except FileNotFoundError as error:
         raise BuildError("MAP_PACKAGE_UNAVAILABLE") from error
     except subprocess.TimeoutExpired as error:
-        raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
+        raise BuildError("MAP_LIMIT_EXCEEDED") from error
     except subprocess.CalledProcessError as error:
-        raise BuildError("MAP_SOURCE_UNAVAILABLE" if source else "MAP_PREPARATION_FAILED") from error
+        raise BuildError(
+            "MAP_SOURCE_UNAVAILABLE" if source else "MAP_PREPARATION_FAILED"
+        ) from error
 
 
 class MapGenerator:
@@ -348,6 +471,14 @@ class MapGenerator:
         self.last_pruned = 0.0
         self.basemap_build = None
         self.basemap_checked_at = 0.0
+
+    def _style(self):
+        path = self.config.static_dir / "assets" / "maps" / "topographic.style.json"
+        sprites = {
+            name: path.with_name(name).read_bytes()
+            for name in ("summit.json", "summit.png", "summit@2x.json", "summit@2x.png")
+        }
+        return path, path.read_bytes(), sprites
 
     def _basemap(self, deadline):
         if self.config.maps_basemap_url is not None:
@@ -382,20 +513,14 @@ class MapGenerator:
                 self.cache.verified.pop(archive.stem, None)
 
     def prepare(self, cells, coverage_config):
-        deadline = time.monotonic() + BUILD_SECONDS
+        deadline = time.monotonic() + CORRIDOR_PROFILE.seconds
         bounds = _bounds(cells, coverage_config)
-        tiles = _dem_tiles(bounds)
         source = self._basemap(deadline)
         points_origin = (
             self.config.maps_overpass_url or self.config.osm_overpass_url or MAP_POINTS_ORIGIN
         )
         bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
-        style_path = self.config.static_dir / "assets" / "maps" / "topographic.style.json"
-        style = style_path.read_bytes()
-        sprites = {
-            name: style_path.with_name(name).read_bytes()
-            for name in ("summit.json", "summit.png", "summit@2x.json", "summit@2x.png")
-        }
+        style_path, style, sprites = self._style()
         key = hashlib.sha256(
             json.dumps(
                 [
@@ -428,171 +553,292 @@ class MapGenerator:
                 LOG.info("Maps stage=cache status=HIT size_bytes=%d", info["sizeBytes"])
                 return info
         LOG.info("Maps stage=cache status=MISS")
+        with TemporaryDirectory(prefix="map-build-", dir=self.private_directory) as work:
+            directory = Path(work)
+            bundle, info = self._build(
+                directory,
+                bounds,
+                source,
+                CORRIDOR_PROFILE,
+                deadline,
+                style_path,
+                style,
+                sprites,
+                points_config=replace(coverage_config, overpass_url=points_origin),
+            )
+            used = sum(path.stat().st_size for path in self.cache.directory.glob("*.zip"))
+            if used + info["sizeBytes"] > CACHE_BYTES:
+                raise BuildError("MAP_LIMIT_EXCEEDED")
+            _remaining(deadline)
+            with _stage("store_corridor_zip"):
+                bundle.replace(self.cache.directory / f"{info['sha256']}.zip")
+                staged_manifest = directory / "cache.json"
+                staged_manifest.write_text(json.dumps(info))
+                staged_manifest.replace(manifest)
+            return info
+
+    def build_region(self, snapshot, output):
+        from shapely.geometry import shape
+
+        started = time.monotonic()
+        deadline = started + REGION_PROFILE.seconds
+        manifest = json.loads((snapshot / "manifest.json").read_bytes())
+        geometry = json.loads((snapshot / "region.geojson").read_bytes())["geometry"]
+        region = shape(geometry)
+        bounds = BoundingBox(*region.bounds)
+        basemap = manifest["basemap"]
+        source = BasemapBuild(
+            basemap["url"], basemap["version"], basemap["blake3"], basemap["etag"]
+        )
+        if manifest["dem"]["origin"] != DEM_ORIGIN:
+            raise BuildError("MAP_SOURCE_UNAVAILABLE")
+        style_path, style, sprites = self._style()
+        output.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix=".map-build-", dir=output) as work:
+            directory = Path(work)
+            with _measure_work(directory) as peak:
+                bundle, info = self._build(
+                    directory,
+                    bounds,
+                    source,
+                    REGION_PROFILE,
+                    deadline,
+                    style_path,
+                    style,
+                    sprites,
+                    region=region,
+                    region_geometry=geometry,
+                    snapshot=snapshot,
+                    pinned=manifest,
+                )
+            _remaining(deadline)
+            path = output / f"{info['sha256']}.zip"
+            bundle.replace(path)
+        return {
+            **info,
+            "regionId": manifest["regionId"],
+            "path": str(path),
+            "demTiles": len(manifest["dem"]["tiles"]),
+            "durationSeconds": round(time.monotonic() - started, 3),
+            "peakWorkBytes": peak[0],
+        }
+
+    def _build(
+        self,
+        directory,
+        bounds,
+        source,
+        profile,
+        deadline,
+        style_path,
+        style,
+        sprites,
+        *,
+        points_config=None,
+        region=None,
+        region_geometry=None,
+        snapshot=None,
+        pinned=None,
+    ):
+        bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
+        tiles = _dem_tiles(bounds, profile.dem_tiles, region)
+        if pinned is not None and set(tiles) != set(pinned["dem"]["tiles"]):
+            raise BuildError("MAP_SOURCE_UNAVAILABLE")
         if not shutil.which("pmtiles") or not shutil.which("tippecanoe"):
             LOG.warning("Maps stage=toolchain status=FAILED code=MAP_PACKAGE_UNAVAILABLE")
             raise BuildError("MAP_PACKAGE_UNAVAILABLE")
-        with TemporaryDirectory(prefix="map-build-", dir=self.private_directory) as work:
-            directory = Path(work)
-            basemap = directory / "map.pmtiles"
-            contours = directory / "contours.pmtiles"
-            with _stage("protomaps_extract"):
-                _run(
-                    [
-                        "pmtiles",
-                        "extract",
-                        source.url,
-                        str(basemap),
-                        "--bbox=" + ",".join(map(str, bbox)),
-                        f"--minzoom={MIN_ZOOM}",
-                        f"--maxzoom={MAX_ZOOM}",
-                    ],
-                    deadline,
-                    source=True,
+        basemap = directory / "map.pmtiles"
+        contours = directory / "contours.pmtiles"
+        if region is None:
+            extent = "--bbox=" + ",".join(map(str, bbox))
+        else:
+            region_file = directory / "coverage.geojson"
+            region_file.write_text(json.dumps(region_geometry))
+            extent = f"--region={region_file}"
+        with _stage("protomaps_extract"):
+            if source.etag is not None:
+                request = urllib.request.Request(
+                    source.url,
+                    method="HEAD",
+                    headers={"If-Match": source.etag, "User-Agent": MAPS_USER_AGENT},
                 )
-                basemap_size = basemap.stat().st_size
-                if basemap_size > PACKAGE_BYTES:
-                    raise BuildError("MAP_LIMIT_EXCEEDED")
-                with basemap.open("rb") as stream:
-                    basemap_metadata = read_pmtiles_metadata(stream, basemap_size, bounds)
-                version = basemap_metadata.get("version")
-                if not isinstance(version, str):
-                    version = None
-                osm_timestamp = _osm_timestamp(basemap_metadata)
-                if source.version is not None and (source.version != version or not osm_timestamp):
-                    raise BuildError("MAP_SOURCE_UNAVAILABLE")
-            point_config = replace(
-                coverage_config,
-                overpass_url=points_origin,
-                maximum_download_bytes=MAP_POINTS_RESPONSE_BYTES,
-                maximum_retry_count=0,
-                network_timeout_seconds=min(MAP_POINTS_TIMEOUT_SECONDS, _remaining(deadline)),
-            )
-            points_xml = directory / "map-points.osm"
-            with _stage(
-                "overpass_map_points", timeout_seconds=point_config.network_timeout_seconds
-            ):
                 try:
-                    OverpassClient(point_config).fetch_map_points(bounds, points_xml)
-                except OsmManagerError as error:
+                    with urllib.request.urlopen(
+                        request, timeout=min(15, _remaining(deadline))
+                    ) as response:
+                        if response.headers.get("ETag") != source.etag:
+                            raise BuildError("MAP_SOURCE_UNAVAILABLE")
+                except OSError as error:
                     raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
-            peaks = directory / "peaks.geojsonl"
-            trail_points = directory / "trail-points.geojsonl"
+            _run(
+                [
+                    "pmtiles",
+                    "extract",
+                    source.url,
+                    str(basemap),
+                    extent,
+                    f"--minzoom={MIN_ZOOM}",
+                    f"--maxzoom={MAX_ZOOM}",
+                ],
+                deadline,
+                source=True,
+            )
+            basemap_size = basemap.stat().st_size
+            if basemap_size > profile.zip_bytes:
+                raise BuildError("MAP_LIMIT_EXCEEDED")
+            with basemap.open("rb") as stream:
+                basemap_metadata = read_pmtiles_metadata(stream, basemap_size, bounds)
+            version = basemap_metadata.get("version")
+            if not isinstance(version, str):
+                version = None
+            osm_timestamp = _osm_timestamp(basemap_metadata)
+            if source.version is not None and (source.version != version or not osm_timestamp):
+                raise BuildError("MAP_SOURCE_UNAVAILABLE")
+        peaks = directory / "peaks.geojsonl"
+        trail_points = directory / "trail-points.geojsonl"
+        if region is None:
+            points_xml = _fetch_map_points(points_config, bounds, directory, deadline)
             with (
                 _stage("encode_map_points"),
                 peaks.open("w") as summits,
                 trail_points.open("w") as points,
             ):
                 _write_map_points(points_xml, bounds, summits, points)
-
-            features = directory / "contours.geojsonl"
-            with features.open("w") as stream:
-                # A non-rendered point feature also records the extent on flat terrain.
-                _write_feature(
-                    stream,
-                    "MultiPoint",
-                    [
-                        [bounds.west - 0.00001, bounds.south - 0.00001],
-                        [bounds.east + 0.00001, bounds.north + 0.00001],
-                    ],
-                    {},
-                )
-                for tile in tiles:
-                    terrain = directory / "terrain.tif"
-                    with _stage("copernicus_download"):
-                        _download_dem(tile, terrain, deadline)
-                    with _stage("generate_contours"):
-                        _contour_lines(terrain, bounds, stream, deadline)
-            layers = ["-L", f"contours:{features}"]
-            empty_layers = set()
-            for source_layer, layer_id, path in (
-                ("peaks", "summits", peaks),
-                ("trail_points", "trail-points", trail_points),
+        else:
+            with (
+                _stage("encode_pinned_osm_points"),
+                peaks.open("w") as summits,
+                trail_points.open("w") as points,
             ):
-                if path.stat().st_size:
-                    layers.extend(("-L", f"{source_layer}:{path}"))
-                else:
-                    empty_layers.add(layer_id)
-            if empty_layers:
-                empty_style = json.loads(style)
-                empty_style["layers"] = [
-                    layer for layer in empty_style["layers"] if layer["id"] not in empty_layers
-                ]
-                style = json.dumps(empty_style).encode()
-            with _stage("tippecanoe_encode"):
-                _run(
-                    [
-                        "tippecanoe",
-                        "-o",
-                        str(contours),
-                        "-Z",
-                        str(MIN_ZOOM),
-                        "-z",
-                        str(MAX_ZOOM),
-                        "--drop-rate=1",
-                        "--drop-densest-as-needed",
-                        *layers,
-                    ],
-                    deadline,
+                _write_pinned_map_points(
+                    snapshot / "source.osm.pbf", region, summits, points, deadline
                 )
-            with _stage("verify_basemap"):
-                _run(["pmtiles", "verify", str(basemap)], deadline)
-            with _stage("verify_terrain"):
-                _run(["pmtiles", "verify", str(contours)], deadline)
-            bundle = directory / "map.zip"
-            with _stage("package_zip"), zipfile.ZipFile(bundle, "w") as archive:
-                archive.write(basemap, "map.pmtiles")
-                archive.write(contours, "contours.pmtiles")
-                archive.writestr("style.json", style)
-                archive.writestr(
-                    "metadata.json",
-                    json.dumps(
-                        {"basemapVersion": version, "osmDataTimestamp": osm_timestamp},
-                        indent=2,
-                    ) + "\n",
-                )
-                archive.writestr("ATTRIBUTION.txt", ATTRIBUTION_NOTICE)
-                for name, sprite in sprites.items():
-                    archive.writestr(name, sprite)
-                for name in (*[f"{block}.pbf" for block in GLYPH_RANGES], "OFL.txt"):
-                    glyph = f"glyphs/Noto Sans Regular/{name}"
-                    archive.write(style_path.parent / glyph, glyph)
-            with _stage("validate_zip"):
-                size = bundle.stat().st_size
-                used = sum(path.stat().st_size for path in self.cache.directory.glob("*.zip"))
-                if size > PACKAGE_BYTES or used + size > CACHE_BYTES:
-                    raise BuildError("MAP_LIMIT_EXCEEDED")
-                verify_inventory(bundle, bounds, "contours", list(GLYPH_RANGES))
-                with bundle.open("rb") as stream:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            info = {
-                "_generated": True,
-                "contentType": "application/zip",
-                "sizeBytes": size,
-                "sha256": digest,
-                "packageVersion": 1,
-                "styleVersion": STYLE_VERSION,
-                "dataVersion": "protomaps-v4+osm-map-points+copernicus-glo30-" + digest[:12],
-                "attribution": ATTRIBUTION,
-                "coverage": {
-                    "kind": "CORRIDOR",
-                    "bbox": bbox,
-                    "geometry": {
-                        "type": "Polygon",
-                        "coordinates": [
-                            [
-                                [bounds.west, bounds.south],
-                                [bounds.east, bounds.south],
-                                [bounds.east, bounds.north],
-                                [bounds.west, bounds.north],
-                                [bounds.west, bounds.south],
-                            ]
-                        ],
-                    },
-                },
+
+        features = directory / "contours.geojsonl"
+        with features.open("w") as stream:
+            # A non-rendered point feature also records the extent on flat terrain.
+            _write_feature(
+                stream,
+                "MultiPoint",
+                [
+                    [bounds.west - 0.00001, bounds.south - 0.00001],
+                    [bounds.east + 0.00001, bounds.north + 0.00001],
+                ],
+                {},
+            )
+            for tile in tiles:
+                terrain = directory / "terrain.tif"
+                with _stage("copernicus_download"):
+                    if pinned is None:
+                        _download_dem(tile, terrain, deadline)
+                    else:
+                        _download_dem(tile, terrain, deadline, etag=pinned["dem"]["tiles"][tile])
+                with _stage("generate_contours"):
+                    if region is None:
+                        _contour_lines(terrain, bounds, stream, deadline)
+                    else:
+                        _contour_lines(terrain, bounds, stream, deadline, region=region)
+                terrain.unlink(missing_ok=True)
+        layers = ["-L", f"contours:{features}"]
+        empty_layers = set()
+        for source_layer, layer_id, path in (
+            ("peaks", "summits", peaks),
+            ("trail_points", "trail-points", trail_points),
+        ):
+            if path.stat().st_size:
+                layers.extend(("-L", f"{source_layer}:{path}"))
+            else:
+                empty_layers.add(layer_id)
+        if empty_layers:
+            empty_style = json.loads(style)
+            empty_style["layers"] = [
+                layer for layer in empty_style["layers"] if layer["id"] not in empty_layers
+            ]
+            style = json.dumps(empty_style).encode()
+        with _stage("tippecanoe_encode"):
+            _run(
+                [
+                    "tippecanoe",
+                    "-o",
+                    str(contours),
+                    "-Z",
+                    str(MIN_ZOOM),
+                    "-z",
+                    str(MAX_ZOOM),
+                    "--drop-rate=1",
+                    "--drop-densest-as-needed",
+                    f"--temporary-directory={directory}",
+                    *layers,
+                ],
+                deadline,
+            )
+        with _stage("verify_basemap"):
+            _run(["pmtiles", "verify", str(basemap)], deadline)
+        with _stage("verify_terrain"):
+            _run(["pmtiles", "verify", str(contours)], deadline)
+        bundle = directory / "map.zip"
+        metadata = {"basemapVersion": version, "osmDataTimestamp": osm_timestamp}
+        if pinned is not None:
+            metadata["sourceManifest"] = pinned
+        with _stage("package_zip"), zipfile.ZipFile(bundle, "w") as archive:
+            members = {"map.pmtiles": basemap, "contours.pmtiles": contours}
+            for name in (*[f"{block}.pbf" for block in GLYPH_RANGES], "OFL.txt"):
+                glyph = f"glyphs/Noto Sans Regular/{name}"
+                members[glyph] = style_path.parent / glyph
+            content = {
+                "metadata.json": (json.dumps(metadata, indent=2) + "\n").encode(),
+                "style.json": style,
+                "ATTRIBUTION.txt": ATTRIBUTION_NOTICE.encode(),
+                **sprites,
             }
-            with _stage("publish_zip"):
-                bundle.replace(self.cache.directory / f"{digest}.zip")
-                staged_manifest = directory / "cache.json"
-                staged_manifest.write_text(json.dumps(info))
-                staged_manifest.replace(manifest)
-            return info
+            unpacked = sum(path.stat().st_size for path in members.values()) + sum(
+                len(value) for value in content.values()
+            )
+            if unpacked > profile.unpacked_bytes or unpacked > profile.zip_bytes:
+                # The PMTiles archives and other members are stored without ZIP compression.
+                raise BuildError("MAP_LIMIT_EXCEEDED")
+            for name, path in members.items():
+                _remaining(deadline)
+                archive.write(path, name)
+            for name, value in content.items():
+                archive.writestr(name, value)
+        with _stage("validate_zip"):
+            size = bundle.stat().st_size
+            if size > profile.zip_bytes:
+                raise BuildError("MAP_LIMIT_EXCEEDED")
+            verify_inventory(bundle, bounds, "contours", list(GLYPH_RANGES))
+            with bundle.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            _remaining(deadline)
+        if region_geometry is None:
+            region_geometry = {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [bounds.west, bounds.south],
+                        [bounds.east, bounds.south],
+                        [bounds.east, bounds.north],
+                        [bounds.west, bounds.north],
+                        [bounds.west, bounds.south],
+                    ]
+                ],
+            }
+        info = {
+            "contentType": "application/zip",
+            "sizeBytes": size,
+            "sha256": digest,
+            "packageVersion": 1,
+            "styleVersion": STYLE_VERSION,
+            "dataVersion": "protomaps-v4+osm-map-points+copernicus-glo30-" + digest[:12],
+            "attribution": ATTRIBUTION,
+            "coverage": {
+                "kind": "CORRIDOR" if region is None else "REGION",
+                "bbox": bbox,
+                "geometry": region_geometry,
+            },
+        }
+        if region is None:
+            info["_generated"] = True
+        else:
+            info["unpackedSizeBytes"] = unpacked
+        return bundle, info
