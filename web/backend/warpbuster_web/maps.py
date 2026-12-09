@@ -237,6 +237,7 @@ class MapsAPI:
             Route("/preparations/{id}", self.delete, methods=["DELETE"]),
             Route("/preparations/{id}/artifacts/map", self.artifact),
             Route("/regions", self.regions),
+            Route("/regions/search", self.regions),
             Route("/regions/{digest}.zip", self.region_archive),
         ]
 

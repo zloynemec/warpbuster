@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "ebe5c014fbe644e603db53cc7bc4b7f04b1290e07ea825106a71f5b5dd0e5004",
+  "source_digest_sha256": "4f65870e331636bf67c545b2a6b54894ba220c7f6f6ea78e4bfd91e94a1a3778",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -243607,7 +243607,7 @@
     },
     {
       "path": "web/backend/warpbuster_web/maps.py",
-      "sha256": "22be12be4aa36986ecad5776edf0a46a7a6be234393e583cc95e04535de09b58",
+      "sha256": "7ee3be119031c3b9ef699b959b546814da84630ea08047139d4a72c9193d73b4",
       "description": "GPX-to-offline-map HTTP service; all map bytes come from the published catalog.",
       "symbols": [
         {
@@ -243717,7 +243717,7 @@
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI",
           "kind": "ClassDef",
           "line": 211,
-          "end_line": 445,
+          "end_line": 446,
           "description": null,
           "decorators": [],
           "bases": [],
@@ -243738,7 +243738,7 @@
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.routes",
           "kind": "FunctionDef",
           "line": 231,
-          "end_line": 241,
+          "end_line": 242,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -243747,8 +243747,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.docs",
           "kind": "FunctionDef",
-          "line": 243,
-          "end_line": 244,
+          "line": 244,
+          "end_line": 245,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243757,8 +243757,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.openapi",
           "kind": "FunctionDef",
-          "line": 246,
-          "end_line": 247,
+          "line": 247,
+          "end_line": 248,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243767,8 +243767,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.start",
           "kind": "FunctionDef",
-          "line": 249,
-          "end_line": 254,
+          "line": 250,
+          "end_line": 255,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -243777,8 +243777,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.stop",
           "kind": "FunctionDef",
-          "line": 256,
-          "end_line": 259,
+          "line": 257,
+          "end_line": 260,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -243787,8 +243787,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.run",
           "kind": "FunctionDef",
-          "line": 261,
-          "end_line": 270,
+          "line": 262,
+          "end_line": 271,
           "description": null,
           "decorators": [],
           "arguments": "self",
@@ -243797,8 +243797,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.process",
           "kind": "FunctionDef",
-          "line": 272,
-          "end_line": 309,
+          "line": 273,
+          "end_line": 310,
           "description": null,
           "decorators": [],
           "arguments": "self, job",
@@ -243807,8 +243807,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.submit",
           "kind": "AsyncFunctionDef",
-          "line": 311,
-          "end_line": 339,
+          "line": 312,
+          "end_line": 340,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243817,8 +243817,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI._receive",
           "kind": "AsyncFunctionDef",
-          "line": 341,
-          "end_line": 369,
+          "line": 342,
+          "end_line": 370,
           "description": null,
           "decorators": [],
           "arguments": "self, request, uid, owner, requested_at, expires",
@@ -243827,8 +243827,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.status",
           "kind": "FunctionDef",
-          "line": 371,
-          "end_line": 372,
+          "line": 372,
+          "end_line": 373,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243837,8 +243837,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.delete",
           "kind": "FunctionDef",
-          "line": 374,
-          "end_line": 376,
+          "line": 375,
+          "end_line": 377,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243847,8 +243847,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.artifact",
           "kind": "FunctionDef",
-          "line": 378,
-          "end_line": 382,
+          "line": 379,
+          "end_line": 383,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243857,8 +243857,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.regions",
           "kind": "FunctionDef",
-          "line": 384,
-          "end_line": 410,
+          "line": 385,
+          "end_line": 411,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243867,8 +243867,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI.region_archive",
           "kind": "FunctionDef",
-          "line": 412,
-          "end_line": 419,
+          "line": 413,
+          "end_line": 420,
           "description": null,
           "decorators": [],
           "arguments": "self, request",
@@ -243877,8 +243877,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI._owned_job",
           "kind": "FunctionDef",
-          "line": 421,
-          "end_line": 425,
+          "line": 422,
+          "end_line": 426,
           "description": null,
           "decorators": [],
           "arguments": "self, request, *, delete=False",
@@ -243887,8 +243887,8 @@
         {
           "id": "web/backend/warpbuster_web/maps.py::MapsAPI._response",
           "kind": "FunctionDef",
-          "line": 427,
-          "end_line": 445,
+          "line": 428,
+          "end_line": 446,
           "description": null,
           "decorators": [],
           "arguments": "self, meta, *, public=False",
@@ -243921,7 +243921,7 @@
           "python": " for key, value in parse_qsl(raw.decode('utf-8'), keep_blank_values=True, errors='strict') if key == 'q'"
         },
         {
-          "node": 1227,
+          "node": 1228,
           "kind": "Compare",
           "line": 67,
           "python": "key == 'q'"
@@ -244233,7 +244233,7 @@
           "python": "state in {'QUEUED', 'RUNNING'}"
         },
         {
-          "node": 1341,
+          "node": 1342,
           "kind": "Compare",
           "line": 151,
           "python": "state in {'QUEUED', 'RUNNING'}"
@@ -244263,25 +244263,25 @@
           "python": "request.method == 'GET' and value is not None and (',' not in value) and (request.headers.get('if-range', self.headers['etag']) in {self.headers['etag'], self.headers['last-modified']})"
         },
         {
-          "node": 1369,
+          "node": 1370,
           "kind": "Compare",
           "line": 175,
           "python": "request.method == 'GET'"
         },
         {
-          "node": 1370,
+          "node": 1371,
           "kind": "Compare",
           "line": 176,
           "python": "value is not None"
         },
         {
-          "node": 1371,
+          "node": 1372,
           "kind": "Compare",
           "line": 177,
           "python": "',' not in value"
         },
         {
-          "node": 1372,
+          "node": 1373,
           "kind": "Compare",
           "line": 178,
           "python": "request.headers.get('if-range', self.headers['etag']) in {self.headers['etag'], self.headers['last-modified']}"
@@ -244293,19 +244293,19 @@
           "python": "value is not None"
         },
         {
-          "node": 1375,
+          "node": 1376,
           "kind": "Compare",
           "line": 182,
           "python": "value is not None"
         },
         {
-          "node": 2629,
+          "node": 2637,
           "kind": "comprehension",
           "line": 183,
           "python": " for k, v in scope['headers'] if k != b'range'"
         },
         {
-          "node": 2815,
+          "node": 2823,
           "kind": "Compare",
           "line": 183,
           "python": "k != b'range'"
@@ -244407,13 +244407,13 @@
           "python": "not first and int(last) == 0"
         },
         {
-          "node": 1410,
+          "node": 1411,
           "kind": "Compare",
           "line": 198,
           "python": "int(first) >= self.file_size"
         },
         {
-          "node": 1413,
+          "node": 1414,
           "kind": "Compare",
           "line": 198,
           "python": "int(last) == 0"
@@ -244431,13 +244431,13 @@
           "python": "not first"
         },
         {
-          "node": 1925,
+          "node": 1929,
           "kind": "comprehension",
           "line": 206,
           "python": " for k, v in scope['headers'] if k != b'range'"
         },
         {
-          "node": 2354,
+          "node": 2361,
           "kind": "Compare",
           "line": 206,
           "python": "k != b'range'"
@@ -244445,481 +244445,481 @@
         {
           "node": 318,
           "kind": "If",
-          "line": 258,
+          "line": 259,
           "python": "self.thread is not None"
         },
         {
           "node": 603,
           "kind": "Compare",
-          "line": 258,
+          "line": 259,
           "python": "self.thread is not None"
         },
         {
           "node": 320,
           "kind": "While",
-          "line": 262,
+          "line": 263,
           "python": "not self.stop_event.is_set()"
         },
         {
           "node": 607,
           "kind": "Try",
-          "line": 263,
+          "line": 264,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1039,
+          "node": 1040,
           "kind": "ExceptHandler",
-          "line": 268,
+          "line": 269,
           "python": "(OSError, sqlite3.Error)"
         },
         {
           "node": 325,
           "kind": "Try",
-          "line": 276,
+          "line": 277,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 2014,
+          "node": 2021,
           "kind": "comprehension",
-          "line": 280,
+          "line": 281,
           "python": " for point in course.segments[0].points"
         },
         {
           "node": 620,
           "kind": "If",
-          "line": 290,
+          "line": 291,
           "python": "map_info is None"
         },
         {
-          "node": 1052,
+          "node": 1053,
           "kind": "Compare",
-          "line": 290,
+          "line": 291,
           "python": "map_info is None"
         },
         {
           "node": 621,
           "kind": "ExceptHandler",
-          "line": 292,
+          "line": 293,
           "python": "RequestLimitError"
         },
         {
           "node": 622,
           "kind": "ExceptHandler",
-          "line": 294,
+          "line": 295,
           "python": "InvalidInputError"
         },
         {
           "node": 623,
           "kind": "ExceptHandler",
-          "line": 296,
+          "line": 297,
           "python": "PackageUnavailable"
         },
         {
           "node": 624,
           "kind": "ExceptHandler",
-          "line": 298,
+          "line": 299,
           "python": "BuildError"
         },
         {
           "node": 625,
           "kind": "ExceptHandler",
-          "line": 300,
+          "line": 301,
           "python": "Exception"
-        },
-        {
-          "node": 1070,
-          "kind": "IfExp",
-          "line": 305,
-          "python": "error"
         },
         {
           "node": 1071,
           "kind": "IfExp",
           "line": 306,
+          "python": "error"
+        },
+        {
+          "node": 1072,
+          "kind": "IfExp",
+          "line": 307,
           "python": "map_info"
         },
         {
           "node": 331,
           "kind": "If",
-          "line": 314,
+          "line": 315,
           "python": "request.url.query"
         },
         {
           "node": 635,
           "kind": "Raise",
-          "line": 315,
+          "line": 316,
           "python": "raise MapsError(400, 'INVALID_REQUEST')"
         },
         {
           "node": 332,
           "kind": "If",
-          "line": 316,
+          "line": 317,
           "python": "request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/xml' or request.headers.get('content-encoding', 'identity').lower() != 'identity'"
         },
         {
           "node": 636,
           "kind": "BoolOp",
-          "line": 317,
+          "line": 318,
           "python": "request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/xml' or request.headers.get('content-encoding', 'identity').lower() != 'identity'"
-        },
-        {
-          "node": 1088,
-          "kind": "Compare",
-          "line": 317,
-          "python": "request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/xml'"
         },
         {
           "node": 1089,
           "kind": "Compare",
-          "line": 319,
+          "line": 318,
+          "python": "request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/xml'"
+        },
+        {
+          "node": 1090,
+          "kind": "Compare",
+          "line": 320,
           "python": "request.headers.get('content-encoding', 'identity').lower() != 'identity'"
         },
         {
           "node": 637,
           "kind": "Raise",
-          "line": 321,
+          "line": 322,
           "python": "raise MapsError(415, 'UNSUPPORTED_MEDIA_TYPE')"
         },
         {
           "node": 333,
           "kind": "Try",
-          "line": 322,
+          "line": 323,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 639,
           "kind": "ExceptHandler",
-          "line": 324,
+          "line": 325,
           "python": "ValueError"
         },
         {
-          "node": 1094,
+          "node": 1095,
           "kind": "Raise",
-          "line": 325,
+          "line": 326,
           "python": "raise MapsError(400, 'INVALID_REQUEST') from None"
         },
         {
           "node": 334,
           "kind": "If",
-          "line": 326,
+          "line": 327,
           "python": "declared_size < 0"
         },
         {
           "node": 640,
           "kind": "Compare",
-          "line": 326,
+          "line": 327,
           "python": "declared_size < 0"
         },
         {
           "node": 641,
           "kind": "Raise",
-          "line": 327,
+          "line": 328,
           "python": "raise MapsError(400, 'INVALID_REQUEST')"
         },
         {
           "node": 335,
           "kind": "If",
-          "line": 328,
+          "line": 329,
           "python": "declared_size > GPX_LIMIT_BYTES"
         },
         {
           "node": 642,
           "kind": "Compare",
-          "line": 328,
+          "line": 329,
           "python": "declared_size > GPX_LIMIT_BYTES"
         },
         {
           "node": 643,
           "kind": "Raise",
-          "line": 329,
+          "line": 330,
           "python": "raise MapsError(413, 'GPX_TOO_LARGE')"
         },
         {
           "node": 336,
           "kind": "Try",
-          "line": 330,
+          "line": 331,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 645,
           "kind": "If",
-          "line": 332,
+          "line": 333,
           "python": "not self.uploads.acquire(blocking=False)"
         },
         {
-          "node": 1105,
+          "node": 1106,
           "kind": "Raise",
-          "line": 333,
+          "line": 334,
           "python": "raise MapsError(429, 'RATE_LIMITED')"
         },
         {
           "node": 646,
           "kind": "Try",
-          "line": 334,
+          "line": 335,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 647,
           "kind": "ExceptHandler",
-          "line": 338,
+          "line": 339,
           "python": "(OSError, sqlite3.Error)"
         },
         {
-          "node": 1109,
+          "node": 1110,
           "kind": "Raise",
-          "line": 339,
+          "line": 340,
           "python": "raise MapsError(503, 'SERVICE_UNAVAILABLE') from None"
         },
         {
           "node": 342,
           "kind": "Try",
-          "line": 346,
+          "line": 347,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1637,
+          "node": 1641,
           "kind": "AsyncFor",
-          "line": 349,
+          "line": 350,
           "python": "chunk in request.stream()"
         },
         {
-          "node": 2097,
+          "node": 2104,
           "kind": "If",
-          "line": 351,
-          "python": "size > GPX_LIMIT_BYTES"
-        },
-        {
-          "node": 2487,
-          "kind": "Compare",
-          "line": 351,
-          "python": "size > GPX_LIMIT_BYTES"
-        },
-        {
-          "node": 2488,
-          "kind": "Raise",
           "line": 352,
+          "python": "size > GPX_LIMIT_BYTES"
+        },
+        {
+          "node": 2495,
+          "kind": "Compare",
+          "line": 352,
+          "python": "size > GPX_LIMIT_BYTES"
+        },
+        {
+          "node": 2496,
+          "kind": "Raise",
+          "line": 353,
           "python": "raise MapsError(413, 'GPX_TOO_LARGE')"
         },
         {
           "node": 665,
           "kind": "If",
-          "line": 359,
+          "line": 360,
           "python": "existing is not None"
         },
         {
-          "node": 1129,
+          "node": 1130,
           "kind": "Compare",
-          "line": 359,
+          "line": 360,
           "python": "existing is not None"
         },
         {
-          "node": 1653,
+          "node": 1657,
           "kind": "IfExp",
-          "line": 365,
+          "line": 366,
           "python": "created"
         },
         {
           "node": 669,
           "kind": "ExceptHandler",
-          "line": 366,
+          "line": 367,
           "python": "(TimeoutError, ClientDisconnect)"
         },
         {
-          "node": 1136,
+          "node": 1137,
           "kind": "Raise",
-          "line": 367,
+          "line": 368,
           "python": "raise MapsError(400, 'INVALID_REQUEST') from None"
         },
         {
           "node": 350,
           "kind": "If",
-          "line": 380,
+          "line": 381,
           "python": "job['state'] != 'READY'"
         },
         {
           "node": 682,
           "kind": "Compare",
-          "line": 380,
+          "line": 381,
           "python": "job['state'] != 'READY'"
         },
         {
           "node": 683,
           "kind": "Raise",
-          "line": 381,
+          "line": 382,
           "python": "raise MapsError(409, 'ARTIFACT_NOT_READY')"
         },
         {
           "node": 354,
           "kind": "Try",
-          "line": 386,
+          "line": 387,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 1159,
+          "node": 1160,
           "kind": "Compare",
-          "line": 388,
+          "line": 389,
           "python": "request.headers.getlist('x-maps-coverage') == ['geojson']"
         },
         {
-          "node": 1161,
+          "node": 1162,
           "kind": "Compare",
-          "line": 389,
+          "line": 390,
           "python": "request.headers.getlist('x-maps-region-profile') == ['extended-v1']"
         },
         {
-          "node": 1163,
+          "node": 1164,
           "kind": "IfExp",
-          "line": 390,
+          "line": 391,
           "python": "query.strip()"
         },
         {
           "node": 694,
           "kind": "For",
-          "line": 392,
+          "line": 393,
           "python": "entry in entries"
         },
         {
-          "node": 1168,
+          "node": 1169,
           "kind": "If",
-          "line": 393,
+          "line": 394,
           "python": "not client_compatible(entry, geojson=geojson, extended=extended)"
         },
         {
-          "node": 1705,
+          "node": 1709,
           "kind": "Continue",
-          "line": 394,
+          "line": 395,
           "python": "continue"
         },
         {
           "node": 695,
           "kind": "ExceptHandler",
-          "line": 397,
+          "line": 398,
           "python": "PackageUnavailable"
         },
         {
           "node": 696,
           "kind": "ExceptHandler",
-          "line": 399,
+          "line": 400,
           "python": "MapsError"
         },
         {
           "node": 359,
           "kind": "Try",
-          "line": 413,
+          "line": 414,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 705,
           "kind": "ExceptHandler",
-          "line": 415,
+          "line": 416,
           "python": "PackageUnavailable"
         },
         {
-          "node": 1190,
+          "node": 1191,
           "kind": "Raise",
-          "line": 416,
+          "line": 417,
           "python": "raise MapsError(503, 'SERVICE_UNAVAILABLE') from None"
         },
         {
           "node": 360,
           "kind": "If",
-          "line": 417,
+          "line": 418,
           "python": "entry is None"
         },
         {
           "node": 706,
           "kind": "Compare",
-          "line": 417,
+          "line": 418,
           "python": "entry is None"
         },
         {
           "node": 707,
           "kind": "Raise",
-          "line": 418,
+          "line": 419,
           "python": "raise MapsError(404, 'NOT_FOUND')"
         },
         {
           "node": 363,
           "kind": "Try",
-          "line": 422,
+          "line": 423,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 714,
           "kind": "ExceptHandler",
-          "line": 424,
+          "line": 425,
           "python": "sqlite3.Error"
         },
         {
-          "node": 1200,
+          "node": 1201,
           "kind": "Raise",
-          "line": 425,
+          "line": 426,
           "python": "raise MapsError(503, 'SERVICE_UNAVAILABLE') from None"
         },
         {
           "node": 367,
           "kind": "Try",
-          "line": 430,
+          "line": 431,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 723,
           "kind": "If",
-          "line": 431,
+          "line": 432,
           "python": "meta.get('_generated')"
         },
         {
           "node": 724,
           "kind": "ExceptHandler",
-          "line": 436,
+          "line": 437,
           "python": "PackageUnavailable"
         },
         {
-          "node": 1213,
+          "node": 1214,
           "kind": "If",
-          "line": 437,
+          "line": 438,
           "python": "public"
         },
         {
-          "node": 1766,
+          "node": 1770,
           "kind": "Raise",
-          "line": 438,
+          "line": 439,
           "python": "raise MapsError(404, 'NOT_FOUND') from None"
         },
         {
-          "node": 1214,
+          "node": 1215,
           "kind": "Raise",
-          "line": 439,
+          "line": 440,
           "python": "raise MapsError(503, 'SERVICE_UNAVAILABLE') from None"
         },
         {
           "node": 368,
           "kind": "Try",
-          "line": 440,
+          "line": 441,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
           "node": 726,
           "kind": "ExceptHandler",
-          "line": 442,
+          "line": 443,
           "python": "BaseException"
         },
         {
-          "node": 1217,
-          "kind": "If",
-          "line": 443,
-          "python": "lease is not None"
-        },
-        {
-          "node": 1776,
-          "kind": "Compare",
-          "line": 443,
-          "python": "lease is not None"
-        },
-        {
           "node": 1218,
+          "kind": "If",
+          "line": 444,
+          "python": "lease is not None"
+        },
+        {
+          "node": 1780,
+          "kind": "Compare",
+          "line": 444,
+          "python": "lease is not None"
+        },
+        {
+          "node": 1219,
           "kind": "Raise",
-          "line": 445,
+          "line": 446,
           "python": "raise"
         }
       ],
@@ -246628,7 +246628,7 @@
                     "kind": "Return",
                     "line": 232,
                     "value": {
-                      "python": "[Route('/docs', self.docs), Route('/openapi.json', self.openapi), Route('/preparations/{id}', self.submit, methods=['PUT']), Route('/preparations/{id}', self.status, methods=['GET']), Route('/preparations/{id}', self.delete, methods=['DELETE']), Route('/preparations/{id}/artifacts/map', self.artifact), Route('/regions', self.regions), Route('/regions/{digest}.zip', self.region_archive)]"
+                      "python": "[Route('/docs', self.docs), Route('/openapi.json', self.openapi), Route('/preparations/{id}', self.submit, methods=['PUT']), Route('/preparations/{id}', self.status, methods=['GET']), Route('/preparations/{id}', self.delete, methods=['DELETE']), Route('/preparations/{id}/artifacts/map', self.artifact), Route('/regions', self.regions), Route('/regions/search', self.regions), Route('/regions/{digest}.zip', self.region_archive)]"
                     }
                   }
                 ],
@@ -246638,7 +246638,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 243,
+                "line": 244,
                 "name": "docs",
                 "args": {
                   "python": "self, request"
@@ -246646,7 +246646,7 @@
                 "body": [
                   {
                     "kind": "Return",
-                    "line": 244,
+                    "line": 245,
                     "value": {
                       "python": "FileResponse(self.store.config.static_dir / 'api-docs' / 'maps.html')"
                     }
@@ -246658,7 +246658,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 246,
+                "line": 247,
                 "name": "openapi",
                 "args": {
                   "python": "self, request"
@@ -246666,7 +246666,7 @@
                 "body": [
                   {
                     "kind": "Return",
-                    "line": 247,
+                    "line": 248,
                     "value": {
                       "python": "FileResponse(self.store.config.static_dir / 'api-docs' / 'maps.openapi.json')"
                     }
@@ -246678,7 +246678,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 249,
+                "line": 250,
                 "name": "start",
                 "args": {
                   "python": "self"
@@ -246686,28 +246686,28 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 250,
+                    "line": 251,
                     "value": {
                       "python": "self.store.recover()"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 251,
+                    "line": 252,
                     "value": {
                       "python": "self.store.expire()"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 252,
+                    "line": 253,
                     "value": {
                       "python": "self.stop_event.clear()"
                     }
                   },
                   {
                     "kind": "Assign",
-                    "line": 253,
+                    "line": 254,
                     "targets": [
                       {
                         "python": "self.thread"
@@ -246719,7 +246719,7 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 254,
+                    "line": 255,
                     "value": {
                       "python": "self.thread.start()"
                     }
@@ -246731,7 +246731,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 256,
+                "line": 257,
                 "name": "stop",
                 "args": {
                   "python": "self"
@@ -246739,21 +246739,21 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 257,
+                    "line": 258,
                     "value": {
                       "python": "self.stop_event.set()"
                     }
                   },
                   {
                     "kind": "If",
-                    "line": 258,
+                    "line": 259,
                     "test": {
                       "python": "self.thread is not None"
                     },
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 259,
+                        "line": 260,
                         "value": {
                           "python": "self.thread.join()"
                         }
@@ -246768,7 +246768,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 261,
+                "line": 262,
                 "name": "run",
                 "args": {
                   "python": "self"
@@ -246776,25 +246776,25 @@
                 "body": [
                   {
                     "kind": "While",
-                    "line": 262,
+                    "line": 263,
                     "test": {
                       "python": "not self.stop_event.is_set()"
                     },
                     "body": [
                       {
                         "kind": "Try",
-                        "line": 263,
+                        "line": 264,
                         "body": [
                           {
                             "kind": "Expr",
-                            "line": 264,
+                            "line": 265,
                             "value": {
                               "python": "self.store.requeue_running()"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 265,
+                            "line": 266,
                             "value": {
                               "python": "run_queue(self.store, self.stop_event, self.process, maintenance=self.generator.prune)"
                             }
@@ -246803,7 +246803,7 @@
                         "handlers": [
                           {
                             "kind": "ExceptHandler",
-                            "line": 268,
+                            "line": 269,
                             "type": {
                               "python": "(OSError, sqlite3.Error)"
                             },
@@ -246811,14 +246811,14 @@
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 269,
+                                "line": 270,
                                 "value": {
                                   "python": "LOG.warning('Maps state=worker_retry code=SERVICE_UNAVAILABLE')"
                                 }
                               },
                               {
                                 "kind": "Expr",
-                                "line": 270,
+                                "line": 271,
                                 "value": {
                                   "python": "self.stop_event.wait(self.store.config.worker_poll_seconds)"
                                 }
@@ -246839,7 +246839,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 272,
+                "line": 273,
                 "name": "process",
                 "args": {
                   "python": "self, job"
@@ -246847,7 +246847,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 273,
+                    "line": 274,
                     "targets": [
                       {
                         "python": "started"
@@ -246859,7 +246859,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 274,
+                    "line": 275,
                     "targets": [
                       {
                         "python": "map_info"
@@ -246871,7 +246871,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 275,
+                    "line": 276,
                     "targets": [
                       {
                         "python": "error"
@@ -246883,11 +246883,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 276,
+                    "line": 277,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 277,
+                        "line": 278,
                         "targets": [
                           {
                             "python": "course"
@@ -246899,7 +246899,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 278,
+                        "line": 279,
                         "targets": [
                           {
                             "python": "line"
@@ -246911,7 +246911,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 282,
+                        "line": 283,
                         "targets": [
                           {
                             "python": "plan"
@@ -246923,7 +246923,7 @@
                       },
                       {
                         "kind": "With",
-                        "line": 288,
+                        "line": 289,
                         "items": [
                           {
                             "python": "suppress(PackageUnavailable)"
@@ -246932,7 +246932,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 289,
+                            "line": 290,
                             "targets": [
                               {
                                 "python": "map_info"
@@ -246946,14 +246946,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 290,
+                        "line": 291,
                         "test": {
                           "python": "map_info is None"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 291,
+                            "line": 292,
                             "targets": [
                               {
                                 "python": "map_info"
@@ -246970,7 +246970,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 292,
+                        "line": 293,
                         "type": {
                           "python": "RequestLimitError"
                         },
@@ -246978,7 +246978,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 293,
+                            "line": 294,
                             "targets": [
                               {
                                 "python": "error"
@@ -246992,7 +246992,7 @@
                       },
                       {
                         "kind": "ExceptHandler",
-                        "line": 294,
+                        "line": 295,
                         "type": {
                           "python": "InvalidInputError"
                         },
@@ -247000,7 +247000,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 295,
+                            "line": 296,
                             "targets": [
                               {
                                 "python": "error"
@@ -247014,7 +247014,7 @@
                       },
                       {
                         "kind": "ExceptHandler",
-                        "line": 296,
+                        "line": 297,
                         "type": {
                           "python": "PackageUnavailable"
                         },
@@ -247022,7 +247022,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 297,
+                            "line": 298,
                             "targets": [
                               {
                                 "python": "error"
@@ -247036,7 +247036,7 @@
                       },
                       {
                         "kind": "ExceptHandler",
-                        "line": 298,
+                        "line": 299,
                         "type": {
                           "python": "BuildError"
                         },
@@ -247044,7 +247044,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 299,
+                            "line": 300,
                             "targets": [
                               {
                                 "python": "error"
@@ -247058,7 +247058,7 @@
                       },
                       {
                         "kind": "ExceptHandler",
-                        "line": 300,
+                        "line": 301,
                         "type": {
                           "python": "Exception"
                         },
@@ -247066,7 +247066,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 301,
+                            "line": 302,
                             "targets": [
                               {
                                 "python": "error"
@@ -247084,14 +247084,14 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 302,
+                    "line": 303,
                     "value": {
                       "python": "self.store.finish(job, map_info=map_info, error=error)"
                     }
                   },
                   {
                     "kind": "Expr",
-                    "line": 303,
+                    "line": 304,
                     "value": {
                       "python": "LOG.info('Maps state=%s size_bytes=%s duration_ms=%s code=%s', 'FAILED' if error else 'READY', map_info['sizeBytes'] if map_info else 0, round((time.monotonic() - started) * 1000), error)"
                     }
@@ -247103,7 +247103,7 @@
               },
               {
                 "kind": "AsyncFunctionDef",
-                "line": 311,
+                "line": 312,
                 "name": "submit",
                 "args": {
                   "python": "self, request"
@@ -247111,7 +247111,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 312,
+                    "line": 313,
                     "targets": [
                       {
                         "python": "(uid, owner)"
@@ -247123,7 +247123,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 313,
+                    "line": 314,
                     "targets": [
                       {
                         "python": "(requested_at, expires)"
@@ -247135,14 +247135,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 314,
+                    "line": 315,
                     "test": {
                       "python": "request.url.query"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 315,
+                        "line": 316,
                         "exc": {
                           "python": "MapsError(400, 'INVALID_REQUEST')"
                         },
@@ -247153,14 +247153,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 316,
+                    "line": 317,
                     "test": {
                       "python": "request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/xml' or request.headers.get('content-encoding', 'identity').lower() != 'identity'"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 321,
+                        "line": 322,
                         "exc": {
                           "python": "MapsError(415, 'UNSUPPORTED_MEDIA_TYPE')"
                         },
@@ -247171,11 +247171,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 322,
+                    "line": 323,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 323,
+                        "line": 324,
                         "targets": [
                           {
                             "python": "declared_size"
@@ -247189,7 +247189,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 324,
+                        "line": 325,
                         "type": {
                           "python": "ValueError"
                         },
@@ -247197,7 +247197,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 325,
+                            "line": 326,
                             "exc": {
                               "python": "MapsError(400, 'INVALID_REQUEST')"
                             },
@@ -247213,14 +247213,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 326,
+                    "line": 327,
                     "test": {
                       "python": "declared_size < 0"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 327,
+                        "line": 328,
                         "exc": {
                           "python": "MapsError(400, 'INVALID_REQUEST')"
                         },
@@ -247231,14 +247231,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 328,
+                    "line": 329,
                     "test": {
                       "python": "declared_size > GPX_LIMIT_BYTES"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 329,
+                        "line": 330,
                         "exc": {
                           "python": "MapsError(413, 'GPX_TOO_LARGE')"
                         },
@@ -247249,25 +247249,25 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 330,
+                    "line": 331,
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 331,
+                        "line": 332,
                         "value": {
                           "python": "await run_in_threadpool(self.store.check_put, uid, owner, requested_at, expires)"
                         }
                       },
                       {
                         "kind": "If",
-                        "line": 332,
+                        "line": 333,
                         "test": {
                           "python": "not self.uploads.acquire(blocking=False)"
                         },
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 333,
+                            "line": 334,
                             "exc": {
                               "python": "MapsError(429, 'RATE_LIMITED')"
                             },
@@ -247278,11 +247278,11 @@
                       },
                       {
                         "kind": "Try",
-                        "line": 334,
+                        "line": 335,
                         "body": [
                           {
                             "kind": "Return",
-                            "line": 335,
+                            "line": 336,
                             "value": {
                               "python": "await self._receive(request, uid, owner, requested_at, expires)"
                             }
@@ -247293,7 +247293,7 @@
                         "finalbody": [
                           {
                             "kind": "Expr",
-                            "line": 337,
+                            "line": 338,
                             "value": {
                               "python": "self.uploads.release()"
                             }
@@ -247304,7 +247304,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 338,
+                        "line": 339,
                         "type": {
                           "python": "(OSError, sqlite3.Error)"
                         },
@@ -247312,7 +247312,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 339,
+                            "line": 340,
                             "exc": {
                               "python": "MapsError(503, 'SERVICE_UNAVAILABLE')"
                             },
@@ -247333,7 +247333,7 @@
               },
               {
                 "kind": "AsyncFunctionDef",
-                "line": 341,
+                "line": 342,
                 "name": "_receive",
                 "args": {
                   "python": "self, request, uid, owner, requested_at, expires"
@@ -247341,7 +247341,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 342,
+                    "line": 343,
                     "targets": [
                       {
                         "python": "(fd, name)"
@@ -247353,7 +247353,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 343,
+                    "line": 344,
                     "targets": [
                       {
                         "python": "staged"
@@ -247365,7 +247365,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 344,
+                    "line": 345,
                     "targets": [
                       {
                         "python": "digest"
@@ -247377,7 +247377,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 345,
+                    "line": 346,
                     "targets": [
                       {
                         "python": "size"
@@ -247389,11 +247389,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 346,
+                    "line": 347,
                     "body": [
                       {
                         "kind": "With",
-                        "line": 347,
+                        "line": 348,
                         "items": [
                           {
                             "python": "os.fdopen(fd, 'wb') as stream"
@@ -247402,7 +247402,7 @@
                         "body": [
                           {
                             "kind": "AsyncWith",
-                            "line": 348,
+                            "line": 349,
                             "items": [
                               {
                                 "python": "asyncio.timeout(self.store.config.upload_timeout_seconds)"
@@ -247411,7 +247411,7 @@
                             "body": [
                               {
                                 "kind": "AsyncFor",
-                                "line": 349,
+                                "line": 350,
                                 "target": {
                                   "python": "chunk"
                                 },
@@ -247421,7 +247421,7 @@
                                 "body": [
                                   {
                                     "kind": "AugAssign",
-                                    "line": 350,
+                                    "line": 351,
                                     "target": {
                                       "python": "size"
                                     },
@@ -247434,14 +247434,14 @@
                                   },
                                   {
                                     "kind": "If",
-                                    "line": 351,
+                                    "line": 352,
                                     "test": {
                                       "python": "size > GPX_LIMIT_BYTES"
                                     },
                                     "body": [
                                       {
                                         "kind": "Raise",
-                                        "line": 352,
+                                        "line": 353,
                                         "exc": {
                                           "python": "MapsError(413, 'GPX_TOO_LARGE')"
                                         },
@@ -247452,14 +247452,14 @@
                                   },
                                   {
                                     "kind": "Expr",
-                                    "line": 353,
+                                    "line": 354,
                                     "value": {
                                       "python": "digest.update(chunk)"
                                     }
                                   },
                                   {
                                     "kind": "Expr",
-                                    "line": 354,
+                                    "line": 355,
                                     "value": {
                                       "python": "await run_in_threadpool(stream.write, chunk)"
                                     }
@@ -247473,7 +247473,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 355,
+                        "line": 356,
                         "targets": [
                           {
                             "python": "checksum"
@@ -247485,7 +247485,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 356,
+                        "line": 357,
                         "targets": [
                           {
                             "python": "existing"
@@ -247497,14 +247497,14 @@
                       },
                       {
                         "kind": "If",
-                        "line": 359,
+                        "line": 360,
                         "test": {
                           "python": "existing is not None"
                         },
                         "body": [
                           {
                             "kind": "Return",
-                            "line": 360,
+                            "line": 361,
                             "value": {
                               "python": "_status(existing)"
                             }
@@ -247514,14 +247514,14 @@
                       },
                       {
                         "kind": "Expr",
-                        "line": 361,
+                        "line": 362,
                         "value": {
                           "python": "await run_in_threadpool(_validate_gpx, staged)"
                         }
                       },
                       {
                         "kind": "Assign",
-                        "line": 362,
+                        "line": 363,
                         "targets": [
                           {
                             "python": "(row, created)"
@@ -247533,7 +247533,7 @@
                       },
                       {
                         "kind": "Return",
-                        "line": 365,
+                        "line": 366,
                         "value": {
                           "python": "_status(row, 202 if created else 200)"
                         }
@@ -247542,7 +247542,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 366,
+                        "line": 367,
                         "type": {
                           "python": "(TimeoutError, ClientDisconnect)"
                         },
@@ -247550,7 +247550,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 367,
+                            "line": 368,
                             "exc": {
                               "python": "MapsError(400, 'INVALID_REQUEST')"
                             },
@@ -247565,7 +247565,7 @@
                     "finalbody": [
                       {
                         "kind": "Expr",
-                        "line": 369,
+                        "line": 370,
                         "value": {
                           "python": "staged.unlink(missing_ok=True)"
                         }
@@ -247579,7 +247579,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 371,
+                "line": 372,
                 "name": "status",
                 "args": {
                   "python": "self, request"
@@ -247587,7 +247587,7 @@
                 "body": [
                   {
                     "kind": "Return",
-                    "line": 372,
+                    "line": 373,
                     "value": {
                       "python": "_status(self._owned_job(request))"
                     }
@@ -247599,7 +247599,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 374,
+                "line": 375,
                 "name": "delete",
                 "args": {
                   "python": "self, request"
@@ -247607,14 +247607,14 @@
                 "body": [
                   {
                     "kind": "Expr",
-                    "line": 375,
+                    "line": 376,
                     "value": {
                       "python": "self._owned_job(request, delete=True)"
                     }
                   },
                   {
                     "kind": "Return",
-                    "line": 376,
+                    "line": 377,
                     "value": {
                       "python": "Response(status_code=204)"
                     }
@@ -247626,7 +247626,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 378,
+                "line": 379,
                 "name": "artifact",
                 "args": {
                   "python": "self, request"
@@ -247634,7 +247634,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 379,
+                    "line": 380,
                     "targets": [
                       {
                         "python": "job"
@@ -247646,14 +247646,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 380,
+                    "line": 381,
                     "test": {
                       "python": "job['state'] != 'READY'"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 381,
+                        "line": 382,
                         "exc": {
                           "python": "MapsError(409, 'ARTIFACT_NOT_READY')"
                         },
@@ -247664,7 +247664,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 382,
+                    "line": 383,
                     "value": {
                       "python": "self._response(json.loads(job['map_json']))"
                     }
@@ -247676,7 +247676,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 384,
+                "line": 385,
                 "name": "regions",
                 "args": {
                   "python": "self, request"
@@ -247684,7 +247684,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 385,
+                    "line": 386,
                     "targets": [
                       {
                         "python": "started"
@@ -247696,11 +247696,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 386,
+                    "line": 387,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 387,
+                        "line": 388,
                         "targets": [
                           {
                             "python": "query"
@@ -247712,7 +247712,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 388,
+                        "line": 389,
                         "targets": [
                           {
                             "python": "geojson"
@@ -247724,7 +247724,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 389,
+                        "line": 390,
                         "targets": [
                           {
                             "python": "extended"
@@ -247736,7 +247736,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 390,
+                        "line": 391,
                         "targets": [
                           {
                             "python": "entries"
@@ -247748,7 +247748,7 @@
                       },
                       {
                         "kind": "Assign",
-                        "line": 391,
+                        "line": 392,
                         "targets": [
                           {
                             "python": "regions"
@@ -247760,7 +247760,7 @@
                       },
                       {
                         "kind": "For",
-                        "line": 392,
+                        "line": 393,
                         "target": {
                           "python": "entry"
                         },
@@ -247770,28 +247770,28 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 393,
+                            "line": 394,
                             "test": {
                               "python": "not client_compatible(entry, geojson=geojson, extended=extended)"
                             },
                             "body": [
                               {
                                 "kind": "Continue",
-                                "line": 394
+                                "line": 395
                               }
                             ],
                             "orelse": []
                           },
                           {
                             "kind": "Expr",
-                            "line": 395,
+                            "line": 396,
                             "value": {
                               "python": "self.catalog.archive(entry['sha256'], size=entry['sizeBytes'])"
                             }
                           },
                           {
                             "kind": "Expr",
-                            "line": 396,
+                            "line": 397,
                             "value": {
                               "python": "regions.append({**entry, 'url': f\"{MAPS_PREFIX}/regions/{entry['sha256']}.zip\"})"
                             }
@@ -247803,7 +247803,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 397,
+                        "line": 398,
                         "type": {
                           "python": "PackageUnavailable"
                         },
@@ -247811,7 +247811,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 398,
+                            "line": 399,
                             "targets": [
                               {
                                 "python": "response"
@@ -247825,7 +247825,7 @@
                       },
                       {
                         "kind": "ExceptHandler",
-                        "line": 399,
+                        "line": 400,
                         "type": {
                           "python": "MapsError"
                         },
@@ -247833,7 +247833,7 @@
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 400,
+                            "line": 401,
                             "targets": [
                               {
                                 "python": "response"
@@ -247849,7 +247849,7 @@
                     "orelse": [
                       {
                         "kind": "Assign",
-                        "line": 402,
+                        "line": 403,
                         "targets": [
                           {
                             "python": "response"
@@ -247864,7 +247864,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 403,
+                    "line": 404,
                     "targets": [
                       {
                         "python": "response.headers['Vary']"
@@ -247876,14 +247876,14 @@
                   },
                   {
                     "kind": "Expr",
-                    "line": 404,
+                    "line": 405,
                     "value": {
                       "python": "LOG.info('Maps catalog_status=%d duration_ms=%d size_bytes=%d', response.status_code, round((time.monotonic() - started) * 1000), len(response.body))"
                     }
                   },
                   {
                     "kind": "Return",
-                    "line": 410,
+                    "line": 411,
                     "value": {
                       "python": "response"
                     }
@@ -247895,7 +247895,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 412,
+                "line": 413,
                 "name": "region_archive",
                 "args": {
                   "python": "self, request"
@@ -247903,11 +247903,11 @@
                 "body": [
                   {
                     "kind": "Try",
-                    "line": 413,
+                    "line": 414,
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 414,
+                        "line": 415,
                         "targets": [
                           {
                             "python": "entry"
@@ -247921,7 +247921,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 415,
+                        "line": 416,
                         "type": {
                           "python": "PackageUnavailable"
                         },
@@ -247929,7 +247929,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 416,
+                            "line": 417,
                             "exc": {
                               "python": "MapsError(503, 'SERVICE_UNAVAILABLE')"
                             },
@@ -247945,14 +247945,14 @@
                   },
                   {
                     "kind": "If",
-                    "line": 417,
+                    "line": 418,
                     "test": {
                       "python": "entry is None"
                     },
                     "body": [
                       {
                         "kind": "Raise",
-                        "line": 418,
+                        "line": 419,
                         "exc": {
                           "python": "MapsError(404, 'NOT_FOUND')"
                         },
@@ -247963,7 +247963,7 @@
                   },
                   {
                     "kind": "Return",
-                    "line": 419,
+                    "line": 420,
                     "value": {
                       "python": "self._response(entry, public=True)"
                     }
@@ -247975,7 +247975,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 421,
+                "line": 422,
                 "name": "_owned_job",
                 "args": {
                   "python": "self, request, *, delete=False"
@@ -247983,11 +247983,11 @@
                 "body": [
                   {
                     "kind": "Try",
-                    "line": 422,
+                    "line": 423,
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 423,
+                        "line": 424,
                         "value": {
                           "python": "self.store.get(*_identity(request), delete=delete)"
                         }
@@ -247996,7 +247996,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 424,
+                        "line": 425,
                         "type": {
                           "python": "sqlite3.Error"
                         },
@@ -248004,7 +248004,7 @@
                         "body": [
                           {
                             "kind": "Raise",
-                            "line": 425,
+                            "line": 426,
                             "exc": {
                               "python": "MapsError(503, 'SERVICE_UNAVAILABLE')"
                             },
@@ -248025,7 +248025,7 @@
               },
               {
                 "kind": "FunctionDef",
-                "line": 427,
+                "line": 428,
                 "name": "_response",
                 "args": {
                   "python": "self, meta, *, public=False"
@@ -248033,7 +248033,7 @@
                 "body": [
                   {
                     "kind": "Assign",
-                    "line": 428,
+                    "line": 429,
                     "targets": [
                       {
                         "python": "(digest, size)"
@@ -248045,7 +248045,7 @@
                   },
                   {
                     "kind": "Assign",
-                    "line": 429,
+                    "line": 430,
                     "targets": [
                       {
                         "python": "lease"
@@ -248057,18 +248057,18 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 430,
+                    "line": 431,
                     "body": [
                       {
                         "kind": "If",
-                        "line": 431,
+                        "line": 432,
                         "test": {
                           "python": "meta.get('_generated')"
                         },
                         "body": [
                           {
                             "kind": "Assign",
-                            "line": 432,
+                            "line": 433,
                             "targets": [
                               {
                                 "python": "(path, info)"
@@ -248082,7 +248082,7 @@
                         "orelse": [
                           {
                             "kind": "Assign",
-                            "line": 434,
+                            "line": 435,
                             "targets": [
                               {
                                 "python": "lease"
@@ -248094,7 +248094,7 @@
                           },
                           {
                             "kind": "Assign",
-                            "line": 435,
+                            "line": 436,
                             "targets": [
                               {
                                 "python": "(path, info)"
@@ -248110,7 +248110,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 436,
+                        "line": 437,
                         "type": {
                           "python": "PackageUnavailable"
                         },
@@ -248118,14 +248118,14 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 437,
+                            "line": 438,
                             "test": {
                               "python": "public"
                             },
                             "body": [
                               {
                                 "kind": "Raise",
-                                "line": 438,
+                                "line": 439,
                                 "exc": {
                                   "python": "MapsError(404, 'NOT_FOUND')"
                                 },
@@ -248138,7 +248138,7 @@
                           },
                           {
                             "kind": "Raise",
-                            "line": 439,
+                            "line": 440,
                             "exc": {
                               "python": "MapsError(503, 'SERVICE_UNAVAILABLE')"
                             },
@@ -248154,11 +248154,11 @@
                   },
                   {
                     "kind": "Try",
-                    "line": 440,
+                    "line": 441,
                     "body": [
                       {
                         "kind": "Return",
-                        "line": 441,
+                        "line": 442,
                         "value": {
                           "python": "MapFileResponse(path, info, digest, self.downloads, lease)"
                         }
@@ -248167,7 +248167,7 @@
                     "handlers": [
                       {
                         "kind": "ExceptHandler",
-                        "line": 442,
+                        "line": 443,
                         "type": {
                           "python": "BaseException"
                         },
@@ -248175,14 +248175,14 @@
                         "body": [
                           {
                             "kind": "If",
-                            "line": 443,
+                            "line": 444,
                             "test": {
                               "python": "lease is not None"
                             },
                             "body": [
                               {
                                 "kind": "Expr",
-                                "line": 444,
+                                "line": 445,
                                 "value": {
                                   "python": "lease.__exit__(None, None, None)"
                                 }
@@ -248192,7 +248192,7 @@
                           },
                           {
                             "kind": "Raise",
-                            "line": 445,
+                            "line": 446,
                             "exc": null,
                             "cause": null
                           }

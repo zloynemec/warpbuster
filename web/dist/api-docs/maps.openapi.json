@@ -516,11 +516,11 @@
         "tags": [
           "Каталог"
         ],
-        "summary": "Получить каталог карт или найти карту по названию",
+        "summary": "Получить список доступных регионов",
         "security": [],
         "responses": {
           "200": {
-            "description": "Совместимые активные версии регионов. При поиске они отсортированы по релевантности.",
+            "description": "Все совместимые активные регионы и адреса их ZIP.",
             "content": {
               "application/json": {
                 "schema": {
@@ -558,6 +558,123 @@
                       ]
                     }
                   },
+                  "empty": {
+                    "summary": "Доступных регионов нет",
+                    "value": {
+                      "regions": []
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный UTF‑8 или процентная кодировка, повтор параметра q либо превышение длины.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
+          }
+        },
+        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать.",
+        "parameters": [
+          {
+            "name": "X-Maps-Coverage",
+            "in": "header",
+            "required": false,
+            "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "geojson"
+              ]
+            }
+          },
+          {
+            "name": "X-Maps-Region-Profile",
+            "in": "header",
+            "required": false,
+            "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "extended-v1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/regions/search": {
+      "get": {
+        "operationId": "searchRegions",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Найти регион по названию или объекту",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Совместимые карты в порядке релевантности.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionCatalog"
+                },
+                "examples": {
                   "search": {
                     "summary": "Поиск по названию Pilot",
                     "value": {
@@ -661,7 +778,7 @@
             }
           }
         },
-        "description": "Поиск по названию карты, названию региона и топонимам внутри покрытия. Пустой или пробельный запрос возвращает каталог. Список и поиск учитывают обе возможности клиента.",
+        "description": "Ищет по названию карты, региону и топонимам внутри покрытия. Результаты учитывают возможности клиента. Пустой или пробельный запрос возвращает каталог.",
         "parameters": [
           {
             "name": "q",

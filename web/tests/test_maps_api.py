@@ -653,7 +653,7 @@ def test_search_overlapping_regions_uses_their_coverage_and_active_names(tmp_pat
     with TestClient(app, base_url=ORIGIN) as client:
 
         def find(query, headers=REGION_HEADERS):
-            response = client.get(f"{BASE}/regions", params={"q": query}, headers=headers)
+            response = client.get(f"{BASE}/regions/search", params={"q": query}, headers=headers)
             assert response.status_code == 200
             assert response.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
             return response.json()["regions"]
@@ -723,10 +723,13 @@ def test_catalog_capabilities_filter_both_profiles_before_download(tmp_path, mon
             (REGION_HEADERS, set(expected)),
         )
         for headers, ids in headers_to_ids:
-            for suffix in ("", "?q=%D0%9A%D0%B0%D1%80%D1%82%D0%B0"):
+            query = "?q=%D0%9A%D0%B0%D1%80%D1%82%D0%B0"
+            for suffix in ("", f"/search{query}", query):
                 response = client.get(f"{BASE}/regions{suffix}", headers=headers)
                 assert response.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
-                assert {row["id"] for row in response.json()["regions"]} == ids
+                entries = response.json()["regions"]
+                assert {row["id"] for row in entries} == ids
+                assert all(("matchedName" in row) == bool(suffix) for row in entries)
 
         rows = client.get(f"{BASE}/regions", headers=REGION_HEADERS).json()["regions"]
         large = next(row for row in rows if row["id"] == "both")
@@ -745,10 +748,11 @@ def test_catalog_capabilities_filter_both_profiles_before_download(tmp_path, mon
 def test_region_search_rejects_bad_query_parameters(tmp_path, query):
     app = create_app(WebConfig(data_dir=tmp_path), start_worker=False)
     with TestClient(app, base_url=ORIGIN) as client:
-        result = client.get(f"{BASE}/regions?{query}")
-        assert result.status_code == 400
-        assert result.json() == {"error": {"code": "INVALID_REQUEST"}}
-        assert result.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
+        for endpoint in ("/regions/search", "/regions"):
+            result = client.get(f"{BASE}{endpoint}?{query}")
+            assert result.status_code == 400
+            assert result.json() == {"error": {"code": "INVALID_REQUEST"}}
+            assert result.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
 
 
 def test_region_search_empty_and_unavailable_catalog(tmp_path, caplog):
@@ -756,12 +760,12 @@ def test_region_search_empty_and_unavailable_catalog(tmp_path, caplog):
     app = create_app(WebConfig(data_dir=root), start_worker=False)
     caplog.set_level("INFO", logger="warpbuster_web.maps")
     with TestClient(app, base_url=ORIGIN) as client:
-        result = client.get(f"{BASE}/regions", params={"q": "ё" * 120})
+        result = client.get(f"{BASE}/regions/search", params={"q": "ё" * 120})
         assert result.status_code == 200 and result.json() == {"regions": []}
-        result = client.get(f"{BASE}/regions", params={"q": "ё" * 121})
+        result = client.get(f"{BASE}/regions/search", params={"q": "ё" * 121})
         assert result.status_code == 400
         app.state.maps.catalog.path.write_bytes(b"not a SQLite database")
-        result = client.get(f"{BASE}/regions", params={"q": "Терскол"})
+        result = client.get(f"{BASE}/regions/search", params={"q": "Терскол"})
         assert result.status_code == 503
         assert result.json() == {"error": {"code": "SERVICE_UNAVAILABLE"}}
     messages = [row.getMessage() for row in caplog.records if row.name == "warpbuster_web.maps"]
@@ -1376,6 +1380,12 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         regional = spec_response.json()["paths"]
         listing = regional["/regions"]["get"]
         assert {parameter["name"] for parameter in listing["parameters"]} == {
+            "X-Maps-Coverage",
+            "X-Maps-Region-Profile",
+        }
+        search = regional["/regions/search"]["get"]
+        assert search["operationId"] != listing["operationId"]
+        assert {parameter["name"] for parameter in search["parameters"]} == {
             "q",
             "X-Maps-Coverage",
             "X-Maps-Region-Profile",
