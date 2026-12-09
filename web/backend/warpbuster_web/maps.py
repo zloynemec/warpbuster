@@ -33,8 +33,6 @@ from warpbuster.gpx.course import (
 )
 from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.coverage import (
-    ParsedGeometry,
-    plan_from_geometry,
     validate_line_lengths,
     validated_point,
 )
@@ -371,13 +369,9 @@ class MapsAPI:
                         )
                     )
                 if map_info is None:
-                    plan = plan_from_geometry(
-                        ParsedGeometry((line,)),
-                        self.coverage,
-                        source_kind="gpx",
-                        buffer_m=max(self.coverage.gpx_corridor_buffer_m, CORRIDOR_BUFFER_M),
+                    map_info = self.generator.prepare(
+                        line, self.coverage, required, buffer_m=CORRIDOR_BUFFER_M
                     )
-                    map_info = self.generator.prepare(plan.cells, self.coverage)
                 map_info = map_info | {
                     "_requiredCoverage": {
                         "kind": "CORRIDOR",
@@ -552,13 +546,10 @@ class MapsAPI:
 
     def _response(self, meta, *, public=False):
         digest, size = meta["sha256"], meta["sizeBytes"]
-        lease = None
+        archives = self.generator.cache if meta.get("_generated") else self.catalog
+        lease = archives.hold_archive(digest, size)
         try:
-            if meta.get("_generated"):
-                path, info = self.generator.cache.archive(digest, size=size)
-            else:
-                lease = self.catalog.hold_archive(digest, size)
-                path, info = lease.__enter__()
+            path, info = lease.__enter__()
         except PackageUnavailable:
             if public:
                 raise MapsError(404, "NOT_FOUND") from None
@@ -566,6 +557,5 @@ class MapsAPI:
         try:
             return MapFileResponse(path, info, digest, self.downloads, lease)
         except BaseException:
-            if lease is not None:
-                lease.__exit__(None, None, None)
+            lease.__exit__(None, None, None)
             raise

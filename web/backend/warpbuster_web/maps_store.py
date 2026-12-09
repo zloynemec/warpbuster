@@ -13,6 +13,24 @@ from .store import open_database
 LOG = logging.getLogger(__name__)
 
 
+def active_archive_hashes(root, now, *, generated):
+    path = root / "preparations.sqlite3"
+    if not path.exists():
+        return set()
+    with open_database(path) as db:
+        return {
+            digest
+            for (digest,) in db.execute(
+                """
+                SELECT DISTINCT json_extract(map_json, '$.sha256') FROM preparations
+                WHERE state='READY' AND expires>?
+                AND coalesce(json_extract(map_json, '$._generated'), 0)=?
+                """,
+                (now, generated),
+            )
+        }
+
+
 class MapsError(HTTPException):
     def __init__(self, status: int, code: str):
         super().__init__(status, code, {"Retry-After": "5"} if status in {429, 503} else None)

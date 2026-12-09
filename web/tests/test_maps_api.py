@@ -858,8 +858,8 @@ def test_region_selection_checks_buffer_not_cells_or_bbox(tmp_path, monkeypatch,
     maps.catalog.publish(entry, package)
     fallbacks = []
 
-    def unsupported(cells, config):
-        fallbacks.append(cells)
+    def unsupported(line, config, required, *, buffer_m):
+        fallbacks.append(required)
         raise maps_generation.BuildError("MAP_NO_COVERAGE")
 
     monkeypatch.setattr(maps.generator, "prepare", unsupported)
@@ -919,8 +919,8 @@ def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monke
     publish_region(root, bounds=[9.9999, 44.9999, 10.0001, 45.0011])
     app = create_app(WebConfig(data_dir=root), start_worker=False)
 
-    def unsupported(cells, config):
-        assert cells
+    def unsupported(line, config, required, *, buffer_m):
+        assert line
         raise maps_generation.BuildError("MAP_NO_COVERAGE")
 
     monkeypatch.setattr(app.state.maps.generator, "prepare", unsupported)
@@ -1148,6 +1148,150 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             finish(app)
             assert client.get(endpoint, headers=owner).json()["state"] == "READY"
             assert len(point_requests) == 3
+
+
+@pytest.mark.parametrize("case", ["same", "covered", "expired", "damaged", "profile", "partial"])
+def test_shared_corridor_zip_is_selected_and_retained_by_independent_jobs(
+    tmp_path, monkeypatch, isolate_map_sources, case
+):
+    root = tmp_path / "private"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    maps = app.state.maps
+    builds = []
+
+    def build(directory, bounds, *args, **kwargs):
+        bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
+        bundle = directory / "map.zip"
+        builds.append(bbox)
+        with zipfile.ZipFile(bundle, "w") as archive:
+            archive.writestr("metadata.json", json.dumps({"bbox": bbox, "build": len(builds)}))
+        content = bundle.read_bytes()
+        return bundle, {
+            "_generated": True,
+            "packageVersion": 1,
+            "contentType": "application/zip",
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "sizeBytes": len(content),
+            "coverage": {"kind": "CORRIDOR", "bbox": bbox, "geometry": mapping(box(*bbox))},
+        }
+
+    monkeypatch.setattr(maps.generator, "_build", build)
+    wide = GPX.replace(b"45.001", b"45.18")
+    nested = GPX.replace(b"lat='45'", b"lat='45.05'").replace(b"45.001", b"45.051")
+    partial = GPX.replace(b"45.001", b"45.26")
+    second_gpx = {"same": wide, "partial": partial}.get(case, nested)
+    first, second = map_endpoint(), map_endpoint()
+    alice, bob = headers(), headers()
+
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(f"{BASE}/regions").json()["regions"] == []
+        assert client.put(first, headers=alice, content=wide).status_code == 202
+        finish(app)
+        initial = client.get(first, headers=alice).json()
+        assert initial["state"] == "READY"
+        initial_map = initial["map"]
+        first_download = initial_map["downloadPath"]
+        original = client.get(first_download, headers=alice).content
+        cache = maps.generator.cache
+        (manifest,) = cache.directory.glob("*.json")
+        filename = cache.directory / f"{initial_map['sha256']}.zip"
+
+        if case == "expired":
+            expired_at = time.time() - maps_generation.CACHE_SECONDS - 1
+            os.utime(manifest, (expired_at, expired_at))
+        elif case == "damaged":
+            filename.write_bytes(b"X" + original[1:])
+        elif case == "profile":
+            isolate_map_sources[0]["b3sum"] = "2" * 64
+            maps.generator.basemap_checked_at -= maps_generation.BUILD_INDEX_AGE_SECONDS
+
+        assert client.put(second, headers=bob, content=second_gpx).status_code == 202
+        finish(app)
+        updated = client.get(second, headers=bob).json()
+        assert updated["state"] == "READY"
+        updated_map = updated["map"]
+        second_download = updated_map["downloadPath"]
+        response = client.get(second_download, headers=bob)
+        assert response.status_code == 200
+        assert hashlib.sha256(response.content).hexdigest() == updated_map["sha256"]
+        assert client.get(first_download, headers=bob).status_code == 404
+        assert client.get(second_download, headers=alice).status_code == 404
+        assert first_download != second_download
+        assert initial["id"].encode() not in response.content
+        assert initial["id"] not in json.dumps(updated)
+        assert not any(key.startswith("_") for key in updated_map)
+
+        if case not in {"same", "covered"}:
+            assert len(builds) == 2
+            assert updated_map["sha256"] != initial_map["sha256"]
+            if case == "expired":
+                assert client.get(first_download, headers=alice).content == original
+            return
+
+        assert len(builds) == 1
+        assert updated_map["sha256"] == initial_map["sha256"]
+        assert response.content == original
+        assert updated_map["coverage"] == initial_map["coverage"]
+        if case == "covered":
+            required = shape(updated["requiredCoverage"]["geometry"])
+            assert required.area < shape(initial["requiredCoverage"]["geometry"]).area
+            assert shape(updated_map["coverage"]["geometry"]).covers(required)
+            path = tmp_path / "nested.gpx"
+            path.write_bytes(nested)
+            nested_bounds = maps_generation._bounds(
+                plan_from_gpx(path, maps.coverage).cells, maps.coverage
+            )
+            assert [
+                nested_bounds.west,
+                nested_bounds.south,
+                nested_bounds.east,
+                nested_bounds.north,
+            ] != builds[0]
+
+        expired_at = time.time() - maps_generation.CACHE_SECONDS - 1
+        os.utime(manifest, (expired_at, expired_at))
+        assert client.delete(first, headers=alice).status_code == 204
+        maps.generator.prune(force=True)
+        assert not manifest.exists()
+        assert client.get(first_download, headers=alice).status_code == 404
+        assert client.get(second_download, headers=bob).content == original
+        assert client.delete(second, headers=bob).status_code == 204
+        with cache.hold_archive(initial_map["sha256"], len(original)):
+            maps.generator.prune(force=True)
+            assert filename.is_file()
+        maps.generator.prune(force=True)
+        assert not filename.exists()
+
+
+def test_shared_corridor_prioritizes_exact_key_then_size_and_hash(tmp_path):
+    maps = create_app(WebConfig(data_dir=tmp_path), start_worker=False).state.maps
+    generator = maps.generator
+    directory = generator.cache.directory
+    directory.mkdir()
+
+    def key_for_bounds(bbox):
+        return str(bbox[0])
+
+    candidates = []
+    for west, size in [(6, 20), (7, 10), (8, 10)]:
+        content = str(west).encode() * size
+        sha256 = hashlib.sha256(content).hexdigest()
+        (directory / f"{sha256}.zip").write_bytes(content)
+        coverage = {"kind": "CORRIDOR", "bbox": [west, 44, 11, 46]}
+        info = {
+            "coverage": coverage,
+            "packageVersion": 1,
+            "_generated": True,
+            "sizeBytes": size,
+            "sha256": sha256,
+        }
+        (directory / f"{west}.json").write_text(json.dumps(info))
+        candidates.append(info)
+    required = box(9, 45, 10, 45.1)
+    assert generator._cached_corridor(required, key_for_bounds, "6") == candidates[0]
+    assert generator._cached_corridor(required, key_for_bounds, "9") == min(
+        candidates, key=lambda info: (info["sizeBytes"], info["sha256"])
+    )
 
 
 @pytest.mark.parametrize("limit", [None, "zip_bytes", "unpacked_bytes", "dem_tiles", "seconds"])

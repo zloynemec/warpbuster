@@ -1,13 +1,16 @@
 """Validate and select prebuilt, content-addressed offline region packages."""
 
+import fcntl
 import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import stat
 import struct
 import zipfile
+from contextlib import contextmanager
 
 from warpbuster_osm_manager.models import BoundingBox
 
@@ -202,6 +205,30 @@ class MapArchives:
     def __init__(self, directory):
         self.directory = directory
         self.verified = {}
+
+    @contextmanager
+    def _lock_archive(self, digest, how):
+        if not SHA256.fullmatch(digest):
+            raise PackageUnavailable
+        path = self.directory / f"{digest}.zip"
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
+            fcntl.flock(stream, how)
+            info = os.fstat(stream.fileno())
+            listed = path.lstat()
+            if not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino) != (
+                listed.st_dev,
+                listed.st_ino,
+            ):
+                raise PackageUnavailable
+            yield
+
+    @contextmanager
+    def hold_archive(self, digest, size):
+        try:
+            with self._lock_archive(digest, fcntl.LOCK_SH):
+                yield self.archive(digest, size=size)
+        except OSError as error:
+            raise PackageUnavailable from error
 
     def archive(self, digest, *, size=None):
         if not SHA256.fullmatch(digest):

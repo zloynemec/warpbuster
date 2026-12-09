@@ -32,6 +32,7 @@ from .maps_catalog import (
     verify_inventory,
 )
 from .maps_generation import CORRIDOR_PROFILE, REGION_PROFILE
+from .maps_store import active_archive_hashes
 from .region_names import extract_region_names
 from .store import open_database
 
@@ -402,30 +403,6 @@ class MapCatalog(MapArchives):
             raise PackageUnavailable from error
 
     @contextmanager
-    def _lock_archive(self, digest, how):
-        if not SHA256.fullmatch(digest):
-            raise PackageUnavailable
-        path = self.directory / f"{digest}.zip"
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
-            fcntl.flock(stream, how)
-            info = os.fstat(stream.fileno())
-            listed = path.lstat()
-            if not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino) != (
-                listed.st_dev,
-                listed.st_ino,
-            ):
-                raise PackageUnavailable
-            yield
-
-    @contextmanager
-    def hold_archive(self, digest, size):
-        try:
-            with self._lock_archive(digest, fcntl.LOCK_SH):
-                yield self.archive(digest, size=size)
-        except OSError as error:
-            raise PackageUnavailable from error
-
-    @contextmanager
     def select(self, required_geometry, *, geojson, extended):
         bounds = BoundingBox(*required_geometry.bounds)
         try:
@@ -618,25 +595,14 @@ class MapCatalog(MapArchives):
             )
             self._retire_active(db, region_id, "RETIRED", self.clock())
 
-    def _job_hashes(self, now):
-        path = self.directory.parent / "maps-private" / "preparations.sqlite3"
-        if not path.exists():
-            return set()
-        with open_database(path) as db:
-            return {
-                info["sha256"]
-                for row in db.execute(
-                    "SELECT map_json FROM preparations WHERE state='READY' AND expires>?", (now,)
-                )
-                if not (info := json.loads(row["map_json"])).get("_generated")
-            }
-
     def prune(self):
         self.initialize()
         removed = 0
         with self._writer(), self._database() as db:
             now = self.clock()
-            retained = self._job_hashes(now)
+            retained = active_archive_hashes(
+                self.directory.parent / "maps-private", now, generated=False
+            )
             candidates = db.execute(
                 """
                 SELECT sha256 FROM region_packages WHERE state='RETIRED' AND retain_until<=?

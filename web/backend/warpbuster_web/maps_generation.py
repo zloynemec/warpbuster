@@ -1,9 +1,11 @@
 """Build regional and private offline map packages with the same renderer."""
 
+import fcntl
 import hashlib
 import json
 import logging
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -19,12 +21,29 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from xml.etree import ElementTree
 
-from warpbuster_osm_manager.coverage import bounds_for_cell, cell_area_km2
-from warpbuster_osm_manager.errors import OsmManagerError
-from warpbuster_osm_manager.models import BoundingBox, CellId
+from shapely.errors import GEOSException
+from shapely.geometry import shape
+from warpbuster_osm_manager.coverage import (
+    ParsedGeometry,
+    bounds_for_cell,
+    cell_area_km2,
+    cell_for_point,
+    plan_from_geometry,
+)
+from warpbuster_osm_manager.errors import OsmManagerError, RequestLimitError
+from warpbuster_osm_manager.models import BoundingBox, CellId, GeoPoint
 from warpbuster_osm_manager.overpass import MAP_POINT_KINDS, OverpassClient
 
-from .maps_catalog import MapArchives, PackageUnavailable, read_pmtiles_metadata, verify_inventory
+from .maps_catalog import (
+    SHA256,
+    MapArchives,
+    PackageUnavailable,
+    _json,
+    contains,
+    read_pmtiles_metadata,
+    verify_inventory,
+)
+from .maps_store import active_archive_hashes
 
 LOG = logging.getLogger(__name__)
 CACHE_SECONDS = 25 * 60 * 60  # Covers a preparation's 24 hours plus allowed clock skew.
@@ -496,62 +515,127 @@ class MapGenerator:
         now = time.time()
         if not force and now - self.last_pruned < 60:
             return
-        self.last_pruned = now
-        kept = set()
+        kept = active_archive_hashes(self.private_directory, now, generated=True)
         for manifest in self.cache.directory.glob("*.json"):
-            if manifest.stat().st_mtime < now - CACHE_SECONDS:
-                manifest.unlink()
-                continue
             try:
-                kept.add(json.loads(manifest.read_text())["sha256"])
+                if manifest.stat().st_mtime >= now - CACHE_SECONDS:
+                    with manifest.open("rb") as stream:
+                        digest = _json(stream)["sha256"]
+                    if not SHA256.fullmatch(digest):
+                        raise ValueError("invalid digest")
+                    kept.add(digest)
+                    continue
+            except FileNotFoundError:
+                continue
             except ValueError, KeyError, TypeError:
                 LOG.warning("Maps state=cache_invalid code=MAP_PACKAGE_UNAVAILABLE")
-                manifest.unlink()
+            manifest.unlink(missing_ok=True)
         for archive in self.cache.directory.glob("*.zip"):
             if archive.stem not in kept:
-                archive.unlink()
+                try:
+                    with self.cache._lock_archive(archive.stem, fcntl.LOCK_EX | fcntl.LOCK_NB):
+                        archive.unlink(missing_ok=True)
+                except BlockingIOError, FileNotFoundError, PackageUnavailable:
+                    continue
                 self.cache.verified.pop(archive.stem, None)
+        self.last_pruned = now
 
-    def prepare(self, cells, coverage_config):
+    def _cached_corridor(self, required, key_for_bounds, exact_key):
+        bounds = BoundingBox(*required.bounds)
+        cutoff = time.time() - CACHE_SECONDS
+        candidates = []
+        for manifest in self.cache.directory.glob("*.json"):
+            try:
+                if manifest.stat().st_mtime < cutoff:
+                    continue
+                with manifest.open("rb") as stream:
+                    info = _json(stream)
+                coverage = info["coverage"]
+                bbox = coverage["bbox"]
+                if (
+                    info["packageVersion"] != 1
+                    or not info.get("_generated")
+                    or coverage["kind"] != "CORRIDOR"
+                    or manifest.stem != key_for_bounds(bbox)
+                    or not SHA256.fullmatch(info["sha256"])
+                    or type(info["sizeBytes"]) is not int
+                    or not 0 < info["sizeBytes"] <= CORRIDOR_PROFILE.zip_bytes
+                    or not contains(BoundingBox(*bbox), bounds)
+                    or ("geometry" in coverage and not shape(coverage["geometry"]).covers(required))
+                ):
+                    continue
+                candidates.append(
+                    (manifest.stem != exact_key, info["sizeBytes"], info["sha256"], manifest, info)
+                )
+            except OSError, ValueError, KeyError, TypeError, GEOSException:
+                continue
+        for _, size, digest, manifest, info in sorted(candidates, key=lambda row: row[:4]):
+            try:
+                self.cache.archive(digest, size=size)
+                os.utime(manifest)
+            except OSError, PackageUnavailable:
+                continue
+            return info
+        return None
+
+    def prepare(self, line, coverage_config, required, *, buffer_m):
         deadline = time.monotonic() + CORRIDOR_PROFILE.seconds
-        bounds = _bounds(cells, coverage_config)
+        west, south, east, north = required.bounds
+        bounds = None
+        limit = None
+        try:
+            plan = plan_from_geometry(
+                ParsedGeometry((line,)),
+                coverage_config,
+                source_kind="gpx",
+                buffer_m=max(coverage_config.gpx_corridor_buffer_m, buffer_m),
+            )
+            zoom = coverage_config.cache_grid_zoom
+            # The renderer uses the cell rectangle, which has to contain the metric buffer too.
+            corners = tuple(
+                cell_for_point(point, zoom)
+                for point in (GeoPoint(west, north), GeoPoint(east, south))
+            )
+            bounds = _bounds((*plan.cells, *corners), coverage_config)
+        except (RequestLimitError, BuildError) as error:
+            limit = error
+        self.cache.directory.mkdir(mode=0o700, exist_ok=True)
+        self.prune(force=True)
+        if limit is not None and not any(self.cache.directory.glob("*.json")):
+            raise limit
         source = self._basemap(deadline)
         points_origin = (
             self.config.maps_overpass_url or self.config.osm_overpass_url or MAP_POINTS_ORIGIN
         )
-        bbox = [bounds.west, bounds.south, bounds.east, bounds.north]
         style_path, style, sprites = self._style()
-        key = hashlib.sha256(
-            json.dumps(
-                [
-                    source.url,
-                    source.version,
-                    source.checksum,
-                    bbox,
-                    STYLE_VERSION,
-                    hashlib.sha256(style).hexdigest(),
-                    [hashlib.sha256(sprite).hexdigest() for sprite in sprites.values()],
-                    DEM_ORIGIN,
-                    points_origin,
-                    MIN_ZOOM,
-                    MAX_ZOOM,
-                    CONTOUR_INTERVAL_M,
-                ]
-            ).encode()
-        ).hexdigest()
-        self.cache.directory.mkdir(mode=0o700, exist_ok=True)
-        self.prune(force=True)
-        manifest = self.cache.directory / f"{key}.json"
-        if manifest.is_file():
-            info = json.loads(manifest.read_text())
-            try:
-                self.cache.archive(info["sha256"], size=info["sizeBytes"])
-            except PackageUnavailable:
-                manifest.unlink()
-            else:
-                manifest.touch()
-                LOG.info("Maps stage=cache status=HIT size_bytes=%d", info["sizeBytes"])
-                return info
+        profile = [
+            STYLE_VERSION,
+            hashlib.sha256(style).hexdigest(),
+            [hashlib.sha256(sprite).hexdigest() for sprite in sprites.values()],
+            DEM_ORIGIN,
+            points_origin,
+            MIN_ZOOM,
+            MAX_ZOOM,
+            CONTOUR_INTERVAL_M,
+        ]
+
+        def key_for_bounds(bbox):
+            # Preserve the existing key encoding so older manifests can prove their profile.
+            key = [source.url, source.version, source.checksum, bbox, *profile]
+            return hashlib.sha256(json.dumps(key).encode()).hexdigest()
+
+        exact_key = (
+            key_for_bounds([bounds.west, bounds.south, bounds.east, bounds.north])
+            if bounds is not None
+            else None
+        )
+        cached = self._cached_corridor(required, key_for_bounds, exact_key)
+        if cached is not None:
+            LOG.info("Maps stage=cache status=HIT size_bytes=%d", cached["sizeBytes"])
+            return cached
+        if limit is not None:
+            raise limit
+        manifest = self.cache.directory / f"{exact_key}.json"
         LOG.info("Maps stage=cache status=MISS")
         with TemporaryDirectory(prefix="map-build-", dir=self.private_directory) as work:
             directory = Path(work)
@@ -566,12 +650,21 @@ class MapGenerator:
                 sprites,
                 points_config=replace(coverage_config, overpass_url=points_origin),
             )
-            used = sum(path.stat().st_size for path in self.cache.directory.glob("*.zip"))
-            if used + info["sizeBytes"] > CACHE_BYTES:
-                raise BuildError("MAP_LIMIT_EXCEEDED")
             _remaining(deadline)
             with _stage("store_corridor_zip"):
-                bundle.replace(self.cache.directory / f"{info['sha256']}.zip")
+                digest = info["sha256"]
+                destination = self.cache.directory / f"{digest}.zip"
+                try:
+                    self.cache.archive(digest, size=info["sizeBytes"])
+                except PackageUnavailable:
+                    used = sum(
+                        path.lstat().st_size
+                        for path in self.cache.directory.glob("*.zip")
+                        if path != destination
+                    )
+                    if used + info["sizeBytes"] > CACHE_BYTES:
+                        raise BuildError("MAP_LIMIT_EXCEEDED") from None
+                    bundle.replace(destination)
                 staged_manifest = directory / "cache.json"
                 staged_manifest.write_text(json.dumps(info))
                 staged_manifest.replace(manifest)
