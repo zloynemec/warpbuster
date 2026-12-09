@@ -31,7 +31,7 @@ from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.coverage import ParsedGeometry, plan_from_geometry, validated_point
 from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
 
-from .maps_catalog import PackageUnavailable
+from .maps_catalog import REGION_ID, PackageUnavailable
 from .maps_generation import BuildError, MapGenerator
 from .maps_store import MapsError, MapsStore
 from .region_catalog import MapCatalog, client_compatible
@@ -52,6 +52,28 @@ BYTE_RANGE = re.compile(r"bytes=([0-9]*)-([0-9]*)", re.IGNORECASE)
 REGIONS_QUERY_LENGTH = 120
 REGIONS_VARY = "X-Maps-Coverage, X-Maps-Region-Profile"
 INVALID_PERCENT = re.compile(rb"%(?![0-9a-fA-F]{2})")
+REGION_VERSION = re.compile(r"[1-9][0-9]{0,18}")
+REGION_SUMMARY_FIELDS = (
+    "id",
+    "name",
+    "description",
+    "regionVersion",
+    "regionType",
+    "parentRegionId",
+    "regionName",
+    "packageVersion",
+    "sizeBytes",
+    "unpackedSizeBytes",
+    "sha256",
+    "matchedName",
+)
+
+
+def _region_links(entry):
+    return {
+        "detailsUrl": f"{MAPS_PREFIX}/regions/{entry['id']}/versions/{entry['regionVersion']}",
+        "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip",
+    }
 
 
 def _region_query(request):
@@ -238,6 +260,7 @@ class MapsAPI:
             Route("/preparations/{id}/artifacts/map", self.artifact),
             Route("/regions", self.regions),
             Route("/regions/search", self.regions),
+            Route("/regions/{regionId}/versions/{regionVersion}", self.region_details),
             Route("/regions/{digest}.zip", self.region_archive),
         ]
 
@@ -394,7 +417,8 @@ class MapsAPI:
                 if not client_compatible(entry, geojson=geojson, extended=extended):
                     continue
                 self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
-                regions.append({**entry, "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip"})
+                summary = {field: entry[field] for field in REGION_SUMMARY_FIELDS if field in entry}
+                regions.append(summary | _region_links(entry))
         except PackageUnavailable:
             response = maps_error_response(MapsError(503, "SERVICE_UNAVAILABLE"))
         except MapsError as error:
@@ -409,6 +433,22 @@ class MapsAPI:
             len(response.body),
         )
         return response
+
+    def region_details(self, request):
+        region_id, version = request.path_params["regionId"], request.path_params["regionVersion"]
+        if not REGION_ID.fullmatch(region_id) or not REGION_VERSION.fullmatch(version):
+            raise MapsError(404, "NOT_FOUND")
+        try:
+            entry = self.catalog.available_version(region_id, version)
+        except PackageUnavailable:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+        if entry is None:
+            raise MapsError(404, "NOT_FOUND")
+        try:
+            self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
+        except PackageUnavailable:
+            raise MapsError(404, "NOT_FOUND") from None
+        return JSONResponse(entry | _region_links(entry))
 
     def region_archive(self, request):
         try:

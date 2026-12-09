@@ -242,8 +242,10 @@ def test_ready_map_is_the_catalog_zip_and_supports_authorized_resume(tmp_path, w
         assert not list(app.state.maps.store.root.glob("*.gpx"))
         meta = ready["map"]
         (entry,) = client.get(f"{BASE}/regions").json()["regions"]
+        details = client.get(entry["detailsUrl"]).json()
+        assert "coverage" not in entry
         for key in meta.keys() - {"downloadPath"}:
-            assert entry[key] == meta[key]
+            assert details[key] == meta[key]
         public = client.get(entry["url"])
         assert public.content == original_zip
         assert meta["sha256"] == hashlib.sha256(original_zip).hexdigest()
@@ -333,7 +335,7 @@ def test_catalog_update_preserves_prepared_version_and_missing_zip_is_reported(t
     assert old != new
     with TestClient(create_app(config, start_worker=False), base_url=ORIGIN) as client:
         (current,) = client.get(f"{BASE}/regions").json()["regions"]
-        assert current["dataVersion"] == "2"
+        assert client.get(current["detailsUrl"]).json()["dataVersion"] == "2"
         assert client.get(old_meta["downloadPath"], headers=owner).content == original_zip
         old.unlink()
         assert client.get(f"{BASE}/regions/{old.name}").status_code == 404
@@ -392,12 +394,16 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         (first,) = client.get(f"{BASE}/regions").json()["regions"]
         assert (first["id"], first["regionVersion"], first["url"]) == ("pilot", 1, old_url)
         assert first["sha256"] == original["sha256"]
+        first_details = client.get(first["detailsUrl"]).json()
+        assert first_details["coverage"]["bbox"] == original["bbox"]
+        assert "description" not in first
         # A legacy edit after the one-time import has no effect on a subsequent process.
         old.with_name("catalog.json").write_text('{"regions":[]}')
         assert MapCatalog(old.parent).active()[0]["regionVersion"] == 1
         assert _active_names(catalog) == [("pilot", 1, "pilot", "Pilot", "MAP")]
 
         updated, new = catalog_fixture(tmp_path / "v2", version="2", bounds=[8, 43, 12, 47])
+        updated["description"] = "Новая граница"
         updated["names"] = [
             {"name": "Чёрная—гора", "kind": "TOPONYM"},
             {"name": "Черная гора", "kind": "REGION"},
@@ -410,9 +416,13 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         (current,) = client.get(f"{BASE}/regions").json()["regions"]
         assert current["regionVersion"] == 2
         assert current["sha256"] == updated["sha256"]
+        assert current["description"] == "Новая граница"
+        assert "coverage" not in current
         assert ("pilot", 2, "черная гора", "Черная гора", "REGION") in _active_names(catalog)
         (found,) = client.get(f"{BASE}/regions", params={"q": "Чёрная гора"}).json()["regions"]
         assert found["regionVersion"] == 2 and found["matchedName"] == "Черная гора"
+        assert found["detailsUrl"] == current["detailsUrl"] and "coverage" not in found
+        assert client.get(first["detailsUrl"]).json() == first_details
         assert client.get(old_url).content == old.read_bytes()
 
         assert command("rollback-region", "pilot")["regionVersion"] == 1
@@ -421,6 +431,7 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         # A delayed publication retry keeps the rollback active.
         assert command(*publish)["regionVersion"] == 2
         assert client.get(f"{BASE}/regions").json()["regions"] == [first]
+        assert client.get(current["detailsUrl"]).json()["coverage"]["bbox"] == updated["bbox"]
         assert (
             client.get(current["url"], headers={"Range": "bytes=0-9"}).content
             == new.read_bytes()[:10]
@@ -432,8 +443,33 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         assert _active_names(catalog) == []
         clock[0] = time.time() + RETENTION_SECONDS + 1
         assert client.get(old_url).status_code == 404
+        assert client.get(first["detailsUrl"]).json() == {"error": {"code": "NOT_FOUND"}}
         assert catalog.prune() == 2
         assert command(*publish)["regionVersion"] == 3
+
+
+def test_region_details_are_specific_to_the_catalog_entry_even_with_shared_zip(tmp_path):
+    root = tmp_path / "private"
+    first, package = catalog_fixture(tmp_path / "input")
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    catalog = app.state.maps.catalog
+    bounds = [9.25, 44.25, 9.75, 44.75]
+    second = {**first, "id": "test-subset", "name": "Subset", "bbox": bounds}
+    assert catalog.publish(first, package) == catalog.publish(second, package) == 1
+    with TestClient(app, base_url=ORIGIN) as client:
+        rows = client.get(f"{BASE}/regions").json()["regions"]
+        assert rows[0]["sha256"] == rows[1]["sha256"]
+        assert rows[0]["url"] == rows[1]["url"]
+        assert rows[0]["detailsUrl"] != rows[1]["detailsUrl"]
+        for row, expected in zip(rows, (first, second), strict=True):
+            details = client.get(row["detailsUrl"])
+            assert details.status_code == 200
+            assert details.json()["id"] == expected["id"]
+            assert details.json()["coverage"]["bbox"] == expected["bbox"]
+        for version in ("0", "bogus", "9", "9223372036854775808"):
+            result = client.get(f"{BASE}/regions/pilot/versions/{version}")
+            assert result.status_code == 404
+            assert result.json() == {"error": {"code": "NOT_FOUND"}}
 
 
 @pytest.mark.parametrize("failure", ["disk", "transaction"])
@@ -676,8 +712,11 @@ def test_search_overlapping_regions_uses_their_coverage_and_active_names(tmp_pat
         assert all("matchedName" not in row for row in find(" \t "))
 
         parent_before, child_before = find("Терскол")
-        assert parent_before["sourceVersion"] == manifest["geoboundariesVersion"]
-        assert "sourceVersion" not in child_before
+        assert (
+            client.get(parent_before["detailsUrl"]).json()["sourceVersion"]
+            == manifest["geoboundariesVersion"]
+        )
+        assert "sourceVersion" not in client.get(child_before["detailsUrl"]).json()
         catalog.unpublish("test-elbrus")
         assert find("Терскол") == [parent_before]
         assert client.get(child_before["url"]).content == area_zip.read_bytes()
@@ -730,10 +769,14 @@ def test_catalog_capabilities_filter_both_profiles_before_download(tmp_path, mon
                 entries = response.json()["regions"]
                 assert {row["id"] for row in entries} == ids
                 assert all(("matchedName" in row) == bool(suffix) for row in entries)
+                assert all("coverage" not in row for row in entries)
 
         rows = client.get(f"{BASE}/regions", headers=REGION_HEADERS).json()["regions"]
         large = next(row for row in rows if row["id"] == "both")
-        assert large["coverage"]["geometry"]["type"] == "MultiPolygon"
+        details = client.get(large["detailsUrl"])
+        assert details.status_code == 200
+        assert details.json()["coverage"]["geometry"]["type"] == "MultiPolygon"
+        assert details.json()["sha256"] == large["sha256"]
         etag = f'"{large["sha256"]}"'
         partial = client.get(large["url"], headers={"Range": "bytes=0-9", "If-Range": etag})
         assert partial.status_code == 206 and partial.content == expected["both"][:10]
@@ -1397,6 +1440,10 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
                     assert parameter["example"] == REGION_HEADERS[parameter["name"]]
                     assert parameter["x-disabled"] is False
         assert listing["responses"]["200"]["headers"]["Vary"]
+        assert "get" in regional["/regions/{regionId}/versions/{regionVersion}"]
+        schemas = spec_response.json()["components"]["schemas"]
+        assert "coverage" not in schemas["CatalogRegion"]["properties"]
+        assert "detailsUrl" in schemas["CatalogRegion"]["required"]
         assert "head" in regional["/regions/{digest}.zip"]
         assert "sha384-" in page.text and 'crossorigin="anonymous"' in page.text
         assert page.headers["referrer-policy"] == "no-referrer"

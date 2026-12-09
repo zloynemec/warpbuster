@@ -535,25 +535,13 @@
                           "id": "pilot",
                           "name": "Pilot",
                           "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
-                          "contentType": "application/zip",
                           "sizeBytes": 1095,
                           "unpackedSizeBytes": 745,
                           "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
                           "packageVersion": 1,
                           "regionVersion": 1,
                           "regionType": "ADMINISTRATIVE",
-                          "styleVersion": "1",
-                          "dataVersion": "1",
-                          "attribution": "Synthetic fixture",
-                          "coverage": {
-                            "kind": "REGION",
-                            "bbox": [
-                              9,
-                              44,
-                              11,
-                              46
-                            ]
-                          }
+                          "detailsUrl": "/api/maps/v1/regions/pilot/versions/1"
                         }
                       ]
                     }
@@ -629,7 +617,7 @@
             }
           }
         },
-        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать.",
+        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать. Полные метаданные и покрытие доступны по detailsUrl, архив — по url.",
         "parameters": [
           {
             "name": "X-Maps-Coverage",
@@ -687,26 +675,14 @@
                           "id": "pilot",
                           "name": "Pilot",
                           "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
-                          "contentType": "application/zip",
                           "sizeBytes": 1095,
                           "unpackedSizeBytes": 745,
                           "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
                           "packageVersion": 1,
                           "regionVersion": 1,
                           "regionType": "ADMINISTRATIVE",
-                          "styleVersion": "1",
-                          "dataVersion": "1",
-                          "attribution": "Synthetic fixture",
-                          "coverage": {
-                            "kind": "REGION",
-                            "bbox": [
-                              9,
-                              44,
-                              11,
-                              46
-                            ]
-                          },
-                          "matchedName": "Pilot"
+                          "matchedName": "Pilot",
+                          "detailsUrl": "/api/maps/v1/regions/pilot/versions/1"
                         }
                       ]
                     }
@@ -782,7 +758,7 @@
             }
           }
         },
-        "description": "Ищет по названию карты, региону и топонимам внутри покрытия. Результаты учитывают возможности клиента. Пустой или пробельный запрос возвращает каталог.",
+        "description": "Ищет по названию карты, региону и топонимам внутри покрытия. Результаты учитывают возможности клиента. Пустой или пробельный запрос возвращает каталог. Полные метаданные и покрытие доступны по detailsUrl, архив — по url.",
         "parameters": [
           {
             "name": "q",
@@ -824,6 +800,82 @@
             "x-disabled": false
           }
         ]
+      }
+    },
+    "/regions/{regionId}/versions/{regionVersion}": {
+      "get": {
+        "operationId": "getRegionVersion",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Получить полные метаданные и покрытие версии",
+        "description": "Путь detailsUrl из каталога или поиска указывает на конкретную опубликованную версию.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "regionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "example": "ru-kb"
+          },
+          {
+            "name": "regionVersion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Метаданные региона и покрытие этой версии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogRegionDetails"
+                },
+                "example": {
+                  "id": "pilot",
+                  "name": "Pilot",
+                  "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
+                  "contentType": "application/zip",
+                  "sizeBytes": 1095,
+                  "unpackedSizeBytes": 745,
+                  "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                  "packageVersion": 1,
+                  "regionVersion": 1,
+                  "regionType": "ADMINISTRATIVE",
+                  "styleVersion": "1",
+                  "dataVersion": "1",
+                  "attribution": "Synthetic fixture",
+                  "coverage": {
+                    "kind": "REGION",
+                    "bbox": [
+                      9,
+                      44,
+                      11,
+                      46
+                    ]
+                  },
+                  "detailsUrl": "/api/maps/v1/regions/pilot/versions/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
       }
     },
     "/regions/{digest}.zip": {
@@ -1254,66 +1306,79 @@
         ]
       },
       "CatalogRegion": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MapMetadata"
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "regionVersion",
+          "regionType",
+          "packageVersion",
+          "sizeBytes",
+          "unpackedSizeBytes",
+          "sha256",
+          "detailsUrl",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "required": [
-              "id",
-              "name",
-              "url",
-              "regionVersion",
-              "regionType",
-              "unpackedSizeBytes"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "regionVersion": {
-                "type": "integer",
-                "minimum": 1,
-                "description": "Номер публикации внутри региона."
-              },
-              "regionType": {
-                "type": "string",
-                "enum": [
-                  "ADMINISTRATIVE",
-                  "LOCAL_AREA"
-                ]
-              },
-              "unpackedSizeBytes": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "sourceVersion": {
-                "type": "string",
-                "description": "Версия источника границы при наличии в манифесте."
-              },
-              "url": {
-                "type": "string",
-                "format": "uri-reference"
-              },
-              "parentRegionId": {
-                "type": "string",
-                "description": "Идентификатор родителя дополнительного района."
-              },
-              "regionName": {
-                "type": "string",
-                "description": "Имя родителя дополнительного района."
-              },
-              "matchedName": {
-                "type": "string",
-                "description": "Название, по которому карта найдена."
-              }
-            }
+          "name": {
+            "type": "string"
+          },
+          "regionVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Номер публикации внутри региона."
+          },
+          "regionType": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "LOCAL_AREA"
+            ]
+          },
+          "parentRegionId": {
+            "type": "string",
+            "description": "Идентификатор родителя дополнительного района."
+          },
+          "regionName": {
+            "type": "string",
+            "description": "Имя родителя дополнительного района."
+          },
+          "unpackedSizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "matchedName": {
+            "type": "string",
+            "description": "Название, по которому карта найдена."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "packageVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "description": {
+            "type": "string",
+            "description": "Краткое описание при наличии."
+          },
+          "detailsUrl": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Путь к полным метаданным и точному покрытию этой версии."
           }
-        ]
+        }
       },
       "RegionCatalog": {
         "type": "object",
@@ -1413,6 +1478,25 @@
             ]
           }
         }
+      },
+      "CatalogRegionDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CatalogRegion"
+          },
+          {
+            "$ref": "#/components/schemas/MapMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "sourceVersion": {
+                "type": "string",
+                "description": "Версия источника границы при наличии в манифесте."
+              }
+            }
+          }
+        ]
       }
     }
   }

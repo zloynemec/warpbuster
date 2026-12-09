@@ -36,6 +36,7 @@ from .region_names import extract_region_names
 from .store import open_database
 
 RETENTION_SECONDS = 7 * 24 * 60 * 60
+AVAILABLE_VERSION = "(state IN ('ACTIVE', 'ROLLBACK') OR retain_until>?)"
 NAME_PRIORITY = {"MAP": 0, "REGION": 1, "TOPONYM": 2}
 CATALOG_ERRORS = (
     OSError,
@@ -183,6 +184,12 @@ def _metadata(entry):
         )
     }
     info.update(contentType="application/zip", coverage={"kind": "REGION", "bbox": bbox})
+    if "description" in entry:
+        description = entry["description"]
+        if not isinstance(description, str):
+            raise ValueError("invalid region description")
+        if description.strip():
+            info["description"] = description.strip()
     if "geometry" in coverage:
         geometry = _polygon(coverage["geometry"])
         if not contains(bounds, BoundingBox(*geometry.bounds)):
@@ -367,13 +374,28 @@ class MapCatalog(MapArchives):
             self.initialize()
             with self._database() as db:
                 row = db.execute(
-                    """
+                    f"""
                     SELECT * FROM region_packages WHERE sha256=?
-                    AND (state IN ('ACTIVE', 'ROLLBACK') OR retain_until>?)
+                    AND {AVAILABLE_VERSION}
                     ORDER BY CASE state WHEN 'ACTIVE' THEN 0 WHEN 'ROLLBACK' THEN 1 ELSE 2 END,
                         region_id, region_version DESC LIMIT 1
                     """,
                     (digest, self.clock()),
+                ).fetchone()
+                return _row_info(row) if row is not None else None
+        except CATALOG_ERRORS as error:
+            raise PackageUnavailable from error
+
+    def available_version(self, region_id, region_version):
+        try:
+            self.initialize()
+            with self._database() as db:
+                row = db.execute(
+                    f"""
+                    SELECT * FROM region_packages WHERE region_id=? AND region_version=?
+                    AND {AVAILABLE_VERSION}
+                    """,
+                    (region_id, region_version, self.clock()),
                 ).fetchone()
                 return _row_info(row) if row is not None else None
         except CATALOG_ERRORS as error:
