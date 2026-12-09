@@ -282,7 +282,25 @@ def test_ready_map_is_the_catalog_zip_and_supports_authorized_resume(tmp_path, w
         assert beyond.status_code == 416
         assert beyond.headers["content-range"] == f"bytes */{len(original_zip)}"
         assert beyond.json() == {"error": {"code": "INVALID_REQUEST"}}
-        assert client.head(download, headers=owner).headers["etag"] == full.headers["etag"]
+        for url, access in ((download, owner), (entry["url"], {})):
+            head = client.head(url, headers={**access, **ranges})
+            assert head.status_code == 200 and head.content == b""
+            assert head.headers["content-length"] == str(len(original_zip))
+            assert head.headers["etag"] == full.headers["etag"]
+            assert head.headers["accept-ranges"] == "bytes"
+            for validator in (head.headers["etag"], head.headers["last-modified"]):
+                partial = client.get(
+                    url, headers={**access, "Range": "bytes=0-7", "If-Range": validator}
+                )
+                assert partial.status_code == 206 and partial.content == original_zip[:8]
+                assert partial.headers["content-range"] == f"bytes 0-7/{len(original_zip)}"
+            for fallback in (
+                {"Range": "bytes=0-7", "If-Range": 'W/"stale"'},
+                {"Range": "bytes=0-7,10-12"},
+            ):
+                whole = client.get(url, headers={**access, **fallback})
+                assert whole.status_code == 200 and whole.content == original_zip
+                assert "content-range" not in whole.headers
 
         assert client.delete(endpoint, headers=owner).status_code == 204
         assert client.get(download, headers={**owner, **ranges}).status_code == 404
@@ -1663,30 +1681,56 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         spec_response = client.get(f"{BASE}/openapi.json")
         assert page.status_code == spec_response.status_code == 200
         regional = spec_response.json()["paths"]
+        actual_methods = {}
+        for route in app.state.maps.routes():
+            if route.path.startswith(("/regions", "/preparations")):
+                actual_methods.setdefault(route.path, set()).update(route.methods)
+        assert {
+            path: {method.upper() for method in operations if method != "parameters"}
+            for path, operations in regional.items()
+        } == actual_methods
+        for path, operations in regional.items():
+            for method, operation in operations.items():
+                if method == "parameters":
+                    continue
+                assert operation.get("security") == ([] if path.startswith("/regions") else None)
+                if method == "head":
+                    assert all(
+                        "content" not in response for response in operation["responses"].values()
+                    )
         listing = regional["/regions"]["get"]
-        assert {parameter["name"] for parameter in listing["parameters"]} == {
+        assert {parameter["name"] for parameter in regional["/regions"]["parameters"]} == {
+            "q",
             "X-Maps-Coverage",
             "X-Maps-Region-Profile",
         }
         search = regional["/regions/search"]["get"]
         assert search["operationId"] != listing["operationId"]
-        assert {parameter["name"] for parameter in search["parameters"]} == {
+        assert {parameter["name"] for parameter in regional["/regions/search"]["parameters"]} == {
             "q",
             "X-Maps-Coverage",
             "X-Maps-Region-Profile",
         }
-        for operation in (listing, search):
-            for parameter in operation["parameters"]:
+        for endpoint in ("/regions", "/regions/search"):
+            for parameter in regional[endpoint]["parameters"]:
                 if parameter["in"] == "header":
                     assert not parameter["required"]
                     assert parameter["example"] == REGION_HEADERS[parameter["name"]]
                     assert parameter["x-disabled"] is False
+                elif endpoint == "/regions":
+                    assert "example" not in parameter and "examples" not in parameter["schema"]
         assert listing["responses"]["200"]["headers"]["Vary"]
         assert "get" in regional["/regions/{regionId}/versions/{regionVersion}"]
         schemas = spec_response.json()["components"]["schemas"]
         assert "coverage" not in schemas["CatalogRegion"]["properties"]
         assert "detailsUrl" in schemas["CatalogRegion"]["required"]
-        assert "head" in regional["/regions/{digest}.zip"]
+        for endpoint in ("/regions/{digest}.zip", "/preparations/{id}/artifacts/map"):
+            archive = regional[endpoint]
+            head = archive["head"]["responses"]["200"]["headers"]
+            assert set(head) == {"Accept-Ranges", "Content-Length", "ETag", "Last-Modified"}
+            get = archive["get"]["responses"]
+            assert set(get["206"]["headers"]) == {*head, "Content-Range"}
+            assert "Content-Range" in get["416"]["headers"]
         assert "sha384-" in page.text and 'crossorigin="anonymous"' in page.text
         assert page.headers["referrer-policy"] == "no-referrer"
         policy = page.headers["content-security-policy"]
@@ -1703,10 +1747,12 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         assert spec["security"] == [{"bearerAuth": []}]
         documents = spec["paths"]
         ready = documents["/preparations/{id}"]["get"]["responses"]["200"]["content"]
-        example = ready["application/json"]["examples"]["ready"]["value"]["map"]
-        assert example["styleVersion"] == maps_generation.STYLE_VERSION
-        assert example["coverage"]["kind"] == "CORRIDOR"
-        assert example["coverage"]["geometry"]["type"] == "Polygon"
+        example = ready["application/json"]["examples"]["ready"]["value"]
+        assert example["map"]["styleVersion"] == maps_generation.STYLE_VERSION
+        assert example["map"]["coverage"]["kind"] == "CORRIDOR"
+        assert example["map"]["coverage"]["geometry"]["type"] == "Polygon"
+        assert example["requiredCoverage"]["geometry"]["type"] == "Polygon"
+        assert example["corridorPolicy"] == CORRIDOR_POLICY
         media = documents["/preparations/{id}"]["put"]["requestBody"]["content"]
         gpx = media["application/xml"]["examples"]["route"]["value"].encode()
         endpoint, owner = map_endpoint(), headers()
@@ -1715,3 +1761,14 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         status = client.get(endpoint, headers=owner).json()
         assert status["gpxSha256"] == hashlib.sha256(gpx).hexdigest()
         assert client.get(status["map"]["downloadPath"], headers=owner).content == published_zip
+        (row,) = client.get(f"{BASE}/regions").json()["regions"]
+        for url in (
+            endpoint,
+            status["map"]["downloadPath"],
+            f"{BASE}/regions",
+            f"{BASE}/regions/search?q=Pilot",
+            row["detailsUrl"],
+            row["url"],
+        ):
+            response = client.head(url, headers=owner if "/preparations/" in url else {})
+            assert response.status_code == 200 and response.content == b""

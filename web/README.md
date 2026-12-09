@@ -462,10 +462,10 @@ Worker использует `fcntl` и рассчитан на macOS/Linux. В p
 ## Maps API v1
 
 TrailSnap один раз передаёт исходный GPX по HTTPS, затем опрашивает задание и
-скачивает готовый ZIP. Сервер рассчитывает покрытие существующим планировщиком
-`osm-manager`. Он использует опубликованный регион, если тот подходит, или
-автоматически получает подложку и строит горизонтали в том же задании. Сценарий
-работает с пустым каталогом. Для локальных проверок используется HTTP на loopback.
+скачивает готовый ZIP. Сервер сначала ищет опубликованный регион, затем готовый
+коридор совместимого профиля с полным покрытием буфера 1 км. При промахе воркер
+использует ячейки планировщика `osm-manager` для сборки в том же задании.
+Сценарий работает с пустым каталогом. Для локальных проверок используется HTTP на loopback.
 
 Интерактивная документация [Scalar](http://127.0.0.1:8000/api/maps/v1/docs) и
 [OpenAPI JSON](http://127.0.0.1:8000/api/maps/v1/openapi.json) доступны на том же сервере.
@@ -475,13 +475,16 @@ TrailSnap один раз передаёт исходный GPX по HTTPS, за
 | Метод | Путь относительно `/api/maps/v1` | Результат |
 |---|---|---|
 | PUT | `/preparations/{id}` | Принять GPX, вернуть `202` или `200` при точном повторе |
-| GET | `/preparations/{id}` | Состояние `QUEUED`, `RUNNING`, `READY` или `FAILED` |
-| GET | `/preparations/{id}/artifacts/map` | Готовый ZIP из каталога или сборки задания |
+| GET, HEAD | `/preparations/{id}` | Состояние `QUEUED`, `RUNNING`, `READY` или `FAILED` |
+| GET, HEAD | `/preparations/{id}/artifacts/map` | Готовый ZIP после `READY`, до готовности `409 ARTIFACT_NOT_READY` |
 | DELETE | `/preparations/{id}` | Закрыть доступ и назначить очистку, ответ `204` |
-| GET | `/regions` | Краткие записи всех совместимых активных карт |
-| GET | `/regions/search?q=...` | Поиск по названию или топониму с краткими записями карт |
-| GET | `/regions/{regionId}/versions/{regionVersion}` | Полные метаданные и покрытие указанной версии |
-| GET | `/regions/{digest}.zip` | Полный ZIP или диапазон байтов по SHA‑256 |
+| GET, HEAD | `/regions` | Краткие записи всех совместимых активных карт |
+| GET, HEAD | `/regions/search?q=...` | Поиск по названию или топониму с краткими записями карт |
+| GET, HEAD | `/regions/{regionId}/versions/{regionVersion}` | Полные метаданные и покрытие указанной версии |
+| GET, HEAD | `/regions/{digest}.zip` | Полный ZIP или диапазон байтов по SHA‑256 |
+
+`HEAD` выполняет те же проверки доступа и доступности ресурса, что `GET`,
+и возвращает заголовки без тела. Каталог изменяется операторскими командами.
 
 Клиент создаёт UUID и независимый токен из 32 случайных байт, кодирует токен
 в base64url без заполнения и передаёт его в `Authorization: Bearer …`. У каталога
@@ -497,8 +500,26 @@ TrailSnap один раз передаёт исходный GPX по HTTPS, за
 `PUT` владельца получает `410 REQUEST_DELETED`, а после истечения окна запрос
 с исходным временем получает `410 REQUEST_EXPIRED`. Новое действие пользователя
 получает новый UUID. Чтение отсутствующего, чужого, удалённого и истёкшего задания
-возвращает `404 NOT_FOUND`. ZIP выдаётся с `Content-Length`, сильным `ETag`
-по SHA‑256 и поддержкой одиночного диапазона `Range` и `If-Range`.
+возвращает `404 NOT_FOUND`.
+
+### Скачивание и докачка ZIP
+
+Правила одинаковы для публичного ZIP региона и приватного ZIP задания.
+Ответы выдачи содержат `Content-Length`, `Accept-Ranges: bytes`,
+`Last-Modified` и сильный `ETag` с SHA‑256 в кавычках.
+
+| Запрос | Ответ |
+|---|---|
+| `HEAD`, в том числе с `Range` | `200`, размер и валидаторы полного ZIP без тела |
+| `GET` без `Range` | `200`, полный ZIP |
+| `GET` с одним диапазоном `bytes=0-127`, `bytes=128-` или `bytes=-128` | `206`, выбранные байты, их размер и `Content-Range` |
+| Одиночный диапазон с совпавшим `If-Range` | `206`. В `If-Range` принимается исходный сильный `ETag` или точное значение `Last-Modified` |
+| Диапазон с несовпавшим `If-Range` или несколько диапазонов | `200`, полный ZIP. Сохраните его с начала |
+| Некорректный одиночный диапазон | `400 INVALID_REQUEST` |
+| Одиночный диапазон за концом ZIP | `416 INVALID_REQUEST` и `Content-Range: bytes */<размер>` |
+
+При докачке дописывайте ответ только при `206` с ожидаемым смещением
+в `Content-Range`. После загрузки сверьте размер и SHA‑256 с метаданными карты.
 
 Для Maps выделены отдельная SQLite-база, фоновый поток и лимиты. Два GPX могут
 приниматься одновременно и четыре ZIP — одновременно выдаваться. Значения
@@ -531,6 +552,8 @@ map_requested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 curl -fsS -X PUT "$maps/preparations/$map_job" \
   -H "Authorization: Bearer $map_token" \
   -H "X-Preparation-Requested-At: $map_requested_at" \
+  -H 'X-Maps-Coverage: geojson' \
+  -H 'X-Maps-Region-Profile: extended-v1' \
   -H 'Content-Type: application/xml' --data-binary @route.gpx
 
 curl -fsS "$maps/preparations/$map_job" -H "Authorization: Bearer $map_token"
@@ -544,6 +567,17 @@ curl -fsS "$maps/preparations/$map_job" -H "Authorization: Bearer $map_token"
 curl -fsS "$maps/preparations/$map_job/artifacts/map" \
   -H "Authorization: Bearer $map_token" -o map.zip
 shasum -a 256 map.zip
+```
+
+Для запроса диапазона подставьте SHA‑256 ранее скачиваемой карты в переменную
+`map_sha256`. Пример сохраняет ответ отдельно от имеющегося файла.
+
+```sh
+curl -sS -D map-part.headers -o map-part.zip \
+  "$maps/preparations/$map_job/artifacts/map" \
+  -H "Authorization: Bearer $map_token" \
+  -H 'Range: bytes=128-' \
+  -H "If-Range: \"$map_sha256\""
 ```
 
 ### Автоматическая сборка и каталог

@@ -3,7 +3,7 @@
   "info": {
     "title": "WarpBuster Maps API",
     "version": "1.0.0",
-    "description": "Офлайн-карта для маршрута GPX. Если готового региона нет, сервер собирает ZIP из данных поставщиков в том же задании. Отправьте исходный GPX, дождитесь `READY` и скачайте ZIP по `map.downloadPath`.\n\nПри сборке по запросу ZIP содержит подложку Protomaps, горизонтали Copernicus DEM GLO‑30 и вершины из OSM. По умолчанию сервер выбирает последнюю совместимую глобальную сборку Protomaps v4. Файл `metadata.json` в ZIP содержит версию подложки и время снимка OSM в UTC. Подписи высот берутся из тегов `ele`. Для запроса вершин к Overpass отводится до 60 секунд в рамках 120 секунд на сборку. Поставщикам передаются только границы области или номера тайлов. Клиент накладывает исходный GPX отдельно.\n\nДля `Test Request` создайте UUID, токен из 32 случайных байт в base64url без `=` и укажите текущее время UTC в `X-Preparation-Requested-At`. Вставьте токен в раздел Authentication без префикса `Bearer`. При повторном `PUT` используйте тот же UUID, токен, исходное время и байты GPX.\n\nВ рабочем окружении используйте HTTPS. Готовые регионы ускоряют подготовку. Заранее наполненный каталог не требуется."
+    "description": "Офлайн-карта для маршрута GPX. Сервер ищет подходящий регион, затем готовый ZIP коридора совместимого профиля с полным покрытием буфера 1 км. При промахе он собирает ZIP в том же задании. Отправьте исходный GPX, дождитесь `READY` и скачайте ZIP по `map.downloadPath`.\n\nПри сборке по запросу ZIP содержит подложку Protomaps, горизонтали Copernicus DEM GLO‑30 и вершины из OSM. По умолчанию сервер выбирает последнюю совместимую глобальную сборку Protomaps v4. Файл `metadata.json` в ZIP содержит версию подложки и время снимка OSM в UTC. Подписи высот берутся из тегов `ele`. Для запроса вершин к Overpass отводится до 60 секунд в рамках 120 секунд на сборку. Поставщикам передаются только границы области или номера тайлов. Клиент накладывает исходный GPX отдельно.\n\nДля `Test Request` создайте UUID, токен из 32 случайных байт в base64url без `=` и укажите текущее время UTC в `X-Preparation-Requested-At`. Вставьте токен в раздел Authentication без префикса `Bearer`. При повторном `PUT` используйте тот же UUID, токен, исходное время, согласованные возможности и байты GPX. Для крупных полигональных пакетов передайте оба заголовка `X-Maps-Coverage: geojson` и `X-Maps-Region-Profile: extended-v1`.\n\nВ рабочем окружении используйте HTTPS. Готовые регионы ускоряют подготовку. Заранее наполненный каталог не требуется.\n\nКаталог, сведения о версиях и публичные ZIP доступны без токена. Публикация, откат и снятие региона выполняются операторскими командами."
   },
   "servers": [
     {
@@ -36,7 +36,7 @@
           "Задания"
         ],
         "summary": "Подготовить карту по GPX",
-        "description": "Потоковый приём до 20 МиБ и 100 000 точек. Допустим один непрерывный трек или маршрут. Точный повтор возвращает существующее задание. Согласованные возможности клиента сохраняются при приёме и должны совпадать при повторе. Вокруг линии GPX строится буфер 1 000 м. Если ни один совместимый регион не покрывает этот буфер, начинается подготовка нового коридора. Окно действует 24 часа от времени в заголовке.",
+        "description": "Потоковый приём до 20 МиБ и 100 000 точек. Допустим один непрерывный трек или маршрут. Точный повтор возвращает существующее задание. Согласованные возможности клиента сохраняются при приёме и должны совпадать при повторе. Вокруг линии GPX строится буфер 1 000 м. Сначала WarpBuster ищет опубликованный регион, затем готовый ZIP коридора того же профиля. При отсутствии пакета с полным покрытием буфера начинается сборка. Окно действует 24 часа от времени в заголовке.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestedAt"
@@ -130,8 +130,69 @@
                         "algorithmVersion": "wgs84-aeqd-round-v1",
                         "bufferMeters": 1000,
                         "arcSegmentsPerQuadrant": 64
+                      },
+                      "requiredCoverage": {
+                        "kind": "CORRIDOR",
+                        "bbox": [
+                          9.98732,
+                          44.991,
+                          10.01268,
+                          45.01
+                        ],
+                        "geometry": {
+                          "type": "Polygon",
+                          "coordinates": [
+                            [
+                              [
+                                9.98732,
+                                45
+                              ],
+                              [
+                                9.99103,
+                                44.99364
+                              ],
+                              [
+                                10,
+                                44.991
+                              ],
+                              [
+                                10.00897,
+                                44.99364
+                              ],
+                              [
+                                10.01268,
+                                45
+                              ],
+                              [
+                                10.01268,
+                                45.001
+                              ],
+                              [
+                                10.00897,
+                                45.00736
+                              ],
+                              [
+                                10,
+                                45.01
+                              ],
+                              [
+                                9.99103,
+                                45.00736
+                              ],
+                              [
+                                9.98732,
+                                45.001
+                              ],
+                              [
+                                9.98732,
+                                45
+                              ]
+                            ]
+                          ]
+                        }
                       }
-                    }
+                    },
+                    "summary": "Синтетический ответ READY с упрощённой геометрией буфера"
                   }
                 }
               }
@@ -378,9 +439,69 @@
                         "algorithmVersion": "wgs84-aeqd-round-v1",
                         "bufferMeters": 1000,
                         "arcSegmentsPerQuadrant": 64
+                      },
+                      "requiredCoverage": {
+                        "kind": "CORRIDOR",
+                        "bbox": [
+                          9.98732,
+                          44.991,
+                          10.01268,
+                          45.01
+                        ],
+                        "geometry": {
+                          "type": "Polygon",
+                          "coordinates": [
+                            [
+                              [
+                                9.98732,
+                                45
+                              ],
+                              [
+                                9.99103,
+                                44.99364
+                              ],
+                              [
+                                10,
+                                44.991
+                              ],
+                              [
+                                10.00897,
+                                44.99364
+                              ],
+                              [
+                                10.01268,
+                                45
+                              ],
+                              [
+                                10.01268,
+                                45.001
+                              ],
+                              [
+                                10.00897,
+                                45.00736
+                              ],
+                              [
+                                10,
+                                45.01
+                              ],
+                              [
+                                9.99103,
+                                45.00736
+                              ],
+                              [
+                                9.98732,
+                                45.001
+                              ],
+                              [
+                                9.98732,
+                                45
+                              ]
+                            ]
+                          ]
+                        }
                       }
                     },
-                    "summary": "Карта, собранная по запросу (синтетический пример)"
+                    "summary": "Синтетический ответ READY с упрощённой геометрией буфера"
                   },
                   "failed": {
                     "value": {
@@ -423,6 +544,35 @@
             "$ref": "#/components/responses/Unavailable"
           }
         }
+      },
+      "head": {
+        "operationId": "headPreparation",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Проверить доступность задания",
+        "description": "Выполняет те же проверки, что GET, и возвращает заголовки без тела.",
+        "responses": {
+          "200": {
+            "description": "Текущее состояние задания.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          },
+          "404": {
+            "description": "Задание или архив недоступны."
+          },
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          }
+        }
       }
     },
     "/preparations/{id}/artifacts/map": {
@@ -437,7 +587,7 @@
           "Задания"
         ],
         "summary": "Скачать ZIP задания",
-        "description": "Скачайте ZIP после `READY`. При докачке передайте `Range` и прежний `ETag` в `If-Range`. Ответ `HEAD` содержит те же метаданные файла.",
+        "description": "Скачивание доступно владельцу задания после READY. ZIP выдаётся целиком с кодом 200. Корректный одиночный Range возвращает 206 и Content-Range. Устаревший If-Range возвращает 200 и полный архив. HEAD возвращает метаданные полного ZIP без тела.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Range"
@@ -455,6 +605,12 @@
               },
               "Content-Length": {
                 "$ref": "#/components/headers/ContentLength"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
               }
             },
             "content": {
@@ -477,6 +633,12 @@
               },
               "Content-Range": {
                 "$ref": "#/components/headers/ContentRange"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
               }
             },
             "content": {
@@ -548,9 +710,99 @@
             "$ref": "#/components/responses/Unavailable"
           }
         }
+      },
+      "head": {
+        "operationId": "headPreparedMap",
+        "tags": [
+          "Задания"
+        ],
+        "summary": "Получить заголовки ZIP задания",
+        "description": "Возвращает заголовки полного ZIP без тела. Range и If-Range игнорируются.",
+        "responses": {
+          "200": {
+            "description": "Размер и валидаторы полного ZIP. Тело отсутствует.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
+              }
+            }
+          },
+          "404": {
+            "description": "Задание или архив недоступны."
+          },
+          "409": {
+            "description": "Карта ещё недоступна."
+          },
+          "429": {
+            "description": "Исчерпан лимит загрузок, скачиваний или очереди.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          },
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          }
+        }
       }
     },
     "/regions": {
+      "parameters": [
+        {
+          "name": "X-Maps-Coverage",
+          "in": "header",
+          "required": false,
+          "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "geojson"
+            ]
+          },
+          "example": "geojson",
+          "x-disabled": false
+        },
+        {
+          "name": "X-Maps-Region-Profile",
+          "in": "header",
+          "required": false,
+          "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "extended-v1"
+            ]
+          },
+          "example": "extended-v1",
+          "x-disabled": false
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Необязательный поисковый текст для совместимости. Пустое значение возвращает список. Для новых интеграций используйте /regions/search.",
+          "schema": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "x-disabled": true
+        }
+      ],
       "get": {
         "operationId": "listRegions",
         "tags": [
@@ -669,40 +921,101 @@
             }
           }
         },
-        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать. Полные метаданные и покрытие доступны по detailsUrl, архив — по url. Без поискового текста ответ содержит corridorPolicy, в том числе при пустом каталоге.",
-        "parameters": [
-          {
-            "name": "X-Maps-Coverage",
-            "in": "header",
-            "required": false,
-            "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "geojson"
-              ]
-            },
-            "example": "geojson",
-            "x-disabled": false
+        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать. Полные метаданные и покрытие доступны по detailsUrl, архив — по url. Без поискового текста ответ содержит corridorPolicy, в том числе при пустом каталоге."
+      },
+      "head": {
+        "operationId": "headRegions",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Проверить доступность списка регионов",
+        "description": "Выполняет те же проверки, что GET, и возвращает заголовки без тела.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Все совместимые активные регионы и адреса их ZIP.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           },
-          {
-            "name": "X-Maps-Region-Profile",
-            "in": "header",
-            "required": false,
-            "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "extended-v1"
-              ]
-            },
-            "example": "extended-v1",
-            "x-disabled": false
+          "400": {
+            "description": "Некорректный UTF‑8 или процентная кодировка, повтор параметра q либо превышение длины.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
+          },
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           }
-        ]
+        }
       }
     },
     "/regions/search": {
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Одно значение UTF‑8 длиной до 120 символов. Поддерживаются совпадение полного названия и префиксы слов.",
+          "schema": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "example": "Терскол"
+        },
+        {
+          "name": "X-Maps-Coverage",
+          "in": "header",
+          "required": false,
+          "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "geojson"
+            ]
+          },
+          "example": "geojson",
+          "x-disabled": false
+        },
+        {
+          "name": "X-Maps-Region-Profile",
+          "in": "header",
+          "required": false,
+          "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "extended-v1"
+            ]
+          },
+          "example": "extended-v1",
+          "x-disabled": false
+        }
+      ],
       "get": {
         "operationId": "searchRegions",
         "tags": [
@@ -810,51 +1123,82 @@
             }
           }
         },
-        "description": "Ищет по названию карты, региону и топонимам внутри покрытия. Результаты учитывают возможности клиента. Пустой или пробельный запрос возвращает каталог. Полные метаданные и покрытие доступны по detailsUrl, архив — по url.",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "description": "Одно значение UTF‑8 длиной до 120 символов. Поддерживаются совпадение полного названия и префиксы слов.",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "example": "Терскол"
+        "description": "Ищет по названию карты, региону и топонимам внутри покрытия. Результаты учитывают возможности клиента. Пустой или пробельный запрос возвращает каталог. Полные метаданные и покрытие доступны по detailsUrl, архив — по url."
+      },
+      "head": {
+        "operationId": "headRegionSearch",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Проверить запрос поиска регионов",
+        "description": "Выполняет те же проверки, что GET, и возвращает заголовки без тела.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Совместимые карты в порядке релевантности.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           },
-          {
-            "name": "X-Maps-Coverage",
-            "in": "header",
-            "required": false,
-            "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "geojson"
-              ]
-            },
-            "example": "geojson",
-            "x-disabled": false
+          "400": {
+            "description": "Некорректный UTF‑8 или процентная кодировка, повтор параметра q либо превышение длины.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           },
-          {
-            "name": "X-Maps-Region-Profile",
-            "in": "header",
-            "required": false,
-            "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "extended-v1"
-              ]
-            },
-            "example": "extended-v1",
-            "x-disabled": false
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           }
-        ]
+        }
       }
     },
     "/regions/{regionId}/versions/{regionVersion}": {
+      "parameters": [
+        {
+          "name": "regionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "example": "ru-kb"
+        },
+        {
+          "name": "regionVersion",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
       "get": {
         "operationId": "getRegionVersion",
         "tags": [
@@ -863,28 +1207,6 @@
         "summary": "Получить полные метаданные и покрытие версии",
         "description": "Путь detailsUrl из каталога или поиска указывает на конкретную опубликованную версию.",
         "security": [],
-        "parameters": [
-          {
-            "name": "regionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-            },
-            "example": "ru-kb"
-          },
-          {
-            "name": "regionVersion",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "example": 1
-          }
-        ],
         "responses": {
           "200": {
             "description": "Метаданные региона и покрытие этой версии.",
@@ -928,9 +1250,46 @@
             "$ref": "#/components/responses/Unavailable"
           }
         }
+      },
+      "head": {
+        "operationId": "headRegionVersion",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Проверить доступность версии региона",
+        "description": "Выполняет те же проверки, что GET, и возвращает заголовки без тела.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Метаданные региона и покрытие этой версии."
+          },
+          "404": {
+            "description": "Задание или архив недоступны."
+          },
+          "503": {
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          }
+        }
       }
     },
     "/regions/{digest}.zip": {
+      "parameters": [
+        {
+          "name": "digest",
+          "in": "path",
+          "required": true,
+          "description": "SHA‑256 из ответа каталога. Ранее выданный URL доступен минимум семь суток после замены или снятия версии с публикации.",
+          "schema": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "example": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f"
+        }
+      ],
       "get": {
         "operationId": "downloadRegion",
         "tags": [
@@ -939,16 +1298,6 @@
         "summary": "Скачать регион из каталога",
         "security": [],
         "parameters": [
-          {
-            "name": "digest",
-            "in": "path",
-            "required": true,
-            "description": "SHA‑256 из ответа каталога. Ранее выданный URL доступен минимум семь суток после замены или снятия версии с публикации.",
-            "schema": {
-              "$ref": "#/components/schemas/Sha256"
-            },
-            "example": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f"
-          },
           {
             "$ref": "#/components/parameters/Range"
           },
@@ -965,6 +1314,12 @@
               },
               "Content-Length": {
                 "$ref": "#/components/headers/ContentLength"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
               }
             },
             "content": {
@@ -987,6 +1342,12 @@
               },
               "Content-Range": {
                 "$ref": "#/components/headers/ContentRange"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
               }
             },
             "content": {
@@ -1042,47 +1403,53 @@
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
-        }
+        },
+        "description": "ZIP выдаётся целиком с кодом 200. Корректный одиночный Range возвращает 206 и Content-Range. Устаревший If-Range возвращает 200 и полный архив. HEAD возвращает метаданные полного ZIP без тела."
       },
       "head": {
         "operationId": "headRegion",
         "tags": [
           "Каталог"
         ],
-        "summary": "Проверить метаданные регионального ZIP",
+        "summary": "Получить заголовки ZIP региона",
+        "description": "Возвращает заголовки полного ZIP без тела. Range и If-Range игнорируются.",
         "security": [],
-        "parameters": [
-          {
-            "name": "digest",
-            "in": "path",
-            "required": true,
-            "description": "SHA‑256 из ответа каталога. Ранее выданный URL доступен минимум семь суток после замены или снятия версии с публикации.",
-            "schema": {
-              "$ref": "#/components/schemas/Sha256"
-            },
-            "example": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f"
-          }
-        ],
         "responses": {
           "200": {
-            "description": "Размер ZIP и сильный ETag.",
+            "description": "Размер и валидаторы полного ZIP. Тело отсутствует.",
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
               },
               "Content-Length": {
                 "$ref": "#/components/headers/ContentLength"
+              },
+              "Accept-Ranges": {
+                "$ref": "#/components/headers/AcceptRanges"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/LastModified"
               }
             }
           },
           "404": {
-            "$ref": "#/components/responses/NotFound"
+            "description": "Задание или архив недоступны."
           },
           "429": {
-            "$ref": "#/components/responses/RateLimited"
+            "description": "Исчерпан лимит загрузок, скачиваний или очереди.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
           },
           "503": {
-            "$ref": "#/components/responses/Unavailable"
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            }
           }
         }
       }
@@ -1122,24 +1489,20 @@
       "Range": {
         "name": "Range",
         "in": "header",
-        "description": "Необязательный одиночный диапазон байтов.",
+        "description": "Одиночный диапазон байтов, например bytes=0-127, bytes=128- или bytes=-128. При нескольких диапазонах возвращается полный ZIP.",
         "schema": {
-          "type": "string",
-          "examples": [
-            "bytes=128-"
-          ]
-        }
+          "type": "string"
+        },
+        "x-disabled": true
       },
       "IfRange": {
         "name": "If-Range",
         "in": "header",
-        "description": "Сильный ETag ранее скачанной версии.",
+        "description": "Передайте прежний сильный ETag в кавычках или точное значение Last-Modified, если передаёте Range. При несовпадении возвращается полный ZIP с кодом 200. Без Range заголовок игнорируется.",
         "schema": {
-          "type": "string",
-          "examples": [
-            "\"33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f\""
-          ]
-        }
+          "type": "string"
+        },
+        "x-disabled": true
       }
     },
     "headers": {
@@ -1169,6 +1532,19 @@
         "schema": {
           "type": "string",
           "example": "\"33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f\""
+        }
+      },
+      "AcceptRanges": {
+        "description": "Единица диапазонов ZIP.",
+        "schema": {
+          "type": "string",
+          "const": "bytes"
+        }
+      },
+      "LastModified": {
+        "description": "Время изменения выданного файла в формате HTTP-date.",
+        "schema": {
+          "type": "string"
         }
       }
     },
