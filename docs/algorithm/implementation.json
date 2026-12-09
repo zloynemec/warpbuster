@@ -6,7 +6,7 @@
     "python_implementation": "CPython",
     "python_version": "3.14.7"
   },
-  "source_digest_sha256": "eeb55391021e63870fe2e450efbc627492bd7b5e2631dacfdd32d3b40896b73f",
+  "source_digest_sha256": "a3e762a7de07aa984055eafdaddbb2c5c5a50ed30e0541f62536f32a8d9731b7",
   "scope": {
     "python_roots": [
       "src/warpbuster",
@@ -47,9 +47,9 @@
     "resources": "Verbatim local JS, configuration and template sources; no JS control-flow analysis is claimed"
   },
   "counts": {
-    "python_modules": 133,
-    "symbols": 1271,
-    "decision_points": 9960,
+    "python_modules": 134,
+    "symbols": 1279,
+    "decision_points": 10020,
     "resources": 17
   },
   "modules": [
@@ -231005,14 +231005,14 @@
     },
     {
       "path": "web/backend/warpbuster_web/admin/__main__.py",
-      "sha256": "55c48b8f97d48528562fb09361d3236163fbb28ecd0a573d359e0f1b3c1d9c22",
+      "sha256": "e60da3c4d1c822dbf83ef46089b12293c9191ac09023157499cac6a24300c636",
       "description": "Command-line entry point for offline production maintenance.",
       "symbols": [
         {
           "id": "web/backend/warpbuster_web/admin/__main__.py::parser",
           "kind": "FunctionDef",
           "line": 13,
-          "end_line": 26,
+          "end_line": 29,
           "description": null,
           "decorators": [],
           "arguments": "",
@@ -231023,8 +231023,8 @@
         {
           "id": "web/backend/warpbuster_web/admin/__main__.py::main",
           "kind": "FunctionDef",
-          "line": 29,
-          "end_line": 40,
+          "line": 32,
+          "end_line": 48,
           "description": null,
           "decorators": [],
           "arguments": "argv: list[str] | None=None",
@@ -231035,57 +231035,69 @@
       ],
       "decision_points": [
         {
-          "node": 33,
+          "node": 36,
           "kind": "Try",
-          "line": 31,
+          "line": 34,
           "python": "handlers, orelse and finalbody are recorded in program"
         },
         {
-          "node": 58,
+          "node": 65,
           "kind": "If",
-          "line": 32,
+          "line": 35,
           "python": "args.action == 'purge-tracks'"
         },
         {
-          "node": 102,
-          "kind": "Compare",
-          "line": 32,
-          "python": "args.action == 'purge-tracks'"
-        },
-        {
-          "node": 212,
-          "kind": "Compare",
-          "line": 33,
-          "python": "args.confirm == 'DELETE'"
-        },
-        {
-          "node": 216,
+          "node": 120,
           "kind": "Compare",
           "line": 35,
+          "python": "args.action == 'purge-tracks'"
+        },
+        {
+          "node": 252,
+          "kind": "Compare",
+          "line": 36,
           "python": "args.confirm == 'DELETE'"
         },
         {
-          "node": 59,
+          "node": 122,
+          "kind": "If",
+          "line": 37,
+          "python": "args.action == 'purge-osm-cache'"
+        },
+        {
+          "node": 179,
+          "kind": "Compare",
+          "line": 37,
+          "python": "args.action == 'purge-osm-cache'"
+        },
+        {
+          "node": 278,
+          "kind": "Compare",
+          "line": 38,
+          "python": "args.confirm == 'DELETE'"
+        },
+        {
+          "node": 66,
           "kind": "ExceptHandler",
-          "line": 36,
+          "line": 44,
           "python": "AdminError"
         },
         {
           "node": 10,
           "kind": "If",
-          "line": 43,
+          "line": 51,
           "python": "__name__ == '__main__'"
         },
         {
-          "node": 37,
+          "node": 40,
           "kind": "Compare",
-          "line": 43,
+          "line": 51,
           "python": "__name__ == '__main__'"
         },
         {
-          "node": 38,
+          "node": 41,
           "kind": "Raise",
-          "line": 44,
+          "line": 52,
           "python": "raise SystemExit(main())"
         }
       ],
@@ -231250,8 +231262,34 @@
                 }
               },
               {
-                "kind": "Return",
+                "kind": "Assign",
                 "line": 26,
+                "targets": [
+                  {
+                    "python": "sources"
+                  }
+                ],
+                "value": {
+                  "python": "actions.add_parser('prepare-map-sources', help='prepare pinned regional map inputs')"
+                }
+              },
+              {
+                "kind": "Expr",
+                "line": 27,
+                "value": {
+                  "python": "sources.add_argument('--manifest', type=Path, required=True)"
+                }
+              },
+              {
+                "kind": "Expr",
+                "line": 28,
+                "value": {
+                  "python": "sources.add_argument('--source-dir', type=Path)"
+                }
+              },
+              {
+                "kind": "Return",
+                "line": 29,
                 "value": {
                   "python": "command"
                 }
@@ -231265,7 +231303,7 @@
           },
           {
             "kind": "FunctionDef",
-            "line": 29,
+            "line": 32,
             "name": "main",
             "args": {
               "python": "argv: list[str] | None=None"
@@ -231273,7 +231311,7 @@
             "body": [
               {
                 "kind": "Assign",
-                "line": 30,
+                "line": 33,
                 "targets": [
                   {
                     "python": "args"
@@ -231285,18 +231323,18 @@
               },
               {
                 "kind": "Try",
-                "line": 31,
+                "line": 34,
                 "body": [
                   {
                     "kind": "If",
-                    "line": 32,
+                    "line": 35,
                     "test": {
                       "python": "args.action == 'purge-tracks'"
                     },
                     "body": [
                       {
                         "kind": "Assign",
-                        "line": 33,
+                        "line": 36,
                         "targets": [
                           {
                             "python": "result"
@@ -231309,16 +231347,52 @@
                     ],
                     "orelse": [
                       {
-                        "kind": "Assign",
-                        "line": 35,
-                        "targets": [
+                        "kind": "If",
+                        "line": 37,
+                        "test": {
+                          "python": "args.action == 'purge-osm-cache'"
+                        },
+                        "body": [
                           {
-                            "python": "result"
+                            "kind": "Assign",
+                            "line": 38,
+                            "targets": [
+                              {
+                                "python": "result"
+                              }
+                            ],
+                            "value": {
+                              "python": "purge_osm_cache(args.data_dir, confirm=args.confirm == 'DELETE')"
+                            }
                           }
                         ],
-                        "value": {
-                          "python": "purge_osm_cache(args.data_dir, confirm=args.confirm == 'DELETE')"
-                        }
+                        "orelse": [
+                          {
+                            "kind": "ImportFrom",
+                            "line": 40,
+                            "module": "map_sources",
+                            "names": [
+                              {
+                                "python": "prepare_map_sources"
+                              }
+                            ],
+                            "level": 1
+                          },
+                          {
+                            "kind": "Expr",
+                            "line": 42,
+                            "value": {
+                              "python": "print(json.dumps(prepare_map_sources(args.data_dir, args.manifest, args.source_dir)))"
+                            }
+                          },
+                          {
+                            "kind": "Return",
+                            "line": 43,
+                            "value": {
+                              "python": "0"
+                            }
+                          }
+                        ]
                       }
                     ]
                   }
@@ -231326,7 +231400,7 @@
                 "handlers": [
                   {
                     "kind": "ExceptHandler",
-                    "line": 36,
+                    "line": 44,
                     "type": {
                       "python": "AdminError"
                     },
@@ -231334,14 +231408,14 @@
                     "body": [
                       {
                         "kind": "Expr",
-                        "line": 37,
+                        "line": 45,
                         "value": {
                           "python": "print(json.dumps({'status': 'refused', 'error': str(error)}))"
                         }
                       },
                       {
                         "kind": "Return",
-                        "line": 38,
+                        "line": 46,
                         "value": {
                           "python": "2"
                         }
@@ -231354,14 +231428,14 @@
               },
               {
                 "kind": "Expr",
-                "line": 39,
+                "line": 47,
                 "value": {
                   "python": "print(json.dumps(result.as_dict(), sort_keys=True))"
                 }
               },
               {
                 "kind": "Return",
-                "line": 40,
+                "line": 48,
                 "value": {
                   "python": "0"
                 }
@@ -231375,14 +231449,14 @@
           },
           {
             "kind": "If",
-            "line": 43,
+            "line": 51,
             "test": {
               "python": "__name__ == '__main__'"
             },
             "body": [
               {
                 "kind": "Raise",
-                "line": 44,
+                "line": 52,
                 "exc": {
                   "python": "SystemExit(main())"
                 },
@@ -233902,6 +233976,1519 @@
             "returns": {
               "python": "Iterator[None]"
             },
+            "type_params": []
+          }
+        ]
+      }
+    },
+    {
+      "path": "web/backend/warpbuster_web/admin/map_sources.py",
+      "sha256": "ba3819f4cdd08b99517fa3bff47e246b8a8d4c41ddabda27041cefeb882f318d",
+      "description": "Prepare immutable regional-map inputs for an operator-selected region.",
+      "symbols": [
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_json_bytes",
+          "kind": "FunctionDef",
+          "line": 27,
+          "end_line": 30,
+          "description": null,
+          "decorators": [],
+          "arguments": "value",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_validated_spec",
+          "kind": "FunctionDef",
+          "line": 33,
+          "end_line": 50,
+          "description": null,
+          "decorators": [],
+          "arguments": "spec_path",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_stage_source",
+          "kind": "FunctionDef",
+          "line": 53,
+          "end_line": 65,
+          "description": null,
+          "decorators": [],
+          "arguments": "entry, target, source_dir",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_check_sources",
+          "kind": "FunctionDef",
+          "line": 68,
+          "end_line": 76,
+          "description": null,
+          "decorators": [],
+          "arguments": "spec, directory",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_feature",
+          "kind": "FunctionDef",
+          "line": 79,
+          "end_line": 98,
+          "description": null,
+          "decorators": [],
+          "arguments": "path, identifier, expected",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_region_geojson",
+          "kind": "FunctionDef",
+          "line": 101,
+          "end_line": 108,
+          "description": null,
+          "decorators": [],
+          "arguments": "spec, directory",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::_check_osm_header",
+          "kind": "FunctionDef",
+          "line": 111,
+          "end_line": 115,
+          "description": null,
+          "decorators": [],
+          "arguments": "spec, directory",
+          "returns": null
+        },
+        {
+          "id": "web/backend/warpbuster_web/admin/map_sources.py::prepare_map_sources",
+          "kind": "FunctionDef",
+          "line": 118,
+          "end_line": 157,
+          "description": "Atomically store a checksummed set and validate it on repeat runs.",
+          "decorators": [],
+          "arguments": "data_dir: Path, spec_path: Path, source_dir: Path | None=None",
+          "returns": null
+        }
+      ],
+      "decision_points": [
+        {
+          "node": 48,
+          "kind": "If",
+          "line": 35,
+          "python": "not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', spec['regionId'])"
+        },
+        {
+          "node": 94,
+          "kind": "Raise",
+          "line": 36,
+          "python": "raise ValueError('invalid region id')"
+        },
+        {
+          "node": 49,
+          "kind": "For",
+          "line": 37,
+          "python": "role in SOURCE_FILES"
+        },
+        {
+          "node": 99,
+          "kind": "If",
+          "line": 40,
+          "python": "not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', entry['filename']) or url.scheme != 'https' or (not url.hostname) or (url.username is not None) or (not re.fullmatch('[0-9a-f]{64}', entry['sha256'])) or (type(entry['sizeBytes']) is not int) or (entry['sizeBytes'] <= 0)"
+        },
+        {
+          "node": 181,
+          "kind": "BoolOp",
+          "line": 41,
+          "python": "not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', entry['filename']) or url.scheme != 'https' or (not url.hostname) or (url.username is not None) or (not re.fullmatch('[0-9a-f]{64}', entry['sha256'])) or (type(entry['sizeBytes']) is not int) or (entry['sizeBytes'] <= 0)"
+        },
+        {
+          "node": 319,
+          "kind": "Compare",
+          "line": 42,
+          "python": "url.scheme != 'https'"
+        },
+        {
+          "node": 321,
+          "kind": "Compare",
+          "line": 44,
+          "python": "url.username is not None"
+        },
+        {
+          "node": 323,
+          "kind": "Compare",
+          "line": 46,
+          "python": "type(entry['sizeBytes']) is not int"
+        },
+        {
+          "node": 324,
+          "kind": "Compare",
+          "line": 47,
+          "python": "entry['sizeBytes'] <= 0"
+        },
+        {
+          "node": 182,
+          "kind": "Raise",
+          "line": 49,
+          "python": "raise ValueError(f'invalid pinned {role} source')"
+        },
+        {
+          "node": 52,
+          "kind": "If",
+          "line": 54,
+          "python": "source_dir is None"
+        },
+        {
+          "node": 104,
+          "kind": "Compare",
+          "line": 54,
+          "python": "source_dir is None"
+        },
+        {
+          "node": 111,
+          "kind": "While",
+          "line": 61,
+          "python": "(chunk := stream.read(min(CHUNK_BYTES, remaining + 1)))"
+        },
+        {
+          "node": 200,
+          "kind": "If",
+          "line": 63,
+          "python": "remaining < 0"
+        },
+        {
+          "node": 351,
+          "kind": "Compare",
+          "line": 63,
+          "python": "remaining < 0"
+        },
+        {
+          "node": 352,
+          "kind": "Raise",
+          "line": 64,
+          "python": "raise ValueError('source exceeds pinned size')"
+        },
+        {
+          "node": 55,
+          "kind": "For",
+          "line": 69,
+          "python": "(role, name) in SOURCE_FILES.items()"
+        },
+        {
+          "node": 118,
+          "kind": "If",
+          "line": 72,
+          "python": "path.stat().st_size != entry['sizeBytes']"
+        },
+        {
+          "node": 210,
+          "kind": "Compare",
+          "line": 72,
+          "python": "path.stat().st_size != entry['sizeBytes']"
+        },
+        {
+          "node": 211,
+          "kind": "Raise",
+          "line": 73,
+          "python": "raise ValueError(f'size mismatch for {role}')"
+        },
+        {
+          "node": 213,
+          "kind": "If",
+          "line": 75,
+          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
+        },
+        {
+          "node": 372,
+          "kind": "Compare",
+          "line": 75,
+          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
+        },
+        {
+          "node": 373,
+          "kind": "Raise",
+          "line": 76,
+          "python": "raise ValueError(f'SHA-256 mismatch for {role}')"
+        },
+        {
+          "node": 58,
+          "kind": "If",
+          "line": 81,
+          "python": "collection['type'] != 'FeatureCollection'"
+        },
+        {
+          "node": 125,
+          "kind": "Compare",
+          "line": 81,
+          "python": "collection['type'] != 'FeatureCollection'"
+        },
+        {
+          "node": 126,
+          "kind": "Raise",
+          "line": 82,
+          "python": "raise ValueError('expected a GeoBoundaries FeatureCollection')"
+        },
+        {
+          "node": 223,
+          "kind": "comprehension",
+          "line": 85,
+          "python": " for feature in collection['features'] if feature['properties'].get(identifier) == expected"
+        },
+        {
+          "node": 385,
+          "kind": "Compare",
+          "line": 86,
+          "python": "feature['properties'].get(identifier) == expected"
+        },
+        {
+          "node": 60,
+          "kind": "If",
+          "line": 88,
+          "python": "len(matches) != 1 or matches[0]['type'] != 'Feature'"
+        },
+        {
+          "node": 129,
+          "kind": "BoolOp",
+          "line": 88,
+          "python": "len(matches) != 1 or matches[0]['type'] != 'Feature'"
+        },
+        {
+          "node": 225,
+          "kind": "Compare",
+          "line": 88,
+          "python": "len(matches) != 1"
+        },
+        {
+          "node": 226,
+          "kind": "Compare",
+          "line": 88,
+          "python": "matches[0]['type'] != 'Feature'"
+        },
+        {
+          "node": 130,
+          "kind": "Raise",
+          "line": 89,
+          "python": "raise ValueError(f'expected exactly one feature for {identifier}={expected}')"
+        },
+        {
+          "node": 63,
+          "kind": "If",
+          "line": 92,
+          "python": "geometry.geom_type not in {'Polygon', 'MultiPolygon'} or geometry.is_empty or (not geometry.is_valid)"
+        },
+        {
+          "node": 135,
+          "kind": "BoolOp",
+          "line": 93,
+          "python": "geometry.geom_type not in {'Polygon', 'MultiPolygon'} or geometry.is_empty or (not geometry.is_valid)"
+        },
+        {
+          "node": 236,
+          "kind": "Compare",
+          "line": 93,
+          "python": "geometry.geom_type not in {'Polygon', 'MultiPolygon'}"
+        },
+        {
+          "node": 136,
+          "kind": "Raise",
+          "line": 97,
+          "python": "raise ValueError('invalid GeoBoundaries polygon')"
+        },
+        {
+          "node": 68,
+          "kind": "If",
+          "line": 106,
+          "python": "not district.covers(region)"
+        },
+        {
+          "node": 145,
+          "kind": "Raise",
+          "line": 107,
+          "python": "raise ValueError('region polygon is not covered by the district')"
+        },
+        {
+          "node": 151,
+          "kind": "If",
+          "line": 114,
+          "python": "header.get('osmosis_replication_timestamp') != spec['sources']['osm']['version']"
+        },
+        {
+          "node": 266,
+          "kind": "Compare",
+          "line": 114,
+          "python": "header.get('osmosis_replication_timestamp') != spec['sources']['osm']['version']"
+        },
+        {
+          "node": 267,
+          "kind": "Raise",
+          "line": 115,
+          "python": "raise ValueError('OSM PBF replication timestamp does not match the pinned version')"
+        },
+        {
+          "node": 74,
+          "kind": "Try",
+          "line": 120,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 164,
+          "kind": "If",
+          "line": 128,
+          "python": "not existing"
+        },
+        {
+          "node": 473,
+          "kind": "For",
+          "line": 131,
+          "python": "(role, name) in SOURCE_FILES.items()"
+        },
+        {
+          "node": 478,
+          "kind": "Try",
+          "line": 137,
+          "python": "handlers, orelse and finalbody are recorded in program"
+        },
+        {
+          "node": 679,
+          "kind": "ExceptHandler",
+          "line": 139,
+          "python": "OSError"
+        },
+        {
+          "node": 833,
+          "kind": "If",
+          "line": 140,
+          "python": "error.errno not in {errno.EEXIST, errno.ENOTEMPTY}"
+        },
+        {
+          "node": 949,
+          "kind": "Compare",
+          "line": 140,
+          "python": "error.errno not in {errno.EEXIST, errno.ENOTEMPTY}"
+        },
+        {
+          "node": 950,
+          "kind": "Raise",
+          "line": 141,
+          "python": "raise"
+        },
+        {
+          "node": 165,
+          "kind": "If",
+          "line": 143,
+          "python": "existing"
+        },
+        {
+          "node": 289,
+          "kind": "If",
+          "line": 146,
+          "python": "(destination / 'manifest.json').read_bytes() != manifest or (destination / 'region.geojson').read_bytes() != _region_geojson(spec, destination)"
+        },
+        {
+          "node": 482,
+          "kind": "BoolOp",
+          "line": 146,
+          "python": "(destination / 'manifest.json').read_bytes() != manifest or (destination / 'region.geojson').read_bytes() != _region_geojson(spec, destination)"
+        },
+        {
+          "node": 687,
+          "kind": "Compare",
+          "line": 146,
+          "python": "(destination / 'manifest.json').read_bytes() != manifest"
+        },
+        {
+          "node": 688,
+          "kind": "Compare",
+          "line": 146,
+          "python": "(destination / 'region.geojson').read_bytes() != _region_geojson(spec, destination)"
+        },
+        {
+          "node": 483,
+          "kind": "Raise",
+          "line": 149,
+          "python": "raise ValueError('prepared snapshot metadata has changed')"
+        },
+        {
+          "node": 166,
+          "kind": "ExceptHandler",
+          "line": 150,
+          "python": "(OSError, ValueError, KeyError, TypeError, RuntimeError, GEOSException)"
+        },
+        {
+          "node": 291,
+          "kind": "Raise",
+          "line": 151,
+          "python": "raise AdminError(f'cannot prepare regional map sources: {error}') from error"
+        }
+      ],
+      "program": {
+        "kind": "Module",
+        "body": [
+          {
+            "kind": "Expr",
+            "line": 1,
+            "value": {
+              "python": "'Prepare immutable regional-map inputs for an operator-selected region.'"
+            }
+          },
+          {
+            "kind": "Import",
+            "line": 3,
+            "names": [
+              {
+                "python": "errno"
+              }
+            ]
+          },
+          {
+            "kind": "Import",
+            "line": 4,
+            "names": [
+              {
+                "python": "hashlib"
+              }
+            ]
+          },
+          {
+            "kind": "Import",
+            "line": 5,
+            "names": [
+              {
+                "python": "json"
+              }
+            ]
+          },
+          {
+            "kind": "Import",
+            "line": 6,
+            "names": [
+              {
+                "python": "re"
+              }
+            ]
+          },
+          {
+            "kind": "Import",
+            "line": 7,
+            "names": [
+              {
+                "python": "urllib.request"
+              }
+            ]
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 8,
+            "module": "pathlib",
+            "names": [
+              {
+                "python": "Path"
+              }
+            ],
+            "level": 0
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 9,
+            "module": "tempfile",
+            "names": [
+              {
+                "python": "TemporaryDirectory"
+              }
+            ],
+            "level": 0
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 10,
+            "module": "urllib.parse",
+            "names": [
+              {
+                "python": "urlsplit"
+              }
+            ],
+            "level": 0
+          },
+          {
+            "kind": "Import",
+            "line": 12,
+            "names": [
+              {
+                "python": "osmium"
+              }
+            ]
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 13,
+            "module": "shapely.errors",
+            "names": [
+              {
+                "python": "GEOSException"
+              }
+            ],
+            "level": 0
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 14,
+            "module": "shapely.geometry",
+            "names": [
+              {
+                "python": "shape"
+              }
+            ],
+            "level": 0
+          },
+          {
+            "kind": "ImportFrom",
+            "line": 16,
+            "module": "cleanup",
+            "names": [
+              {
+                "python": "AdminError"
+              }
+            ],
+            "level": 1
+          },
+          {
+            "kind": "Assign",
+            "line": 18,
+            "targets": [
+              {
+                "python": "SOURCE_FILES"
+              }
+            ],
+            "value": {
+              "python": "{'district': 'district.geojson', 'region': 'boundaries.geojson', 'osm': 'source.osm.pbf'}"
+            }
+          },
+          {
+            "kind": "Assign",
+            "line": 23,
+            "targets": [
+              {
+                "python": "CHUNK_BYTES"
+              }
+            ],
+            "value": {
+              "python": "1024 * 1024"
+            }
+          },
+          {
+            "kind": "Assign",
+            "line": 24,
+            "targets": [
+              {
+                "python": "DOWNLOAD_TIMEOUT_SECONDS"
+              }
+            ],
+            "value": {
+              "python": "60"
+            }
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 27,
+            "name": "_json_bytes",
+            "args": {
+              "python": "value"
+            },
+            "body": [
+              {
+                "kind": "Return",
+                "line": 28,
+                "value": {
+                  "python": "(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\\n').encode()"
+                }
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 33,
+            "name": "_validated_spec",
+            "args": {
+              "python": "spec_path"
+            },
+            "body": [
+              {
+                "kind": "Assign",
+                "line": 34,
+                "targets": [
+                  {
+                    "python": "spec"
+                  }
+                ],
+                "value": {
+                  "python": "json.loads(spec_path.read_text())"
+                }
+              },
+              {
+                "kind": "If",
+                "line": 35,
+                "test": {
+                  "python": "not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', spec['regionId'])"
+                },
+                "body": [
+                  {
+                    "kind": "Raise",
+                    "line": 36,
+                    "exc": {
+                      "python": "ValueError('invalid region id')"
+                    },
+                    "cause": null
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "For",
+                "line": 37,
+                "target": {
+                  "python": "role"
+                },
+                "iter": {
+                  "python": "SOURCE_FILES"
+                },
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 38,
+                    "targets": [
+                      {
+                        "python": "entry"
+                      }
+                    ],
+                    "value": {
+                      "python": "spec['sources'][role]"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 39,
+                    "targets": [
+                      {
+                        "python": "url"
+                      }
+                    ],
+                    "value": {
+                      "python": "urlsplit(entry['url'])"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 40,
+                    "test": {
+                      "python": "not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]*', entry['filename']) or url.scheme != 'https' or (not url.hostname) or (url.username is not None) or (not re.fullmatch('[0-9a-f]{64}', entry['sha256'])) or (type(entry['sizeBytes']) is not int) or (entry['sizeBytes'] <= 0)"
+                    },
+                    "body": [
+                      {
+                        "kind": "Raise",
+                        "line": 49,
+                        "exc": {
+                          "python": "ValueError(f'invalid pinned {role} source')"
+                        },
+                        "cause": null
+                      }
+                    ],
+                    "orelse": []
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "Return",
+                "line": 50,
+                "value": {
+                  "python": "spec"
+                }
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 53,
+            "name": "_stage_source",
+            "args": {
+              "python": "entry, target, source_dir"
+            },
+            "body": [
+              {
+                "kind": "If",
+                "line": 54,
+                "test": {
+                  "python": "source_dir is None"
+                },
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 55,
+                    "targets": [
+                      {
+                        "python": "request"
+                      }
+                    ],
+                    "value": {
+                      "python": "urllib.request.Request(entry['url'], headers={'User-Agent': 'WarpBuster/0.1'})"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 56,
+                    "targets": [
+                      {
+                        "python": "stream"
+                      }
+                    ],
+                    "value": {
+                      "python": "urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS)"
+                    }
+                  }
+                ],
+                "orelse": [
+                  {
+                    "kind": "Assign",
+                    "line": 58,
+                    "targets": [
+                      {
+                        "python": "stream"
+                      }
+                    ],
+                    "value": {
+                      "python": "(source_dir / entry['filename']).open('rb')"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "With",
+                "line": 59,
+                "items": [
+                  {
+                    "python": "stream"
+                  },
+                  {
+                    "python": "target.open('wb') as output"
+                  }
+                ],
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 60,
+                    "targets": [
+                      {
+                        "python": "remaining"
+                      }
+                    ],
+                    "value": {
+                      "python": "entry['sizeBytes']"
+                    }
+                  },
+                  {
+                    "kind": "While",
+                    "line": 61,
+                    "test": {
+                      "python": "(chunk := stream.read(min(CHUNK_BYTES, remaining + 1)))"
+                    },
+                    "body": [
+                      {
+                        "kind": "AugAssign",
+                        "line": 62,
+                        "target": {
+                          "python": "remaining"
+                        },
+                        "op": {
+                          "kind": "Sub"
+                        },
+                        "value": {
+                          "python": "len(chunk)"
+                        }
+                      },
+                      {
+                        "kind": "If",
+                        "line": 63,
+                        "test": {
+                          "python": "remaining < 0"
+                        },
+                        "body": [
+                          {
+                            "kind": "Raise",
+                            "line": 64,
+                            "exc": {
+                              "python": "ValueError('source exceeds pinned size')"
+                            },
+                            "cause": null
+                          }
+                        ],
+                        "orelse": []
+                      },
+                      {
+                        "kind": "Expr",
+                        "line": 65,
+                        "value": {
+                          "python": "output.write(chunk)"
+                        }
+                      }
+                    ],
+                    "orelse": []
+                  }
+                ]
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 68,
+            "name": "_check_sources",
+            "args": {
+              "python": "spec, directory"
+            },
+            "body": [
+              {
+                "kind": "For",
+                "line": 69,
+                "target": {
+                  "python": "(role, name)"
+                },
+                "iter": {
+                  "python": "SOURCE_FILES.items()"
+                },
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 70,
+                    "targets": [
+                      {
+                        "python": "entry"
+                      }
+                    ],
+                    "value": {
+                      "python": "spec['sources'][role]"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 71,
+                    "targets": [
+                      {
+                        "python": "path"
+                      }
+                    ],
+                    "value": {
+                      "python": "directory / name"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 72,
+                    "test": {
+                      "python": "path.stat().st_size != entry['sizeBytes']"
+                    },
+                    "body": [
+                      {
+                        "kind": "Raise",
+                        "line": 73,
+                        "exc": {
+                          "python": "ValueError(f'size mismatch for {role}')"
+                        },
+                        "cause": null
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "With",
+                    "line": 74,
+                    "items": [
+                      {
+                        "python": "path.open('rb') as stream"
+                      }
+                    ],
+                    "body": [
+                      {
+                        "kind": "If",
+                        "line": 75,
+                        "test": {
+                          "python": "hashlib.file_digest(stream, 'sha256').hexdigest() != entry['sha256']"
+                        },
+                        "body": [
+                          {
+                            "kind": "Raise",
+                            "line": 76,
+                            "exc": {
+                              "python": "ValueError(f'SHA-256 mismatch for {role}')"
+                            },
+                            "cause": null
+                          }
+                        ],
+                        "orelse": []
+                      }
+                    ]
+                  }
+                ],
+                "orelse": []
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 79,
+            "name": "_feature",
+            "args": {
+              "python": "path, identifier, expected"
+            },
+            "body": [
+              {
+                "kind": "Assign",
+                "line": 80,
+                "targets": [
+                  {
+                    "python": "collection"
+                  }
+                ],
+                "value": {
+                  "python": "json.loads(path.read_bytes())"
+                }
+              },
+              {
+                "kind": "If",
+                "line": 81,
+                "test": {
+                  "python": "collection['type'] != 'FeatureCollection'"
+                },
+                "body": [
+                  {
+                    "kind": "Raise",
+                    "line": 82,
+                    "exc": {
+                      "python": "ValueError('expected a GeoBoundaries FeatureCollection')"
+                    },
+                    "cause": null
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "Assign",
+                "line": 83,
+                "targets": [
+                  {
+                    "python": "matches"
+                  }
+                ],
+                "value": {
+                  "python": "[feature for feature in collection['features'] if feature['properties'].get(identifier) == expected]"
+                }
+              },
+              {
+                "kind": "If",
+                "line": 88,
+                "test": {
+                  "python": "len(matches) != 1 or matches[0]['type'] != 'Feature'"
+                },
+                "body": [
+                  {
+                    "kind": "Raise",
+                    "line": 89,
+                    "exc": {
+                      "python": "ValueError(f'expected exactly one feature for {identifier}={expected}')"
+                    },
+                    "cause": null
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "Assign",
+                "line": 90,
+                "targets": [
+                  {
+                    "python": "feature"
+                  }
+                ],
+                "value": {
+                  "python": "matches[0]"
+                }
+              },
+              {
+                "kind": "Assign",
+                "line": 91,
+                "targets": [
+                  {
+                    "python": "geometry"
+                  }
+                ],
+                "value": {
+                  "python": "shape(feature['geometry'])"
+                }
+              },
+              {
+                "kind": "If",
+                "line": 92,
+                "test": {
+                  "python": "geometry.geom_type not in {'Polygon', 'MultiPolygon'} or geometry.is_empty or (not geometry.is_valid)"
+                },
+                "body": [
+                  {
+                    "kind": "Raise",
+                    "line": 97,
+                    "exc": {
+                      "python": "ValueError('invalid GeoBoundaries polygon')"
+                    },
+                    "cause": null
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "Return",
+                "line": 98,
+                "value": {
+                  "python": "(feature, geometry)"
+                }
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 101,
+            "name": "_region_geojson",
+            "args": {
+              "python": "spec, directory"
+            },
+            "body": [
+              {
+                "kind": "Assign",
+                "line": 102,
+                "targets": [
+                  {
+                    "python": "(_, district)"
+                  }
+                ],
+                "value": {
+                  "python": "_feature(directory / SOURCE_FILES['district'], 'osmElement', spec['districtOsmElement'])"
+                }
+              },
+              {
+                "kind": "Assign",
+                "line": 105,
+                "targets": [
+                  {
+                    "python": "(feature, region)"
+                  }
+                ],
+                "value": {
+                  "python": "_feature(directory / SOURCE_FILES['region'], 'shapeISO', spec['shapeISO'])"
+                }
+              },
+              {
+                "kind": "If",
+                "line": 106,
+                "test": {
+                  "python": "not district.covers(region)"
+                },
+                "body": [
+                  {
+                    "kind": "Raise",
+                    "line": 107,
+                    "exc": {
+                      "python": "ValueError('region polygon is not covered by the district')"
+                    },
+                    "cause": null
+                  }
+                ],
+                "orelse": []
+              },
+              {
+                "kind": "Return",
+                "line": 108,
+                "value": {
+                  "python": "_json_bytes(feature)"
+                }
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 111,
+            "name": "_check_osm_header",
+            "args": {
+              "python": "spec, directory"
+            },
+            "body": [
+              {
+                "kind": "With",
+                "line": 112,
+                "items": [
+                  {
+                    "python": "osmium.io.Reader(str(directory / SOURCE_FILES['osm'])) as reader"
+                  }
+                ],
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 113,
+                    "targets": [
+                      {
+                        "python": "header"
+                      }
+                    ],
+                    "value": {
+                      "python": "reader.header()"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 114,
+                    "test": {
+                      "python": "header.get('osmosis_replication_timestamp') != spec['sources']['osm']['version']"
+                    },
+                    "body": [
+                      {
+                        "kind": "Raise",
+                        "line": 115,
+                        "exc": {
+                          "python": "ValueError('OSM PBF replication timestamp does not match the pinned version')"
+                        },
+                        "cause": null
+                      }
+                    ],
+                    "orelse": []
+                  }
+                ]
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
+            "type_params": []
+          },
+          {
+            "kind": "FunctionDef",
+            "line": 118,
+            "name": "prepare_map_sources",
+            "args": {
+              "python": "data_dir: Path, spec_path: Path, source_dir: Path | None=None"
+            },
+            "body": [
+              {
+                "kind": "Expr",
+                "line": 119,
+                "value": {
+                  "python": "'Atomically store a checksummed set and validate it on repeat runs.'"
+                }
+              },
+              {
+                "kind": "Try",
+                "line": 120,
+                "body": [
+                  {
+                    "kind": "Assign",
+                    "line": 121,
+                    "targets": [
+                      {
+                        "python": "spec"
+                      }
+                    ],
+                    "value": {
+                      "python": "_validated_spec(spec_path)"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 122,
+                    "targets": [
+                      {
+                        "python": "manifest"
+                      }
+                    ],
+                    "value": {
+                      "python": "_json_bytes(spec)"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 123,
+                    "targets": [
+                      {
+                        "python": "digest"
+                      }
+                    ],
+                    "value": {
+                      "python": "hashlib.sha256(manifest).hexdigest()"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 124,
+                    "targets": [
+                      {
+                        "python": "root"
+                      }
+                    ],
+                    "value": {
+                      "python": "data_dir / 'map-sources' / spec['regionId']"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 125,
+                    "targets": [
+                      {
+                        "python": "destination"
+                      }
+                    ],
+                    "value": {
+                      "python": "root / digest"
+                    }
+                  },
+                  {
+                    "kind": "Expr",
+                    "line": 126,
+                    "value": {
+                      "python": "root.mkdir(parents=True, exist_ok=True)"
+                    }
+                  },
+                  {
+                    "kind": "Assign",
+                    "line": 127,
+                    "targets": [
+                      {
+                        "python": "existing"
+                      }
+                    ],
+                    "value": {
+                      "python": "destination.exists()"
+                    }
+                  },
+                  {
+                    "kind": "If",
+                    "line": 128,
+                    "test": {
+                      "python": "not existing"
+                    },
+                    "body": [
+                      {
+                        "kind": "With",
+                        "line": 129,
+                        "items": [
+                          {
+                            "python": "TemporaryDirectory(prefix='.prepare-', dir=root) as work"
+                          }
+                        ],
+                        "body": [
+                          {
+                            "kind": "Assign",
+                            "line": 130,
+                            "targets": [
+                              {
+                                "python": "staged"
+                              }
+                            ],
+                            "value": {
+                              "python": "Path(work)"
+                            }
+                          },
+                          {
+                            "kind": "For",
+                            "line": 131,
+                            "target": {
+                              "python": "(role, name)"
+                            },
+                            "iter": {
+                              "python": "SOURCE_FILES.items()"
+                            },
+                            "body": [
+                              {
+                                "kind": "Expr",
+                                "line": 132,
+                                "value": {
+                                  "python": "_stage_source(spec['sources'][role], staged / name, source_dir)"
+                                }
+                              }
+                            ],
+                            "orelse": []
+                          },
+                          {
+                            "kind": "Expr",
+                            "line": 133,
+                            "value": {
+                              "python": "_check_sources(spec, staged)"
+                            }
+                          },
+                          {
+                            "kind": "Expr",
+                            "line": 134,
+                            "value": {
+                              "python": "_check_osm_header(spec, staged)"
+                            }
+                          },
+                          {
+                            "kind": "Expr",
+                            "line": 135,
+                            "value": {
+                              "python": "(staged / 'region.geojson').write_bytes(_region_geojson(spec, staged))"
+                            }
+                          },
+                          {
+                            "kind": "Expr",
+                            "line": 136,
+                            "value": {
+                              "python": "(staged / 'manifest.json').write_bytes(manifest)"
+                            }
+                          },
+                          {
+                            "kind": "Try",
+                            "line": 137,
+                            "body": [
+                              {
+                                "kind": "Expr",
+                                "line": 138,
+                                "value": {
+                                  "python": "staged.rename(destination)"
+                                }
+                              }
+                            ],
+                            "handlers": [
+                              {
+                                "kind": "ExceptHandler",
+                                "line": 139,
+                                "type": {
+                                  "python": "OSError"
+                                },
+                                "name": "error",
+                                "body": [
+                                  {
+                                    "kind": "If",
+                                    "line": 140,
+                                    "test": {
+                                      "python": "error.errno not in {errno.EEXIST, errno.ENOTEMPTY}"
+                                    },
+                                    "body": [
+                                      {
+                                        "kind": "Raise",
+                                        "line": 141,
+                                        "exc": null,
+                                        "cause": null
+                                      }
+                                    ],
+                                    "orelse": []
+                                  },
+                                  {
+                                    "kind": "Assign",
+                                    "line": 142,
+                                    "targets": [
+                                      {
+                                        "python": "existing"
+                                      }
+                                    ],
+                                    "value": {
+                                      "python": "True"
+                                    }
+                                  }
+                                ]
+                              }
+                            ],
+                            "orelse": [],
+                            "finalbody": []
+                          }
+                        ]
+                      }
+                    ],
+                    "orelse": []
+                  },
+                  {
+                    "kind": "If",
+                    "line": 143,
+                    "test": {
+                      "python": "existing"
+                    },
+                    "body": [
+                      {
+                        "kind": "Expr",
+                        "line": 144,
+                        "value": {
+                          "python": "_check_sources(spec, destination)"
+                        }
+                      },
+                      {
+                        "kind": "Expr",
+                        "line": 145,
+                        "value": {
+                          "python": "_check_osm_header(spec, destination)"
+                        }
+                      },
+                      {
+                        "kind": "If",
+                        "line": 146,
+                        "test": {
+                          "python": "(destination / 'manifest.json').read_bytes() != manifest or (destination / 'region.geojson').read_bytes() != _region_geojson(spec, destination)"
+                        },
+                        "body": [
+                          {
+                            "kind": "Raise",
+                            "line": 149,
+                            "exc": {
+                              "python": "ValueError('prepared snapshot metadata has changed')"
+                            },
+                            "cause": null
+                          }
+                        ],
+                        "orelse": []
+                      }
+                    ],
+                    "orelse": []
+                  }
+                ],
+                "handlers": [
+                  {
+                    "kind": "ExceptHandler",
+                    "line": 150,
+                    "type": {
+                      "python": "(OSError, ValueError, KeyError, TypeError, RuntimeError, GEOSException)"
+                    },
+                    "name": "error",
+                    "body": [
+                      {
+                        "kind": "Raise",
+                        "line": 151,
+                        "exc": {
+                          "python": "AdminError(f'cannot prepare regional map sources: {error}')"
+                        },
+                        "cause": {
+                          "python": "error"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "orelse": [],
+                "finalbody": []
+              },
+              {
+                "kind": "Return",
+                "line": 152,
+                "value": {
+                  "python": "{'status': 'ready', 'regionId': spec['regionId'], 'sha256': digest, 'path': str(destination)}"
+                }
+              }
+            ],
+            "decorator_list": [],
+            "returns": null,
             "type_params": []
           }
         ]
@@ -263684,8 +265271,8 @@
     },
     {
       "path": "web/pyproject.toml",
-      "sha256": "38b920a13f1c797a0586a67ba6df3ab8213d79c6f1d26343916bda1d2b4c8fa6",
-      "source": "[build-system]\nrequires = [\"setuptools>=75\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"warpbuster-web\"\nversion = \"0.1.0\"\ndescription = \"Separate local web service for WarpBuster\"\nrequires-python = \">=3.14\"\ndependencies = [\n    \"warpbuster[osm]==0.1.0\",\n    \"starlette>=0.52.1,<0.53\",\n    \"uvicorn>=0.34,<1\",\n    \"python-multipart>=0.0.20,<1\",\n    \"contourpy>=1.3.3,<2\",\n    \"rasterio>=1.5,<2\",\n]\n\n[project.scripts]\nwarpbuster-admin = \"warpbuster_web.admin.__main__:main\"\n\n[project.optional-dependencies]\ndev = [\"httpx>=0.28,<1\", \"pytest>=8.3,<9\"]\n\n[tool.setuptools.packages.find]\nwhere = [\"backend\"]\n\n[tool.ruff]\nextend = \"../pyproject.toml\"\n\n[tool.ruff.lint]\nignore = [\"RUF001\"] # Public Russian UI messages.\n"
+      "sha256": "556e5eedaa899577d92a61bb050731f15c57c0d2275a5bf52a05350b7c72d04c",
+      "source": "[build-system]\nrequires = [\"setuptools>=75\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"warpbuster-web\"\nversion = \"0.1.0\"\ndescription = \"Separate local web service for WarpBuster\"\nrequires-python = \">=3.14\"\ndependencies = [\n    \"warpbuster[osm]==0.1.0\",\n    \"starlette>=0.52.1,<0.53\",\n    \"uvicorn>=0.34,<1\",\n    \"python-multipart>=0.0.20,<1\",\n    \"contourpy>=1.3.3,<2\",\n    \"rasterio>=1.5,<2\",\n    \"shapely>=2.1,<3\",\n]\n\n[project.scripts]\nwarpbuster-admin = \"warpbuster_web.admin.__main__:main\"\n\n[project.optional-dependencies]\ndev = [\"httpx>=0.28,<1\", \"pytest>=8.3,<9\"]\n\n[tool.setuptools.packages.find]\nwhere = [\"backend\"]\n\n[tool.ruff]\nextend = \"../pyproject.toml\"\n\n[tool.ruff.lint]\nignore = [\"RUF001\"] # Public Russian UI messages.\n"
     },
     {
       "path": "packages/osm-manager/pyproject.toml",

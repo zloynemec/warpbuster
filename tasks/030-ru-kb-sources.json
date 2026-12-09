@@ -1,0 +1,37 @@
+{
+  "regionId": "ru-kb",
+  "shapeISO": "RU-KB",
+  "districtOsmElement": "relation/389344",
+  "geoboundariesVersion": "66bd0550f3b04327364da18bd78de110d579e3cc35f1218801cdc1747c01d487",
+  "sources": {
+    "district": {
+      "filename": "gb-osm3.geojson",
+      "url": "https://www.geoboundaries.org/data/products/gbOSM/snapshots/66bd0550f3b04327364da18bd78de110d579e3cc35f1218801cdc1747c01d487/RUS/OSM3/osm-rus-osm3-boundary.geojson",
+      "sha256": "799971ee8fad87fc804425a41bd0db3ec8f082feb2be8b6f6779d2731043be7b",
+      "sizeBytes": 9938905
+    },
+    "region": {
+      "filename": "gb-osm4.geojson",
+      "url": "https://www.geoboundaries.org/data/products/gbOSM/snapshots/66bd0550f3b04327364da18bd78de110d579e3cc35f1218801cdc1747c01d487/RUS/OSM4/osm-rus-osm4-boundary.geojson",
+      "sha256": "9708af3aad0ff772d42dc88b171cd69ddeebf09b76b7db0f82161da1194e93a1",
+      "sizeBytes": 26838270
+    },
+    "osm": {
+      "filename": "north-caucasus-fed-district-261208.osm.pbf",
+      "url": "https://download.geofabrik.de/russia/north-caucasus-fed-district/north-caucasus-fed-district-261208.osm.pbf",
+      "version": "2026-12-08T21:21:32Z",
+      "sha256": "3299598722bc92c837329aeac261686889d2fd8aa6b7a4c28d2687b630e382d3",
+      "sizeBytes": 129987714
+    }
+  },
+  "basemap": {
+    "url": "https://build.protomaps.com/20261206.pmtiles",
+    "version": "4.15.2",
+    "blake3": "0c8bc00f7a74a74e2b26953f23f7f68ac7fc293a831a1f964eaa476b9a475c8a"
+  },
+  "dem": {
+    "dataset": "Copernicus GLO-30",
+    "release": "2021",
+    "origin": "https://copernicus-dem-30m.s3.amazonaws.com"
+  }
+}
