@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 
 from shapely.errors import GEOSException
 from shapely.geometry import box, shape
-from warpbuster_osm_manager.coverage import WEB_MERCATOR_MAX_LATITUDE, bounds_for_cell
+from warpbuster_osm_manager.coverage import WEB_MERCATOR_MAX_LATITUDE
 from warpbuster_osm_manager.models import BoundingBox
 
 from .maps_catalog import (
@@ -425,21 +425,36 @@ class MapCatalog(MapArchives):
         except OSError as error:
             raise PackageUnavailable from error
 
-    def select(self, cells):
-        bounds = tuple(map(bounds_for_cell, cells))
-        missing_package = False
-        for entry in self.active():
-            if not client_compatible(entry):
-                continue
-            coverage = entry["coverage"]
-            region = BoundingBox(*coverage["bbox"])
-            if all(contains(region, cell) for cell in bounds):
-                try:
-                    self.archive(entry["sha256"], size=entry["sizeBytes"])
-                except PackageUnavailable:
-                    missing_package = True
+    @contextmanager
+    def select(self, required_geometry, *, geojson, extended):
+        bounds = BoundingBox(*required_geometry.bounds)
+        try:
+            self.initialize()
+        except CATALOG_ERRORS as error:
+            raise PackageUnavailable from error
+        # Keep the archive available until the caller records the job reference.
+        with self._writer():
+            candidates = sorted(
+                self.active(), key=lambda entry: (entry["sizeBytes"], entry["sha256"])
+            )
+            for entry in candidates:
+                if not client_compatible(entry, geojson=geojson, extended=extended):
                     continue
-                return {
+                coverage = entry["coverage"]
+                if not contains(BoundingBox(*coverage["bbox"]), bounds):
+                    continue
+                if "geometry" in coverage and not shape(coverage["geometry"]).covers(
+                    required_geometry
+                ):
+                    continue
+                try:
+                    path, _ = self.archive(entry["sha256"], size=entry["sizeBytes"])
+                    with path.open("rb") as stream:
+                        if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                            continue
+                except OSError, PackageUnavailable:
+                    continue
+                yield {
                     key: entry[key]
                     for key in (
                         "contentType",
@@ -452,9 +467,8 @@ class MapCatalog(MapArchives):
                         "coverage",
                     )
                 } | {"_regionId": entry["id"], "_regionVersion": entry["regionVersion"]}
-        if missing_package:
-            raise PackageUnavailable
-        return None
+                return
+        yield None
 
     def publish(self, entry, source, *, snapshot=None):
         info, bounds = _metadata(entry)

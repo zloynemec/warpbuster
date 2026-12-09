@@ -22,16 +22,18 @@ from uuid import uuid4
 
 import osmium
 import pytest
+from shapely.geometry import LineString, Point, box, mapping, shape
 from starlette.testclient import TestClient
 from tests.test_repair_cli import _repairable_fixture
 from warpbuster_osm_manager.config import OsmManagerConfig
+from warpbuster_osm_manager.coverage import bounds_for_cell, plan_from_gpx, validated_point
 from warpbuster_osm_manager.errors import ErrorCode, OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
 from warpbuster_web import maps_generation, maps_store, region_catalog
 from warpbuster_web.admin.__main__ import main as admin_main
 from warpbuster_web.app import create_app
 from warpbuster_web.config import WebConfig
-from warpbuster_web.maps import GPX_LIMIT_BYTES, GPX_MAX_POINTS
+from warpbuster_web.maps import CORRIDOR_POLICY, GPX_LIMIT_BYTES, GPX_MAX_POINTS, required_corridor
 from warpbuster_web.maps_catalog import verify_inventory
 from warpbuster_web.region_catalog import RETENTION_SECONDS, MapCatalog
 from warpbuster_web.store import open_database
@@ -438,7 +440,10 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         )
 
         assert command("unpublish-region", "pilot")["status"] == "ok"
-        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        assert client.get(f"{BASE}/regions").json() == {
+            "regions": [],
+            "corridorPolicy": CORRIDOR_POLICY,
+        }
         assert client.get(old_url).status_code == 200
         assert _active_names(catalog) == []
         clock[0] = time.time() + RETENTION_SECONDS + 1
@@ -573,7 +578,7 @@ def test_catalog_keeps_polygon_and_parent_without_offering_it_to_legacy_clients(
     assert stored["parentRegionId"] == "test-parent"
     assert "parentGeometry" not in stored
     with TestClient(app, base_url=ORIGIN) as client:
-        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        assert client.get(f"{BASE}/regions").json()["regions"] == []
 
 
 def _search_snapshot(snapshot):
@@ -816,6 +821,99 @@ def test_region_search_empty_and_unavailable_catalog(tmp_path, caplog):
     assert all("Терскол" not in message and "ё" * 120 not in message for message in messages)
 
 
+def test_corridor_policy_matches_shared_fixtures():
+    path = Path(__file__).resolve().parents[2] / "tasks" / "030-corridor-fixtures.json"
+    fixture = json.loads(path.read_text())
+    assert fixture["corridorPolicy"] == CORRIDOR_POLICY
+    for case in fixture["cases"]:
+        geometry = required_corridor(tuple(validated_point(*coords) for coords in case["line"]))
+        assert geometry.is_valid and geometry.geom_type == case["geometryType"], case["name"]
+        assert geometry.bounds == pytest.approx(case["bbox"], abs=1e-8, rel=0), case["name"]
+        assert all(geometry.covers(Point(*point)) for point in case["inside"]), case["name"]
+        assert all(not geometry.covers(Point(*point)) for point in case["outside"]), case["name"]
+
+
+@pytest.mark.parametrize("cut", [None, "edge", "hole", "gap"])
+def test_region_selection_checks_buffer_not_cells_or_bbox(tmp_path, monkeypatch, cut):
+    root = tmp_path / "private"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    maps = app.state.maps
+    line = ((10, 45), (10, 45.001))
+    required = required_corridor(tuple(validated_point(*coords) for coords in line))
+    region = required
+    if cut == "edge":
+        region = region.intersection(box(9.99, 44, 11, 46))
+    elif cut == "hole":
+        region = region.difference(box(9.994, 45, 9.996, 45.001))
+    elif cut == "gap":
+        region = region.difference(box(9.994, 44, 9.996, 46))
+    assert region.covers(LineString(line))
+    assert not region.covers(box(*required.bounds))
+    path = tmp_path / "route.gpx"
+    path.write_bytes(GPX)
+    cells = tuple(map(bounds_for_cell, plan_from_gpx(path, maps.coverage).cells))
+    assert any(not region.covers(box(b.west, b.south, b.east, b.north)) for b in cells)
+    entry, package = catalog_fixture(tmp_path / "source")
+    entry["coverage"] = {"kind": "REGION", "bbox": entry["bbox"], "geometry": mapping(region)}
+    maps.catalog.publish(entry, package)
+    fallbacks = []
+
+    def unsupported(cells, config):
+        fallbacks.append(cells)
+        raise maps_generation.BuildError("MAP_NO_COVERAGE")
+
+    monkeypatch.setattr(maps.generator, "prepare", unsupported)
+    endpoint, owner = map_endpoint(), headers() | REGION_HEADERS
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner, content=GPX).status_code == 202
+        finish(app)
+        result = client.get(endpoint, headers=owner).json()
+        if cut is not None:
+            assert result["state"] == "FAILED"
+            assert len(fallbacks) == 1
+            return
+        assert result["state"] == "READY"
+        assert result["corridorPolicy"] == CORRIDOR_POLICY
+        assert shape(result["requiredCoverage"]["geometry"]).equals(required)
+        assert result["requiredCoverage"]["kind"] == "CORRIDOR"
+        assert result["map"]["coverage"]["kind"] == "REGION"
+        assert result["map"]["sha256"] == entry["sha256"]
+        response = client.get(result["map"]["downloadPath"], headers=owner)
+        assert response.content == package.read_bytes()
+        assert not fallbacks
+
+
+def test_preparation_preserves_negotiated_capabilities_on_retry(tmp_path, monkeypatch):
+    root = tmp_path / "private"
+    entry, package = catalog_fixture(tmp_path / "source")
+    entry["coverage"] = {
+        "kind": "REGION",
+        "bbox": entry["bbox"],
+        "geometry": mapping(box(*entry["bbox"])),
+    }
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    app.state.maps.catalog.publish(entry, package)
+    monkeypatch.setattr(
+        region_catalog,
+        "CORRIDOR_PROFILE",
+        replace(region_catalog.CORRIDOR_PROFILE, zip_bytes=package.stat().st_size - 1),
+    )
+    endpoint, owner = map_endpoint(), headers()
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.put(endpoint, headers=owner | REGION_HEADERS, content=GPX).status_code == 202
+        for header in REGION_HEADERS:
+            changed = client.put(
+                endpoint, headers=owner | {header: REGION_HEADERS[header]}, content=GPX
+            )
+            assert changed.status_code == 409
+            assert changed.json() == {"error": {"code": "REQUEST_CONFLICT"}}
+        finish(app)
+        ready = client.get(endpoint, headers=owner).json()
+        assert ready["map"]["sha256"] == entry["sha256"]
+        replay = client.put(endpoint, headers=owner | REGION_HEADERS, content=GPX)
+        assert replay.status_code == 200 and replay.json() == ready
+
+
 def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monkeypatch):
     root = tmp_path / "private"
     publish_region(root, bounds=[9.9999, 44.9999, 10.0001, 45.0011])
@@ -949,7 +1047,7 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
     monkeypatch.setattr(maps_generation, "_contour_lines", lambda *args: None)
     monkeypatch.setattr(maps_generation.shutil, "which", lambda command: command)
     with TestClient(app, base_url=ORIGIN) as client:
-        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        assert client.get(f"{BASE}/regions").json()["regions"] == []
         for update_file in (GPX, GPX + b"\n"):
             endpoint, owner = map_endpoint(), headers()
             assert client.put(endpoint, headers=owner, content=update_file).status_code == 202
@@ -1025,7 +1123,7 @@ def test_empty_catalog_automatically_builds_and_reuses_a_private_zip(
             isolate_map_sources[0]["b3sum"] = "2" * 64
         assert len([item for item in source_requests if isinstance(item, list)]) == 1
         assert len(point_requests) == 1
-        assert client.get(f"{BASE}/regions").json() == {"regions": []}
+        assert client.get(f"{BASE}/regions").json()["regions"] == []
 
         # A republished build at the same URL can still invalidate a cached ZIP.
         app.state.maps.generator.basemap_checked_at -= maps_generation.BUILD_INDEX_AGE_SECONDS
@@ -1365,10 +1463,10 @@ def test_deleted_or_expired_work_cannot_publish_and_a_stale_put_cannot_resurrect
         expiring_job = maps.store.claim()
         original_select = maps.catalog.select
 
-        def expire_during_publication(cells):
+        def expire_during_publication(geometry, **capabilities):
             nonlocal now
             now = expiring_job["expires"] + 1
-            return original_select(cells)
+            return original_select(geometry, **capabilities)
 
         monkeypatch.setattr(maps.catalog, "select", expire_during_publication)
         maps.process(expiring_job)

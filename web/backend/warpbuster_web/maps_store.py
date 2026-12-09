@@ -35,10 +35,19 @@ class MapsStore:
                 CREATE TABLE IF NOT EXISTS preparations (
                     id TEXT PRIMARY KEY, owner TEXT NOT NULL, requested_at TEXT NOT NULL,
                     expires REAL NOT NULL, gpx_sha256 TEXT NOT NULL, input TEXT,
-                    state TEXT NOT NULL, map_json TEXT, error TEXT
+                    state TEXT NOT NULL, map_json TEXT, error TEXT,
+                    accepts_geojson INTEGER NOT NULL DEFAULT 0,
+                    accepts_extended INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE INDEX IF NOT EXISTS preparations_state ON preparations (state);
             """)
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(preparations)")}
+            for name in ("accepts_geojson", "accepts_extended"):
+                if name not in columns:
+                    db.execute(
+                        f"ALTER TABLE preparations ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0"
+                    )
         self.path.chmod(0o600)
 
     @staticmethod
@@ -48,7 +57,7 @@ class MapsStore:
             raise MapsError(404, "NOT_FOUND")
         return row
 
-    def _check_put(self, db, uid, owner, requested_at, expires, digest):
+    def _check_put(self, db, uid, owner, requested_at, expires, capabilities, digest):
         row = self._find(db, uid, owner)
         now = time.time()
         if row is not None:
@@ -56,25 +65,27 @@ class MapsStore:
                 raise MapsError(410, "REQUEST_EXPIRED")
             if row["state"] == "DELETED":
                 raise MapsError(410, "REQUEST_DELETED")
-            if row["requested_at"] != requested_at or (
-                digest is not None and row["gpx_sha256"] != digest
+            if (
+                row["requested_at"] != requested_at
+                or (row["accepts_geojson"], row["accepts_extended"]) != capabilities
+                or (digest is not None and row["gpx_sha256"] != digest)
             ):
                 raise MapsError(409, "REQUEST_CONFLICT")
         if expires <= now:
             raise MapsError(410, "REQUEST_EXPIRED")
         return row
 
-    def check_put(self, uid, owner, requested_at, expires, digest=None):
+    def check_put(self, uid, owner, requested_at, expires, capabilities, digest=None):
         with open_database(self.path) as db:
-            return self._check_put(db, uid, owner, requested_at, expires, digest)
+            return self._check_put(db, uid, owner, requested_at, expires, capabilities, digest)
 
-    def reserve(self, uid, owner, requested_at, expires, digest, upload):
+    def reserve(self, uid, owner, requested_at, expires, capabilities, digest, upload):
         accepted = upload.with_suffix(".gpx")
         moved = False
         try:
             with open_database(self.path) as db:
                 db.execute("BEGIN IMMEDIATE")
-                row = self._check_put(db, uid, owner, requested_at, expires, digest)
+                row = self._check_put(db, uid, owner, requested_at, expires, capabilities, digest)
                 if row is not None:
                     return row, False
                 total, pending = db.execute(
@@ -93,10 +104,11 @@ class MapsStore:
                 db.execute(
                     """
                     INSERT INTO preparations
-                        (id, owner, requested_at, expires, gpx_sha256, input, state)
-                    VALUES (?, ?, ?, ?, ?, ?, 'QUEUED')
+                        (id, owner, requested_at, expires, gpx_sha256, input, state,
+                         accepts_geojson, accepts_extended)
+                    VALUES (?, ?, ?, ?, ?, ?, 'QUEUED', ?, ?)
                 """,
-                    (uid, owner, requested_at, expires, digest, accepted.name),
+                    (uid, owner, requested_at, expires, digest, accepted.name, *capabilities),
                 )
                 upload.replace(accepted)
                 moved = True

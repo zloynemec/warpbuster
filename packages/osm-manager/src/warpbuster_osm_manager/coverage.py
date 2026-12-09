@@ -135,7 +135,7 @@ def parse_gpx(path: Path, config: OsmManagerConfig) -> ParsedGeometry:
             "GPX must contain a trkseg or rte with at least two coordinates",
             code=ErrorCode.INVALID_GPX,
         )
-    _validate_line_lengths(tuple(lines), config, gpx=True)
+    validate_line_lengths(tuple(lines), config, gpx=True)
     return ParsedGeometry(lines=tuple(lines))
 
 
@@ -188,7 +188,7 @@ def parse_geojson(path: Path, config: OsmManagerConfig) -> ParsedGeometry:
     if not lines and not polygons:
         raise InvalidInputError("GeoJSON contains no supported geometry")
     polygon_rings = tuple(ring for polygon in polygons for ring in polygon)
-    _validate_line_lengths(
+    validate_line_lengths(
         (*tuple(line for line in lines if len(line) >= 2), *polygon_rings),
         config,
         gpx=False,
@@ -314,7 +314,7 @@ def plan_from_geometry(
     if buffer_m < 0:
         raise InvalidInputError("buffer_m must not be negative")
     polygon_rings = tuple(ring for polygon in geometry.polygons for ring in polygon)
-    _validate_line_lengths(
+    validate_line_lengths(
         (*tuple(line for line in geometry.lines if len(line) >= 2), *polygon_rings),
         config,
         gpx=source_kind == "gpx",
@@ -331,7 +331,7 @@ def plan_from_geometry(
     return _finalize_plan(source_kind, cells, buffer_m, config)
 
 
-def _validate_line_lengths(
+def validate_line_lengths(
     lines: tuple[tuple[GeoPoint, ...], ...], config: OsmManagerConfig, *, gpx: bool
 ) -> None:
     total = 0.0

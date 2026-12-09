@@ -36,10 +36,38 @@
           "Задания"
         ],
         "summary": "Подготовить карту по GPX",
-        "description": "Потоковый приём до 20 МиБ и 100 000 точек. Допустим один непрерывный трек или маршрут. Точный повтор возвращает существующее задание. Окно действует 24 часа от времени в заголовке. При пустом каталоге или отсутствии покрывающего региона сборка из источников начинается автоматически.",
+        "description": "Потоковый приём до 20 МиБ и 100 000 точек. Допустим один непрерывный трек или маршрут. Точный повтор возвращает существующее задание. Согласованные возможности клиента сохраняются при приёме и должны совпадать при повторе. Вокруг линии GPX строится буфер 1 000 м. Если ни один совместимый регион не покрывает этот буфер, начинается подготовка нового коридора. Окно действует 24 часа от времени в заголовке.",
         "parameters": [
           {
             "$ref": "#/components/parameters/RequestedAt"
+          },
+          {
+            "name": "X-Maps-Coverage",
+            "in": "header",
+            "required": false,
+            "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "geojson"
+              ]
+            },
+            "example": "geojson",
+            "x-disabled": false
+          },
+          {
+            "name": "X-Maps-Region-Profile",
+            "in": "header",
+            "required": false,
+            "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "extended-v1"
+              ]
+            },
+            "example": "extended-v1",
+            "x-disabled": false
           }
         ],
         "requestBody": {
@@ -96,6 +124,12 @@
                             46
                           ]
                         }
+                      },
+                      "corridorPolicy": {
+                        "id": "wgs84-aeqd-round-v1:1000m:64",
+                        "algorithmVersion": "wgs84-aeqd-round-v1",
+                        "bufferMeters": 1000,
+                        "arcSegmentsPerQuadrant": 64
                       }
                     }
                   }
@@ -147,7 +181,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "У того же ID уже есть задание с другими параметрами.",
+            "description": "У того же ID уже есть задание с другими параметрами, включая согласованные возможности клиента.",
             "content": {
               "application/json": {
                 "schema": {
@@ -338,6 +372,12 @@
                             ]
                           }
                         }
+                      },
+                      "corridorPolicy": {
+                        "id": "wgs84-aeqd-round-v1:1000m:64",
+                        "algorithmVersion": "wgs84-aeqd-round-v1",
+                        "bufferMeters": 1000,
+                        "arcSegmentsPerQuadrant": 64
                       }
                     },
                     "summary": "Карта, собранная по запросу (синтетический пример)"
@@ -543,13 +583,25 @@
                           "regionType": "ADMINISTRATIVE",
                           "detailsUrl": "/api/maps/v1/regions/pilot/versions/1"
                         }
-                      ]
+                      ],
+                      "corridorPolicy": {
+                        "id": "wgs84-aeqd-round-v1:1000m:64",
+                        "algorithmVersion": "wgs84-aeqd-round-v1",
+                        "bufferMeters": 1000,
+                        "arcSegmentsPerQuadrant": 64
+                      }
                     }
                   },
                   "empty": {
                     "summary": "Доступных регионов нет",
                     "value": {
-                      "regions": []
+                      "regions": [],
+                      "corridorPolicy": {
+                        "id": "wgs84-aeqd-round-v1:1000m:64",
+                        "algorithmVersion": "wgs84-aeqd-round-v1",
+                        "bufferMeters": 1000,
+                        "arcSegmentsPerQuadrant": 64
+                      }
                     }
                   }
                 }
@@ -617,7 +669,7 @@
             }
           }
         },
-        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать. Полные метаданные и покрытие доступны по detailsUrl, архив — по url.",
+        "description": "Возвращает все активные карты, совместимые с возможностями клиента. Для поиска используйте GET /regions/search. Ранее доступный GET /regions?q=… продолжает работать. Полные метаданные и покрытие доступны по detailsUrl, архив — по url. Без поискового текста ответ содержит corridorPolicy, в том числе при пустом каталоге.",
         "parameters": [
           {
             "name": "X-Maps-Coverage",
@@ -1241,6 +1293,29 @@
           "error": {
             "$ref": "#/components/schemas/Failure",
             "description": "Присутствует при FAILED. Коды подготовки включают MAP_NO_COVERAGE, MAP_SOURCE_UNAVAILABLE, MAP_LIMIT_EXCEEDED, MAP_PACKAGE_UNAVAILABLE и MAP_PREPARATION_FAILED."
+          },
+          "requiredCoverage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MapCoverage"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "geometry"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "CORRIDOR"
+                  }
+                }
+              }
+            ],
+            "description": "Непрерывный буфер 1 км вокруг линии GPX. Присутствует в новых ответах READY. Фактическое покрытие выданного ZIP находится в map.coverage."
+          },
+          "corridorPolicy": {
+            "$ref": "#/components/schemas/CorridorPolicy",
+            "description": "Политика, применённая при расчёте requiredCoverage в новом ответе READY."
           }
         }
       },
@@ -1391,6 +1466,10 @@
             "items": {
               "$ref": "#/components/schemas/CatalogRegion"
             }
+          },
+          "corridorPolicy": {
+            "$ref": "#/components/schemas/CorridorPolicy",
+            "description": "Политика расчёта покрытия по GPX для локальной проверки. Присутствует при выдаче каталога без поискового текста."
           }
         }
       },
@@ -1497,6 +1576,36 @@
             }
           }
         ]
+      },
+      "CorridorPolicy": {
+        "type": "object",
+        "required": [
+          "id",
+          "algorithmVersion",
+          "bufferMeters",
+          "arcSegmentsPerQuadrant"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "wgs84-aeqd-round-v1:1000m:64"
+          },
+          "algorithmVersion": {
+            "type": "string",
+            "example": "wgs84-aeqd-round-v1"
+          },
+          "bufferMeters": {
+            "type": "number",
+            "minimum": 0,
+            "example": 1000
+          },
+          "arcSegmentsPerQuadrant": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 64
+          }
+        },
+        "description": "Округлый буфер линии в локальной проекции WGS 84 AEQD с центром в первой точке. Геометрия возвращается в WGS 84."
       }
     }
   }

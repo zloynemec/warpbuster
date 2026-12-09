@@ -10,7 +10,7 @@ import re
 import sqlite3
 import threading
 import time
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,6 +18,10 @@ from tempfile import mkstemp
 from urllib.parse import parse_qsl
 from uuid import UUID
 
+from shapely import transform as transform_shape
+from shapely.affinity import translate
+from shapely.geometry import LineString, box, mapping
+from shapely.ops import unary_union
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect, Request
 from starlette.responses import FileResponse, JSONResponse, Response
@@ -28,7 +32,12 @@ from warpbuster.gpx.course import (
     read_gpx_course,
 )
 from warpbuster_osm_manager.config import OsmManagerConfig
-from warpbuster_osm_manager.coverage import ParsedGeometry, plan_from_geometry, validated_point
+from warpbuster_osm_manager.coverage import (
+    ParsedGeometry,
+    plan_from_geometry,
+    validate_line_lengths,
+    validated_point,
+)
 from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
 
 from .maps_catalog import REGION_ID, PackageUnavailable
@@ -53,6 +62,15 @@ REGIONS_QUERY_LENGTH = 120
 REGIONS_VARY = "X-Maps-Coverage, X-Maps-Region-Profile"
 INVALID_PERCENT = re.compile(rb"%(?![0-9a-fA-F]{2})")
 REGION_VERSION = re.compile(r"[1-9][0-9]{0,18}")
+CORRIDOR_BUFFER_M = 1000
+CORRIDOR_ARC_SEGMENTS = 64
+CORRIDOR_ALGORITHM = "wgs84-aeqd-round-v1"
+CORRIDOR_POLICY = {
+    "id": f"{CORRIDOR_ALGORITHM}:{CORRIDOR_BUFFER_M}m:{CORRIDOR_ARC_SEGMENTS}",
+    "algorithmVersion": CORRIDOR_ALGORITHM,
+    "bufferMeters": CORRIDOR_BUFFER_M,
+    "arcSegmentsPerQuadrant": CORRIDOR_ARC_SEGMENTS,
+}
 REGION_SUMMARY_FIELDS = (
     "id",
     "name",
@@ -93,6 +111,13 @@ def _region_query(request):
     if len(query) > 1 or (query and len(query[0]) > REGIONS_QUERY_LENGTH):
         raise MapsError(400, "INVALID_REQUEST")
     return query[0] if query else ""
+
+
+def _client_capabilities(request):
+    return (
+        request.headers.getlist("x-maps-coverage") == ["geojson"],
+        request.headers.getlist("x-maps-region-profile") == ["extended-v1"],
+    )
 
 
 def maps_error_response(error):
@@ -150,6 +175,35 @@ def _validate_gpx(path):
         raise MapsError(422, "INVALID_GPX") from None
 
 
+def required_corridor(line):
+    """Buffer the continuous GPX line in meters and return its WGS84 geometry."""
+    from rasterio.crs import CRS
+    from rasterio.warp import transform
+
+    start = line[0]
+    lon0, lat0 = start.longitude, start.latitude
+    local = CRS.from_proj4(f"+proj=aeqd +lon_0={lon0} +lat_0={lat0} +datum=WGS84 +units=m")
+    longitude, latitude = zip(*((p.longitude, p.latitude) for p in line), strict=True)
+    x, y = transform("EPSG:4326", local, longitude, latitude)
+    buffered = LineString(zip(x, y, strict=True)).buffer(
+        CORRIDOR_BUFFER_M, quad_segs=CORRIDOR_ARC_SEGMENTS
+    )
+
+    def unwrapped_wgs84(x, y):
+        longitudes, latitudes = transform(local, "EPSG:4326", x, y)
+        longitudes = [lon0 + (longitude - lon0 + 180) % 360 - 180 for longitude in longitudes]
+        return longitudes, latitudes
+
+    geometry = transform_shape(buffered, unwrapped_wgs84, interleaved=False)
+    west, _, east, _ = geometry.bounds
+    if west >= -180 and east <= 180:
+        return geometry
+    inside = geometry.intersection(box(-180, -90, 180, 90))
+    west_side = geometry.intersection(box(-540, -90, -180, 90))
+    east_side = geometry.intersection(box(180, -90, 540, 90))
+    return unary_union([inside, translate(west_side, xoff=360), translate(east_side, xoff=-360)])
+
+
 def _status(job, status_code=200):
     state = job["state"]
     payload = {
@@ -160,9 +214,11 @@ def _status(job, status_code=200):
     }
     if state == "READY":
         map_info = json.loads(job["map_json"])
-        map_info = {key: value for key, value in map_info.items() if not key.startswith("_")}
+        for field in ("requiredCoverage", "corridorPolicy"):
+            if f"_{field}" in map_info:
+                payload[field] = map_info[f"_{field}"]
         payload["map"] = {
-            **map_info,
+            **{key: value for key, value in map_info.items() if not key.startswith("_")},
             "downloadPath": f"{MAPS_PREFIX}/preparations/{job['id']}/artifacts/map",
         }
     if state == "FAILED":
@@ -297,33 +353,50 @@ class MapsAPI:
         started = time.monotonic()
         map_info = None
         error = None
-        try:
-            course = _validate_gpx(self.store.root / job["input"])
-            line = tuple(
-                validated_point(point.longitude, point.latitude)
-                for point in course.segments[0].points
-            )
-            plan = plan_from_geometry(
-                ParsedGeometry((line,)),
-                self.coverage,
-                source_kind="gpx",
-                buffer_m=self.coverage.gpx_corridor_buffer_m,
-            )
-            with suppress(PackageUnavailable):
-                map_info = self.catalog.select(plan.cells)
-            if map_info is None:
-                map_info = self.generator.prepare(plan.cells, self.coverage)
-        except RequestLimitError:
-            error = "MAP_LIMIT_EXCEEDED"
-        except InvalidInputError:
-            error = "MAP_NO_COVERAGE"
-        except PackageUnavailable:
-            error = "MAP_PACKAGE_UNAVAILABLE"
-        except BuildError as failure:
-            error = failure.code
-        except Exception:
-            error = "MAP_PREPARATION_FAILED"
-        self.store.finish(job, map_info=map_info, error=error)
+        with ExitStack() as selection:
+            try:
+                course = _validate_gpx(self.store.root / job["input"])
+                line = tuple(
+                    validated_point(point.longitude, point.latitude)
+                    for point in course.segments[0].points
+                )
+                validate_line_lengths((line,), self.coverage, gpx=True)
+                required = required_corridor(line)
+                with suppress(PackageUnavailable):
+                    map_info = selection.enter_context(
+                        self.catalog.select(
+                            required,
+                            geojson=job["accepts_geojson"],
+                            extended=job["accepts_extended"],
+                        )
+                    )
+                if map_info is None:
+                    plan = plan_from_geometry(
+                        ParsedGeometry((line,)),
+                        self.coverage,
+                        source_kind="gpx",
+                        buffer_m=max(self.coverage.gpx_corridor_buffer_m, CORRIDOR_BUFFER_M),
+                    )
+                    map_info = self.generator.prepare(plan.cells, self.coverage)
+                map_info = map_info | {
+                    "_requiredCoverage": {
+                        "kind": "CORRIDOR",
+                        "bbox": required.bounds,
+                        "geometry": mapping(required),
+                    },
+                    "_corridorPolicy": CORRIDOR_POLICY,
+                }
+            except RequestLimitError:
+                error = "MAP_LIMIT_EXCEEDED"
+            except InvalidInputError:
+                error = "MAP_NO_COVERAGE"
+            except PackageUnavailable:
+                error = "MAP_PACKAGE_UNAVAILABLE"
+            except BuildError as failure:
+                error = failure.code
+            except Exception:
+                error = "MAP_PREPARATION_FAILED"
+            self.store.finish(job, map_info=map_info if error is None else None, error=error)
         LOG.info(
             "Maps state=%s size_bytes=%s duration_ms=%s code=%s",
             "FAILED" if error else "READY",
@@ -335,6 +408,7 @@ class MapsAPI:
     async def submit(self, request):
         uid, owner = _identity(request)
         requested_at, expires = _requested_at(request)
+        capabilities = _client_capabilities(request)
         if request.url.query:
             raise MapsError(400, "INVALID_REQUEST")
         if (
@@ -352,17 +426,19 @@ class MapsAPI:
         if declared_size > GPX_LIMIT_BYTES:
             raise MapsError(413, "GPX_TOO_LARGE")
         try:
-            await run_in_threadpool(self.store.check_put, uid, owner, requested_at, expires)
+            await run_in_threadpool(
+                self.store.check_put, uid, owner, requested_at, expires, capabilities
+            )
             if not self.uploads.acquire(blocking=False):
                 raise MapsError(429, "RATE_LIMITED")
             try:
-                return await self._receive(request, uid, owner, requested_at, expires)
+                return await self._receive(request, uid, owner, requested_at, expires, capabilities)
             finally:
                 self.uploads.release()
         except OSError, sqlite3.Error:
             raise MapsError(503, "SERVICE_UNAVAILABLE") from None
 
-    async def _receive(self, request, uid, owner, requested_at, expires):
+    async def _receive(self, request, uid, owner, requested_at, expires, capabilities):
         fd, name = mkstemp(prefix="upload-", suffix=".part", dir=self.store.root)
         staged = Path(name)
         digest = hashlib.sha256()
@@ -378,13 +454,20 @@ class MapsAPI:
                         await run_in_threadpool(stream.write, chunk)
             checksum = digest.hexdigest()
             existing = await run_in_threadpool(
-                self.store.check_put, uid, owner, requested_at, expires, checksum
+                self.store.check_put, uid, owner, requested_at, expires, capabilities, checksum
             )
             if existing is not None:
                 return _status(existing)
             await run_in_threadpool(_validate_gpx, staged)
             row, created = await run_in_threadpool(
-                self.store.reserve, uid, owner, requested_at, expires, checksum, staged
+                self.store.reserve,
+                uid,
+                owner,
+                requested_at,
+                expires,
+                capabilities,
+                checksum,
+                staged,
             )
             return _status(row, 202 if created else 200)
         except TimeoutError, ClientDisconnect:
@@ -409,8 +492,7 @@ class MapsAPI:
         started = time.monotonic()
         try:
             query = _region_query(request)
-            geojson = request.headers.getlist("x-maps-coverage") == ["geojson"]
-            extended = request.headers.getlist("x-maps-region-profile") == ["extended-v1"]
+            geojson, extended = _client_capabilities(request)
             entries = self.catalog.search(query) if query.strip() else self.catalog.active()
             regions = []
             for entry in entries:
@@ -424,7 +506,10 @@ class MapsAPI:
         except MapsError as error:
             response = maps_error_response(error)
         else:
-            response = JSONResponse({"regions": regions})
+            payload = {"regions": regions}
+            if not query.strip():
+                payload["corridorPolicy"] = CORRIDOR_POLICY
+            response = JSONResponse(payload)
         response.headers["Vary"] = REGIONS_VARY
         LOG.info(
             "Maps catalog_status=%d duration_ms=%d size_bytes=%d",

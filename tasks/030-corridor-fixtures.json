@@ -1,0 +1,26 @@
+{
+  "corridorPolicy": {
+    "id": "wgs84-aeqd-round-v1:1000m:64",
+    "algorithmVersion": "wgs84-aeqd-round-v1",
+    "bufferMeters": 1000,
+    "arcSegmentsPerQuadrant": 64
+  },
+  "cases": [
+    {
+      "name": "round-ended-line",
+      "line": [[10, 45], [10, 45.001]],
+      "geometryType": "Polygon",
+      "bbox": [9.98731696, 44.99100167, 10.01268304, 45.00999832],
+      "inside": [[10, 45.0005], [9.99, 45.0005], [10, 45.009]],
+      "outside": [[9.985, 45.0005], [10, 45.012], [9.987317, 44.991002]]
+    },
+    {
+      "name": "antimeridian",
+      "line": [[179.99, 44], [-179.99, 44]],
+      "geometryType": "MultiPolygon",
+      "bbox": [-180, 43.99100008, 180, 44.0089999],
+      "inside": [[179.999, 44], [-179.999, 44]],
+      "outside": [[0, 44], [179.999, 44.02]]
+    }
+  ]
+}
