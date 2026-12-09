@@ -641,7 +641,9 @@
               "enum": [
                 "geojson"
               ]
-            }
+            },
+            "example": "geojson",
+            "x-disabled": false
           },
           {
             "name": "X-Maps-Region-Profile",
@@ -653,7 +655,9 @@
               "enum": [
                 "extended-v1"
               ]
-            }
+            },
+            "example": "extended-v1",
+            "x-disabled": false
           }
         ]
       }
@@ -801,7 +805,9 @@
               "enum": [
                 "geojson"
               ]
-            }
+            },
+            "example": "geojson",
+            "x-disabled": false
           },
           {
             "name": "X-Maps-Region-Profile",
@@ -813,7 +819,9 @@
               "enum": [
                 "extended-v1"
               ]
-            }
+            },
+            "example": "extended-v1",
+            "x-disabled": false
           }
         ]
       }

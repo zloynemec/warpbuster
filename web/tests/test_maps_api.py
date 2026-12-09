@@ -1390,6 +1390,12 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
             "X-Maps-Coverage",
             "X-Maps-Region-Profile",
         }
+        for operation in (listing, search):
+            for parameter in operation["parameters"]:
+                if parameter["in"] == "header":
+                    assert not parameter["required"]
+                    assert parameter["example"] == REGION_HEADERS[parameter["name"]]
+                    assert parameter["x-disabled"] is False
         assert listing["responses"]["200"]["headers"]["Vary"]
         assert "head" in regional["/regions/{digest}.zip"]
         assert "sha384-" in page.text and 'crossorigin="anonymous"' in page.text
