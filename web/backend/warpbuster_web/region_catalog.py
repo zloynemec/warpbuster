@@ -13,6 +13,7 @@ import unicodedata
 import zipfile
 import zlib
 from contextlib import contextmanager
+from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -31,6 +32,7 @@ from .maps_catalog import (
     verify_inventory,
 )
 from .maps_generation import CORRIDOR_PROFILE, REGION_PROFILE
+from .region_names import extract_region_names
 from .store import open_database
 
 RETENTION_SECONDS = 7 * 24 * 60 * 60
@@ -93,15 +95,16 @@ def normalize_name(name):
     return " ".join(re.sub(r"[-‐‑‒–—―−]", " ", normalized).split())
 
 
-def legacy_compatible(entry):
+def client_compatible(entry, *, geojson=False, extended=False):
+    profile = REGION_PROFILE if extended else CORRIDOR_PROFILE
     return (
-        "geometry" not in entry["coverage"]
-        and entry["sizeBytes"] <= CORRIDOR_PROFILE.zip_bytes
-        and entry["unpackedSizeBytes"] <= CORRIDOR_PROFILE.unpacked_bytes
+        (geojson or "geometry" not in entry["coverage"])
+        and entry["sizeBytes"] <= profile.zip_bytes
+        and entry["unpackedSizeBytes"] <= profile.unpacked_bytes
     )
 
 
-def _names(entry):
+def _names(entry, toponyms=()):
     candidates = entry.get("names", [])
     if not isinstance(candidates, list):
         raise ValueError("names must be a list")
@@ -109,7 +112,9 @@ def _names(entry):
     defaults = [{"name": entry["name"], "kind": "MAP"}]
     if "regionName" in entry:
         defaults.append({"name": entry["regionName"], "kind": "REGION"})
-    for candidate in (*defaults, *candidates):
+    for candidate in chain(
+        defaults, candidates, ({"name": name, "kind": "TOPONYM"} for name in toponyms)
+    ):
         name, kind = candidate["name"], candidate["kind"]
         if not isinstance(name, str) or kind not in NAME_PRIORITY:
             raise ValueError("invalid searchable name")
@@ -217,6 +222,35 @@ def _check_package(entry, path, size, info, bounds):
     )
 
 
+def _pinned_names(path, snapshot, info):
+    with zipfile.ZipFile(path) as archive:
+        if "metadata.json" in archive.namelist():
+            with archive.open("metadata.json") as stream:
+                embedded = _json(stream).get("sourceManifest")
+        else:
+            embedded = None
+    if snapshot is None:
+        if embedded is not None:
+            raise ValueError("publication requires the prepared OSM source manifest")
+        return ()
+    manifest = json.loads((snapshot / "manifest.json").read_bytes())
+    if embedded is not None and embedded != manifest:
+        raise ValueError("prepared sources differ from the ZIP source manifest")
+    source_region = manifest["regionId"]
+    if source_region not in {info["id"], info.get("parentRegionId")}:
+        raise ValueError("prepared OSM sources are for a different region")
+    version = manifest.get("geoboundariesVersion") if source_region == info["id"] else None
+    if version is not None and info.setdefault("sourceVersion", version) != version:
+        raise ValueError("region source version differs from the prepared sources")
+    coverage = info["coverage"]
+    geometry = _polygon(coverage["geometry"]) if "geometry" in coverage else box(*coverage["bbox"])
+    if embedded is not None:
+        feature = json.loads((snapshot / "region.geojson").read_bytes())
+        if not geometry.equals(_polygon(feature["geometry"])):
+            raise ValueError("publication coverage differs from the prepared boundary")
+    return extract_region_names(snapshot / "source.osm.pbf", geometry)
+
+
 def _row_info(row):
     info = json.loads(row["metadata"])
     info["regionVersion"] = row["region_version"]
@@ -286,6 +320,48 @@ class MapCatalog(MapArchives):
         except CATALOG_ERRORS as error:
             raise PackageUnavailable from error
 
+    def search(self, query):
+        key = normalize_name(query)
+        try:
+            self.initialize()
+            if not key:
+                return []
+            with self._database() as db:
+                db.create_function("region_name_key", 1, normalize_name, deterministic=True)
+                rows = db.execute(
+                    """
+                    WITH matches AS (
+                        SELECT p.region_id, p.region_version, p.metadata, n.name, n.search_key,
+                            CASE
+                                WHEN n.search_key <> :key THEN 2
+                                WHEN n.search_key = region_name_key(json_extract(p.metadata, '$.name'))
+                                    THEN 0
+                                ELSE 1
+                            END AS rank,
+                            CASE n.kind WHEN 'MAP' THEN 0 WHEN 'REGION' THEN 1 ELSE 2 END AS priority
+                        FROM region_packages p
+                        JOIN region_package_names n USING (region_id, region_version)
+                        WHERE p.state='ACTIVE' AND NOT EXISTS (
+                            SELECT 1 FROM json_each(:words) word
+                            WHERE instr(' ' || n.search_key, ' ' || word.value)=0
+                        )
+                    ), ranked AS (
+                        SELECT *, ROW_NUMBER() OVER (
+                            PARTITION BY region_id ORDER BY rank, priority, search_key
+                        ) AS position
+                        FROM matches
+                    )
+                    SELECT * FROM ranked WHERE position=1 ORDER BY rank,
+                        CASE json_extract(metadata, '$.regionType')
+                            WHEN 'ADMINISTRATIVE' THEN 0 ELSE 1 END,
+                        region_name_key(json_extract(metadata, '$.name')), region_id
+                    """,
+                    {"key": key, "words": json.dumps(key.split())},
+                )
+                return [_row_info(row) | {"matchedName": row["name"]} for row in rows]
+        except CATALOG_ERRORS as error:
+            raise PackageUnavailable from error
+
     def available(self, digest):
         try:
             self.initialize()
@@ -331,7 +407,7 @@ class MapCatalog(MapArchives):
         bounds = tuple(map(bounds_for_cell, cells))
         missing_package = False
         for entry in self.active():
-            if not legacy_compatible(entry):
+            if not client_compatible(entry):
                 continue
             coverage = entry["coverage"]
             region = BoundingBox(*coverage["bbox"])
@@ -358,9 +434,8 @@ class MapCatalog(MapArchives):
             raise PackageUnavailable
         return None
 
-    def publish(self, entry, source):
+    def publish(self, entry, source, *, snapshot=None):
         info, bounds = _metadata(entry)
-        names = _names(entry)
         self.initialize()
         source_info = source.stat()
         if not stat.S_ISREG(source_info.st_mode):
@@ -375,6 +450,7 @@ class MapCatalog(MapArchives):
                     raise ValueError("ZIP SHA-256 does not match the manifest")
                 os.fsync(stream.fileno())
             _check_package(entry, staged, staged.stat().st_size, info, bounds)
+            names = _names(entry, _pinned_names(staged, snapshot, info))
             digest = info["sha256"]
             destination = self.directory / f"{digest}.zip"
             with self._writer(), self._database() as db:

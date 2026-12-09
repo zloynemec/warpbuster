@@ -20,13 +20,14 @@ from types import SimpleNamespace
 from urllib.error import HTTPError
 from uuid import uuid4
 
+import osmium
 import pytest
 from starlette.testclient import TestClient
 from tests.test_repair_cli import _repairable_fixture
 from warpbuster_osm_manager.config import OsmManagerConfig
 from warpbuster_osm_manager.errors import ErrorCode, OsmManagerError
 from warpbuster_osm_manager.models import BoundingBox, CellId
-from warpbuster_web import maps_generation, maps_store
+from warpbuster_web import maps_generation, maps_store, region_catalog
 from warpbuster_web.admin.__main__ import main as admin_main
 from warpbuster_web.app import create_app
 from warpbuster_web.config import WebConfig
@@ -40,6 +41,7 @@ BASE = "/api/maps/v1"
 GPX = b"<gpx><rte><rtept lat='45' lon='10'/><rtept lat='45.001' lon='10'/></rte></gpx>"
 BASEMAP_VERSION = "4.20.1"
 OSM_DATA_TIMESTAMP = "2026-01-02T04:00:00Z"
+REGION_HEADERS = {"X-Maps-Coverage": "geojson", "X-Maps-Region-Profile": "extended-v1"}
 
 
 @pytest.fixture(autouse=True)
@@ -409,10 +411,13 @@ def test_catalog_cli_import_publish_rollback_and_unpublish_without_restart(tmp_p
         assert current["regionVersion"] == 2
         assert current["sha256"] == updated["sha256"]
         assert ("pilot", 2, "черная гора", "Черная гора", "REGION") in _active_names(catalog)
+        (found,) = client.get(f"{BASE}/regions", params={"q": "Чёрная гора"}).json()["regions"]
+        assert found["regionVersion"] == 2 and found["matchedName"] == "Черная гора"
         assert client.get(old_url).content == old.read_bytes()
 
         assert command("rollback-region", "pilot")["regionVersion"] == 1
         assert _active_names(catalog) == [("pilot", 1, "pilot", "Pilot", "MAP")]
+        assert client.get(f"{BASE}/regions", params={"q": "Чёрная гора"}).json() == {"regions": []}
         # A delayed publication retry keeps the rollback active.
         assert command(*publish)["regionVersion"] == 2
         assert client.get(f"{BASE}/regions").json()["regions"] == [first]
@@ -533,6 +538,235 @@ def test_catalog_keeps_polygon_and_parent_without_offering_it_to_legacy_clients(
     assert "parentGeometry" not in stored
     with TestClient(app, base_url=ORIGIN) as client:
         assert client.get(f"{BASE}/regions").json() == {"regions": []}
+
+
+def _search_snapshot(snapshot):
+    snapshot.mkdir()
+    manifest = {"regionId": "ru-kb", "geoboundariesVersion": "test-boundaries"}
+    (snapshot / "manifest.json").write_text(json.dumps(manifest))
+    (snapshot / "region.geojson").write_text(
+        json.dumps({"type": "Feature", "geometry": _geometry([9, 44, 11, 46])})
+    )
+    nodes = {
+        1: (
+            (9.5, 44.5),
+            {
+                "place": "village",
+                "name": "Terskol",
+                "name:ru": "Терскол",
+                "alt_name": "Терскол;Старый Терскол",
+            },
+        ),
+        2: ((10.4, 45.4), {"place": "hamlet", "name": "Безенги"}),
+        3: ((9.1, 44.55), {}),
+        4: ((10.4, 44.55), {}),
+        5: ((9.48, 44.4), {"natural": "spring", "name": "Родник в отверстии"}),
+        6: ((9.1, 44.25), {}),
+        7: ((10.4, 44.25), {}),
+        8: ((9.1, 44.1), {}),
+        9: ((10.4, 44.1), {}),
+        10: ((10.4, 44.9), {}),
+        11: ((9.1, 44.9), {}),
+        12: ((9.52, 44.6), {"natural": "peak", "name:ru": "Чегет"}),
+    }
+    with osmium.SimpleWriter(snapshot / "source.osm.pbf") as writer:
+        for uid, (position, tags) in nodes.items():
+            writer.add_node(osmium.osm.mutable.Node(id=uid, location=position, tags=tags))
+        writer.add_way(
+            osmium.osm.mutable.Way(id=100, nodes=[3, 4], tags={"highway": "path", "name": "Чегет"})
+        )
+        writer.add_way(
+            osmium.osm.mutable.Way(
+                id=101, nodes=[6, 7], tags={"waterway": "stream", "name": "Краевой ручей"}
+            )
+        )
+        writer.add_way(
+            osmium.osm.mutable.Way(
+                id=102, nodes=[8, 9, 10, 11, 8], tags={"natural": "water", "name": "Большое озеро"}
+            )
+        )
+        writer.add_way(osmium.osm.mutable.Way(id=103, nodes=[3, 4]))
+        writer.add_relation(
+            osmium.osm.mutable.Relation(
+                id=200,
+                members=[("w", 103, "")],
+                tags={"type": "route", "route": "hiking", "name": "Кольцевая тропа"},
+            )
+        )
+        writer.add_relation(
+            osmium.osm.mutable.Relation(
+                id=201,
+                members=[("r", 200, "")],
+                tags={"type": "route", "route": "hiking", "name": "Верхняя тропа"},
+            )
+        )
+    return manifest
+
+
+def _geometry(bounds, *holes):
+    def ring(bbox):
+        west, south, east, north = bbox
+        return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+    return {"type": "Polygon", "coordinates": [ring(bounds), *map(ring, holes)]}
+
+
+def test_search_overlapping_regions_uses_their_coverage_and_active_names(tmp_path):
+    snapshot = tmp_path / "snapshot"
+    manifest = _search_snapshot(snapshot)
+    app = create_app(WebConfig(data_dir=tmp_path / "private"), start_worker=False)
+    catalog = app.state.maps.catalog
+    parent, parent_zip = catalog_fixture(tmp_path / "parent")
+    parent.update(id="ru-kb", name="Кабардино-Балкария", names=[{"name": "КБР", "kind": "REGION"}])
+    with zipfile.ZipFile(parent_zip, "a") as archive:
+        archive.writestr("metadata.json", json.dumps({"sourceManifest": manifest}))
+    parent["sha256"] = hashlib.sha256(parent_zip.read_bytes()).hexdigest()
+
+    with pytest.raises(ValueError, match="requires the prepared OSM"):
+        catalog.publish(parent, parent_zip)
+    (snapshot / "manifest.json").write_text(
+        json.dumps({**manifest, "geoboundariesVersion": "wrong"})
+    )
+    with pytest.raises(ValueError, match="differ from the ZIP source"):
+        catalog.publish(parent, parent_zip, snapshot=snapshot)
+    (snapshot / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="coverage differs from the prepared boundary"):
+        catalog.publish({**parent, "bbox": [9, 44, 10, 46]}, parent_zip, snapshot=snapshot)
+    assert catalog.publish(parent, parent_zip, snapshot=snapshot) == 1
+
+    area_bounds = [9.25, 44.25, 9.75, 44.75]
+    area, area_zip = catalog_fixture(tmp_path / "area", bounds=area_bounds)
+    area.update(
+        id="test-elbrus",
+        name="Приэльбрусье",
+        regionType="LOCAL_AREA",
+        parentRegionId="ru-kb",
+        regionName="Кабардино-Балкария",
+        coverage={
+            "kind": "REGION",
+            "bbox": area_bounds,
+            "geometry": _geometry(area_bounds, [9.45, 44.37, 9.52, 44.43]),
+        },
+    )
+    assert catalog.publish(area, area_zip, snapshot=snapshot) == 1
+
+    with TestClient(app, base_url=ORIGIN) as client:
+
+        def find(query, headers=REGION_HEADERS):
+            response = client.get(f"{BASE}/regions", params={"q": query}, headers=headers)
+            assert response.status_code == 200
+            assert response.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
+            return response.json()["regions"]
+
+        for name in (
+            "Терскол",
+            "Чегет",
+            "Кабардино Балкария",
+            "Большое озеро",
+            "Кольцевая тропа",
+            "Верхняя тропа",
+        ):
+            assert [row["id"] for row in find(name)] == ["ru-kb", "test-elbrus"]
+        for name in ("Безенги", "Краевой ручей", "Родник в отверстии", "КБР"):
+            assert [row["id"] for row in find(name)] == ["ru-kb"]
+        assert [row["matchedName"] for row in find("БАЛКАР кабард")] == ["Кабардино-Балкария"] * 2
+        assert find("Терскол Безенги") == []
+        assert find("%") == []
+        assert [row["id"] for row in find("Старый Терскол", {})] == ["ru-kb"]
+        assert all("matchedName" not in row for row in find(" \t "))
+
+        parent_before, child_before = find("Терскол")
+        assert parent_before["sourceVersion"] == manifest["geoboundariesVersion"]
+        assert "sourceVersion" not in child_before
+        catalog.unpublish("test-elbrus")
+        assert find("Терскол") == [parent_before]
+        assert client.get(child_before["url"]).content == area_zip.read_bytes()
+
+
+def test_catalog_capabilities_filter_both_profiles_before_download(tmp_path, monkeypatch):
+    root = tmp_path / "private"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    catalog = app.state.maps.catalog
+    monkeypatch.setattr(
+        region_catalog,
+        "CORRIDOR_PROFILE",
+        replace(region_catalog.CORRIDOR_PROFILE, zip_bytes=2000, unpacked_bytes=2000),
+    )
+    expected = {}
+    for region_id in ("small", "geo", "large-zip", "large-unpacked", "both"):
+        entry, package = catalog_fixture(tmp_path / region_id)
+        entry.update(id=region_id, names=[{"kind": "TOPONYM", "name": "Карта"}])
+        if region_id in {"geo", "both"}:
+            bbox = entry.pop("bbox")
+            polygon = _geometry(bbox)
+            entry["coverage"] = {
+                "bbox": bbox,
+                "geometry": {"type": "MultiPolygon", "coordinates": [polygon["coordinates"]]},
+            }
+        if region_id in {"large-zip", "large-unpacked", "both"}:
+            with zipfile.ZipFile(package, "a") as archive:
+                archive.writestr(
+                    "test-padding.bin",
+                    b"z" * 4096,
+                    compress_type=zipfile.ZIP_DEFLATED
+                    if region_id == "large-unpacked"
+                    else zipfile.ZIP_STORED,
+                )
+            entry["sha256"] = hashlib.sha256(package.read_bytes()).hexdigest()
+        catalog.publish(entry, package)
+        expected[region_id] = package.read_bytes()
+    with TestClient(app, base_url=ORIGIN) as client:
+        headers_to_ids = (
+            ({}, {"small"}),
+            ({"X-Maps-Coverage": "geojson"}, {"small", "geo"}),
+            ({"X-Maps-Region-Profile": "extended-v1"}, {"small", "large-zip", "large-unpacked"}),
+            (REGION_HEADERS, set(expected)),
+        )
+        for headers, ids in headers_to_ids:
+            for suffix in ("", "?q=%D0%9A%D0%B0%D1%80%D1%82%D0%B0"):
+                response = client.get(f"{BASE}/regions{suffix}", headers=headers)
+                assert response.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
+                assert {row["id"] for row in response.json()["regions"]} == ids
+
+        rows = client.get(f"{BASE}/regions", headers=REGION_HEADERS).json()["regions"]
+        large = next(row for row in rows if row["id"] == "both")
+        assert large["coverage"]["geometry"]["type"] == "MultiPolygon"
+        etag = f'"{large["sha256"]}"'
+        partial = client.get(large["url"], headers={"Range": "bytes=0-9", "If-Range": etag})
+        assert partial.status_code == 206 and partial.content == expected["both"][:10]
+        assert partial.headers["ETag"] == etag
+        resumed = client.get(large["url"], headers={"Range": "bytes=0-9", "If-Range": '"stale"'})
+        assert resumed.status_code == 200 and resumed.content == expected["both"]
+
+
+@pytest.mark.parametrize(
+    "query", ["q=&q=x", "q=x&%71=y", "q=%FF", "q=%E2%28", "q=%ZZ", "q=" + "x" * 121]
+)
+def test_region_search_rejects_bad_query_parameters(tmp_path, query):
+    app = create_app(WebConfig(data_dir=tmp_path), start_worker=False)
+    with TestClient(app, base_url=ORIGIN) as client:
+        result = client.get(f"{BASE}/regions?{query}")
+        assert result.status_code == 400
+        assert result.json() == {"error": {"code": "INVALID_REQUEST"}}
+        assert result.headers["Vary"] == "X-Maps-Coverage, X-Maps-Region-Profile"
+
+
+def test_region_search_empty_and_unavailable_catalog(tmp_path, caplog):
+    root = tmp_path / "private"
+    app = create_app(WebConfig(data_dir=root), start_worker=False)
+    caplog.set_level("INFO", logger="warpbuster_web.maps")
+    with TestClient(app, base_url=ORIGIN) as client:
+        result = client.get(f"{BASE}/regions", params={"q": "ё" * 120})
+        assert result.status_code == 200 and result.json() == {"regions": []}
+        result = client.get(f"{BASE}/regions", params={"q": "ё" * 121})
+        assert result.status_code == 400
+        app.state.maps.catalog.path.write_bytes(b"not a SQLite database")
+        result = client.get(f"{BASE}/regions", params={"q": "Терскол"})
+        assert result.status_code == 503
+        assert result.json() == {"error": {"code": "SERVICE_UNAVAILABLE"}}
+    messages = [row.getMessage() for row in caplog.records if row.name == "warpbuster_web.maps"]
+    assert any("catalog_status=503" in message for message in messages)
+    assert all("Терскол" not in message and "ё" * 120 not in message for message in messages)
 
 
 def test_planner_requires_one_region_to_cover_the_buffered_route(tmp_path, monkeypatch):
@@ -1139,6 +1373,15 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         page = client.get(f"{BASE}/docs")
         spec_response = client.get(f"{BASE}/openapi.json")
         assert page.status_code == spec_response.status_code == 200
+        regional = spec_response.json()["paths"]
+        listing = regional["/regions"]["get"]
+        assert {parameter["name"] for parameter in listing["parameters"]} == {
+            "q",
+            "X-Maps-Coverage",
+            "X-Maps-Region-Profile",
+        }
+        assert listing["responses"]["200"]["headers"]["Vary"]
+        assert "head" in regional["/regions/{digest}.zip"]
         assert "sha384-" in page.text and 'crossorigin="anonymous"' in page.text
         assert page.headers["referrer-policy"] == "no-referrer"
         policy = page.headers["content-security-policy"]

@@ -40,7 +40,9 @@ def _fixture(tmp_path, *, outside=False):
     with osmium.SimpleWriter(osm, header=header) as writer:
         writer.add_node(osmium.osm.mutable.Node(id=1, location=(0.2, 0.3)))
         writer.add_node(osmium.osm.mutable.Node(id=2, location=(0.5, 0.6)))
-        writer.add_way(osmium.osm.mutable.Way(id=3, nodes=[1, 2], tags={"name:ru": "Тропа"}))
+        writer.add_way(
+            osmium.osm.mutable.Way(id=3, nodes=[1, 2], tags={"highway": "path", "name:ru": "Тропа"})
+        )
     sources = {}
     for role, path in (("district", district), ("region", region), ("osm", osm)):
         raw = path.read_bytes()
@@ -95,6 +97,39 @@ def test_prepare_retains_geometry_and_named_osm_way_on_replay(tmp_path, capsys):
     pbf.write_bytes(b"\x00" * pbf.stat().st_size)
     assert main(args) == 2
     assert "SHA-256 mismatch" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_publish_cli_indexes_the_prepared_osm_pbf(tmp_path, capsys):
+    from warpbuster_web.region_catalog import MapCatalog
+    from web.tests.test_maps_api import catalog_fixture
+
+    _fixture(tmp_path)
+    entry, package = catalog_fixture(tmp_path / "package", bounds=[0, 0, 1, 1])
+    entry["id"] = "ru-kb"
+    publication = tmp_path / "publication.json"
+    publication.write_text(json.dumps(entry))
+    data = tmp_path / "data"
+    assert (
+        main(
+            [
+                "--data-dir",
+                str(data),
+                "publish-region",
+                "--manifest",
+                str(publication),
+                "--archive",
+                str(package),
+                "--source-manifest",
+                str(tmp_path / "manifest.json"),
+                "--source-dir",
+                str(tmp_path / "inputs"),
+            ]
+        )
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["regionVersion"] == 1
+    (result,) = MapCatalog(data / "map-regions").search("троп")
+    assert result["matchedName"] == "Тропа"
 
 
 def test_prepare_can_download_pinned_sources(tmp_path, monkeypatch, capsys):

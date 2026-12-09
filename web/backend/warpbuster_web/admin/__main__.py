@@ -33,6 +33,8 @@ def parser() -> argparse.ArgumentParser:
     publish = actions.add_parser("publish-region", help="publish a verified regional ZIP")
     publish.add_argument("--manifest", type=Path, required=True)
     publish.add_argument("--archive", type=Path, required=True)
+    publish.add_argument("--source-manifest", type=Path)
+    publish.add_argument("--source-dir", type=Path)
     for action in ("rollback-region", "unpublish-region"):
         actions.add_parser(action).add_argument("region_id")
     actions.add_parser("prune-regions", help="remove expired, unused regional versions")
@@ -82,7 +84,17 @@ def main(argv: list[str] | None = None) -> int:
                 if args.action == "publish-region":
                     with args.manifest.open("rb") as stream:
                         entry = _json(stream)
-                    version = catalog.publish(entry, args.archive)
+                    snapshot = None
+                    if args.source_manifest is not None:
+                        from .map_sources import prepare_map_sources
+
+                        prepared = prepare_map_sources(
+                            args.data_dir, args.source_manifest, args.source_dir
+                        )
+                        snapshot = Path(prepared["path"])
+                    elif args.source_dir is not None:
+                        raise ValueError("--source-dir requires --source-manifest")
+                    version = catalog.publish(entry, args.archive, snapshot=snapshot)
                     output = {"regionId": entry["id"], "regionVersion": version}
                 elif args.action == "rollback-region":
                     version = catalog.rollback(args.region_id)

@@ -516,51 +516,189 @@
         "tags": [
           "Каталог"
         ],
-        "summary": "Получить каталог карт",
+        "summary": "Получить каталог карт или найти карту по названию",
         "security": [],
         "responses": {
           "200": {
-            "description": "Активные версии регионов с прямоугольным покрытием в пределах базового профиля и их пути скачивания.",
+            "description": "Совместимые активные версии регионов. При поиске они отсортированы по релевантности.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RegionCatalog"
                 },
-                "example": {
-                  "regions": [
-                    {
-                      "id": "pilot",
-                      "name": "Pilot",
-                      "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
-                      "contentType": "application/zip",
-                      "sizeBytes": 1095,
-                      "unpackedSizeBytes": 745,
-                      "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
-                      "packageVersion": 1,
-                      "regionVersion": 1,
-                      "regionType": "ADMINISTRATIVE",
-                      "styleVersion": "1",
-                      "dataVersion": "1",
-                      "attribution": "Synthetic fixture",
-                      "coverage": {
-                        "kind": "REGION",
-                        "bbox": [
-                          9,
-                          44,
-                          11,
-                          46
-                        ]
-                      }
+                "examples": {
+                  "catalog": {
+                    "summary": "Открытие каталога",
+                    "value": {
+                      "regions": [
+                        {
+                          "id": "pilot",
+                          "name": "Pilot",
+                          "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
+                          "contentType": "application/zip",
+                          "sizeBytes": 1095,
+                          "unpackedSizeBytes": 745,
+                          "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                          "packageVersion": 1,
+                          "regionVersion": 1,
+                          "regionType": "ADMINISTRATIVE",
+                          "styleVersion": "1",
+                          "dataVersion": "1",
+                          "attribution": "Synthetic fixture",
+                          "coverage": {
+                            "kind": "REGION",
+                            "bbox": [
+                              9,
+                              44,
+                              11,
+                              46
+                            ]
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  },
+                  "search": {
+                    "summary": "Поиск по названию Pilot",
+                    "value": {
+                      "regions": [
+                        {
+                          "id": "pilot",
+                          "name": "Pilot",
+                          "url": "/api/maps/v1/regions/33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f.zip",
+                          "contentType": "application/zip",
+                          "sizeBytes": 1095,
+                          "unpackedSizeBytes": 745,
+                          "sha256": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f",
+                          "packageVersion": 1,
+                          "regionVersion": 1,
+                          "regionType": "ADMINISTRATIVE",
+                          "styleVersion": "1",
+                          "dataVersion": "1",
+                          "attribution": "Synthetic fixture",
+                          "coverage": {
+                            "kind": "REGION",
+                            "bbox": [
+                              9,
+                              44,
+                              11,
+                              46
+                            ]
+                          },
+                          "matchedName": "Pilot"
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "Ничего не найдено",
+                    "value": {
+                      "regions": []
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный UTF‑8 или процентная кодировка, повтор параметра q либо превышение длины.",
+            "headers": {
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST"
+                  }
                 }
               }
             }
           },
           "503": {
-            "$ref": "#/components/responses/Unavailable"
+            "description": "Сервис или опубликованный ZIP временно недоступен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "Vary": {
+                "description": "Возможности клиента, влияющие на каталог и поиск.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "X-Maps-Coverage, X-Maps-Region-Profile"
+              }
+            }
           }
-        }
+        },
+        "description": "Поиск по названию карты, названию региона и топонимам внутри покрытия. Пустой или пробельный запрос возвращает каталог. Список и поиск учитывают обе возможности клиента.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Одно значение UTF‑8 длиной до 120 символов. Поддерживаются совпадение полного названия и префиксы слов.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "example": "Терскол"
+          },
+          {
+            "name": "X-Maps-Coverage",
+            "in": "header",
+            "required": false,
+            "description": "Клиент умеет обрабатывать точное полигональное покрытие.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "geojson"
+              ]
+            }
+          },
+          {
+            "name": "X-Maps-Region-Profile",
+            "in": "header",
+            "required": false,
+            "description": "Клиент принимает ZIP до 512 МиБ и до 1 ГиБ после распаковки. Базовые пределы составляют 64 и 128 МиБ.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "extended-v1"
+              ]
+            }
+          }
+        ]
       }
     },
     "/regions/{digest}.zip": {
@@ -668,6 +806,48 @@
                 "$ref": "#/components/headers/ContentRange"
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headRegion",
+        "tags": [
+          "Каталог"
+        ],
+        "summary": "Проверить метаданные регионального ZIP",
+        "security": [],
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "description": "SHA‑256 из ответа каталога. Ранее выданный URL доступен минимум семь суток после замены или снятия версии с публикации.",
+            "schema": {
+              "$ref": "#/components/schemas/Sha256"
+            },
+            "example": "33add41584260f277f08e833b18103d7533f2895497aeb1d00c634719b9a758f"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Размер ZIP и сильный ETag.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Content-Length": {
+                "$ref": "#/components/headers/ContentLength"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -977,7 +1157,10 @@
               },
               "regionType": {
                 "type": "string",
-                "enum": ["ADMINISTRATIVE", "LOCAL_AREA"]
+                "enum": [
+                  "ADMINISTRATIVE",
+                  "LOCAL_AREA"
+                ]
               },
               "unpackedSizeBytes": {
                 "type": "integer",
@@ -990,6 +1173,18 @@
               "url": {
                 "type": "string",
                 "format": "uri-reference"
+              },
+              "parentRegionId": {
+                "type": "string",
+                "description": "Идентификатор родителя дополнительного района."
+              },
+              "regionName": {
+                "type": "string",
+                "description": "Имя родителя дополнительного района."
+              },
+              "matchedName": {
+                "type": "string",
+                "description": "Название, по которому карта найдена."
               }
             }
           }
@@ -1033,31 +1228,64 @@
             "description": "Границы в порядке запад, юг, восток, север."
           },
           "geometry": {
-            "type": "object",
-            "description": "GeoJSON фактической области вырезки при CORRIDOR.",
-            "required": [
-              "type",
-              "coordinates"
-            ],
-            "properties": {
-              "type": {
-                "const": "Polygon"
-              },
-              "coordinates": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
+            "description": "Точная геометрия покрытия GeoJSON в WGS 84.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "coordinates"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "Polygon"
+                  },
+                  "coordinates": {
                     "type": "array",
-                    "minItems": 2,
-                    "maxItems": 2,
                     "items": {
-                      "type": "number"
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "coordinates"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "MultiPolygon"
+                  },
+                  "coordinates": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      }
                     }
                   }
                 }
               }
-            }
+            ]
           }
         }
       }

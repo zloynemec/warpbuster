@@ -15,6 +15,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import mkstemp
+from urllib.parse import parse_qsl
 from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
@@ -33,7 +34,7 @@ from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
 from .maps_catalog import PackageUnavailable
 from .maps_generation import BuildError, MapGenerator
 from .maps_store import MapsError, MapsStore
-from .region_catalog import MapCatalog, legacy_compatible
+from .region_catalog import MapCatalog, client_compatible
 from .store import valid_token
 from .worker import run_queue
 
@@ -48,6 +49,28 @@ REQUESTED_AT = re.compile(
     r"(?:\.([0-9]+))?(?:[Zz]|\+00:00)"
 )
 BYTE_RANGE = re.compile(r"bytes=([0-9]*)-([0-9]*)", re.IGNORECASE)
+REGIONS_QUERY_LENGTH = 120
+REGIONS_VARY = "X-Maps-Coverage, X-Maps-Region-Profile"
+INVALID_PERCENT = re.compile(rb"%(?![0-9a-fA-F]{2})")
+
+
+def _region_query(request):
+    raw = request.scope["query_string"]
+    try:
+        if INVALID_PERCENT.search(raw):
+            raise ValueError
+        query = [
+            value
+            for key, value in parse_qsl(
+                raw.decode("utf-8"), keep_blank_values=True, errors="strict"
+            )
+            if key == "q"
+        ]
+    except ValueError:
+        raise MapsError(400, "INVALID_REQUEST") from None
+    if len(query) > 1 or (query and len(query[0]) > REGIONS_QUERY_LENGTH):
+        raise MapsError(400, "INVALID_REQUEST")
+    return query[0] if query else ""
 
 
 def maps_error_response(error):
@@ -359,16 +382,32 @@ class MapsAPI:
         return self._response(json.loads(job["map_json"]))
 
     def regions(self, request):
+        started = time.monotonic()
         try:
+            query = _region_query(request)
+            geojson = request.headers.getlist("x-maps-coverage") == ["geojson"]
+            extended = request.headers.getlist("x-maps-region-profile") == ["extended-v1"]
+            entries = self.catalog.search(query) if query.strip() else self.catalog.active()
             regions = []
-            for entry in self.catalog.active():
-                if not legacy_compatible(entry):
+            for entry in entries:
+                if not client_compatible(entry, geojson=geojson, extended=extended):
                     continue
                 self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
                 regions.append({**entry, "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip"})
         except PackageUnavailable:
-            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
-        return JSONResponse({"regions": regions})
+            response = maps_error_response(MapsError(503, "SERVICE_UNAVAILABLE"))
+        except MapsError as error:
+            response = maps_error_response(error)
+        else:
+            response = JSONResponse({"regions": regions})
+        response.headers["Vary"] = REGIONS_VARY
+        LOG.info(
+            "Maps catalog_status=%d duration_ms=%d size_bytes=%d",
+            response.status_code,
+            round((time.monotonic() - started) * 1000),
+            len(response.body),
+        )
+        return response
 
     def region_archive(self, request):
         try:
