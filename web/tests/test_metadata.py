@@ -117,7 +117,10 @@ def test_faq_is_public_without_javascript_and_has_canonical_metadata(app):
         assert not any(tag == "script" for tag, _ in head.nodes)
         page = Head(response.text.replace("</head>", ""))
         ids = {attrs.get("id") for _, attrs in page.nodes}
-        assert {"algorithm", "privacy", "sharing", "stages"} <= ids
+        assert {"algorithm", "privacy", "sharing", "stages", "api"} <= ids
+        links = {attrs.get("href") for tag, attrs in page.nodes if tag == "a"}
+        assert {"#api", "/api/docs"} <= links
+        assert client.get("/api/docs").status_code == 200
         assert sum(tag == "h3" for tag, _ in page.nodes) == 8
 
 

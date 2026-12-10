@@ -47,7 +47,7 @@ RUN apt-get update \
 
 COPY --from=builder /wheels /wheels
 COPY --from=maps-tools /out/go-pmtiles /usr/local/bin/pmtiles
-RUN python -m pip install --no-index --find-links=/wheels warpbuster-web==0.1.0 \
+RUN python -m pip install --no-index --find-links=/wheels warpbuster-web==1.1.0 \
     && rm -rf /wheels
 
 COPY --chown=${APP_UID}:${APP_GID} web/dist /app/web/dist

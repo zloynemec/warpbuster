@@ -12,6 +12,7 @@ from .config import WebConfig
 from .events import EventLog
 
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}\Z")
+API_SESSION_PREFIX = "api_"
 
 
 def valid_token(value: str) -> bool:
@@ -72,8 +73,11 @@ class Store:
     def connect(self):
         return open_database(self.path)
 
-    def owner(self, token: str | None) -> str | None:
-        if not token or not valid_token(token):
+    def owner(self, token: str | None, *, api: bool = False) -> str | None:
+        if not token:
+            return None
+        value = token.removeprefix(API_SESSION_PREFIX) if api else token
+        if (api and value == token) or not valid_token(value):
             return None
         digest = hashlib.sha256(token.encode()).hexdigest()
         with self.connect() as db:
@@ -82,8 +86,8 @@ class Store:
             ).fetchone()
         return row["hash"] if row else None
 
-    def new_session(self) -> str:
-        token = secrets.token_urlsafe(32)
+    def new_session(self, *, api: bool = False) -> str:
+        token = (API_SESSION_PREFIX if api else "") + secrets.token_urlsafe(32)
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))

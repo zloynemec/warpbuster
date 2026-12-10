@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "warpbuster-web"
-version = "0.1.0"
+version = "1.1.0"
 description = "Separate local web service for WarpBuster"
 requires-python = ">=3.14"
 dependencies = [
-    "warpbuster[osm]==0.1.0",
+    "warpbuster[osm]==1.1.0",
     "starlette>=0.52.1,<0.53",
     "uvicorn>=0.34,<1",
     "python-multipart>=0.0.20,<1",

@@ -38,6 +38,8 @@ def test_local_links_assets_and_fragments_resolve(route: str) -> None:
             if url.scheme or url.netloc:
                 continue
             target = SITE / url.path.lstrip("/") if url.path else SITE / route
+            if url.path == "/api/docs":
+                target = SITE / "api-docs" / "index.html"
             if target.is_dir():
                 target /= "index.html"
             assert target.is_file(), f"Broken reference in {route}: {value}"

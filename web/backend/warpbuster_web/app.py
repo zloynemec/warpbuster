@@ -1,8 +1,9 @@
-"""Same-origin HTTP surface with public reports and owner-only FIT streaming."""
+"""Web and repair API with public reports and owner-only FIT streaming."""
 
 import asyncio
 import hashlib
 import hmac
+import json
 import sqlite3
 import time
 import uuid
@@ -36,6 +37,10 @@ from .metadata import HOME_DESCRIPTION, HOME_TITLE, render_page, result_metadata
 from .store import CapacityError, Store, valid_token
 from .uploads import fit_zip_upload
 from .worker import Worker
+
+REPAIR_API_PREFIX = "/api/repair/v1"
+API_DOCS_PATH = "/api/docs"
+UPLOAD_PATHS = {"/api/jobs", f"{REPAIR_API_PREFIX}/jobs"}
 
 # Yandex's documented collector hosts; no broad wildcard script permissions.
 METRIKA_HOSTS = [
@@ -146,12 +151,13 @@ class PrivacyMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        is_upload = scope["path"] in UPLOAD_PATHS
         received = 0
         upload_deadline = time.monotonic() + self.config.upload_timeout_seconds
 
         async def bounded_receive():
             nonlocal received
-            if scope["path"] == "/api/jobs":
+            if is_upload:
                 try:
                     message = await asyncio.wait_for(
                         receive(), max(0, upload_deadline - time.monotonic())
@@ -160,7 +166,7 @@ class PrivacyMiddleware:
                     raise MultiPartException("upload_timeout") from None
             else:
                 message = await receive()
-            if scope["path"] == "/api/jobs" and message["type"] == "http.request":
+            if is_upload and message["type"] == "http.request":
                 received += len(message.get("body", b""))
                 if received > self.config.body_limit_bytes:
                     # Starlette's multipart parser closes spooled files for this exception.
@@ -172,7 +178,7 @@ class PrivacyMiddleware:
                 headers = list(message.get("headers", []))
                 policy = (
                     SCALAR_CONTENT_SECURITY_POLICY
-                    if scope["path"] == f"{MAPS_PREFIX}/docs"
+                    if scope["path"] == API_DOCS_PATH
                     else CONTENT_SECURITY_POLICY
                 )
                 headers.extend(
@@ -218,11 +224,14 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                 await asyncio.to_thread(maps.stop)
                 await asyncio.to_thread(worker.stop)
 
+    def check_origin(request: Request):
+        if request.headers.get("origin", config.public_origin) != config.public_origin:
+            raise HTTPException(403, "Недопустимый источник запроса.")
+
     def require_same_origin(request: Request):
         if request.headers.get("x-warpbuster-request") != "1":
             raise HTTPException(403, "Запрос должен быть отправлен со страницы WarpBuster.")
-        if request.headers.get("origin", config.public_origin) != config.public_origin:
-            raise HTTPException(403, "Недопустимый источник запроса.")
+        check_origin(request)
 
     def job_for(request: Request):
         job = store.get(request.path_params["uid"])
@@ -232,9 +241,26 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
             raise HTTPException(410, "Срок хранения результата истёк. Загрузите файлы заново.")
         return job
 
-    def owns(request: Request, job) -> bool:
-        owner = store.owner(request.cookies.get(config.cookie_name))
+    def owns(owner: str | None, job) -> bool:
         return bool(owner and hmac.compare_digest(owner, job["owner"]))
+
+    def browser_owner(request: Request) -> str | None:
+        return store.owner(request.cookies.get(config.cookie_name))
+
+    def api_owner(request: Request) -> str | None:
+        values = request.headers.getlist("authorization")
+        if len(values) != 1:
+            return None
+        scheme, _, token = values[0].partition(" ")
+        return store.owner(token, api=True) if scheme.lower() == "bearer" else None
+
+    def require_api_owner(request: Request) -> str:
+        owner = api_owner(request)
+        if not owner:
+            raise HTTPException(
+                401, "Нужен действующий Bearer-токен API.", headers={"WWW-Authenticate": "Bearer"}
+            )
+        return owner
 
     async def session(request):
         require_same_origin(request)
@@ -273,11 +299,7 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
             headers={"Cache-Control": "no-store"},
         )
 
-    async def submit(request: Request):
-        require_same_origin(request)
-        owner = store.owner(request.cookies.get(config.cookie_name))
-        if not owner:
-            raise HTTPException(401, "Сессия не найдена. Разрешите cookie и обновите страницу.")
+    def check_upload_length(request: Request):
         length = request.headers.get("content-length")
         if length:
             try:
@@ -285,12 +307,23 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                     raise HTTPException(413, "Файлы превышают допустимый размер.")
             except ValueError:
                 raise HTTPException(400, "Некорректная длина запроса.") from None
+
+    async def submit(request):
+        require_same_origin(request)
+        owner = browser_owner(request)
+        if not owner:
+            raise HTTPException(401, "Сессия не найдена. Разрешите cookie и обновите страницу.")
+        check_upload_length(request)
         submission_key = request.headers.get("x-warpbuster-upload-id", "")
         try:
             if str(uuid.UUID(submission_key)) != submission_key:
                 raise ValueError
         except ValueError:
             raise HTTPException(400, "Обновите страницу перед отправкой файлов.") from None
+        uid = await queue_upload(request, owner, submission_key)
+        return JSONResponse({"uid": uid, "url": f"/res/{uid}"}, status_code=202)
+
+    async def queue_upload(request: Request, owner: str, submission_key: str) -> str:
         uid, created = store.reserve(owner, submission_key)
         if not created:
             existing = store.get(uid)
@@ -301,7 +334,7 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                 )
             if existing["status"] == "uploading":
                 raise HTTPException(409, "Эта загрузка ещё идёт. Подождите и повторите запрос.")
-            return JSONResponse({"uid": uid, "url": f"/res/{uid}"}, status_code=202)
+            return uid
         directory = config.data_dir / uid
         inputs = store.uploads_dir / uid
         committed = False
@@ -370,7 +403,7 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
             store.events.write("upload_completed", uid)
             store.state(uid, "queued", has_course=has_course)
             committed = True
-            return JSONResponse({"uid": uid, "url": f"/res/{uid}"}, status_code=202)
+            return uid
         except TimeoutError:
             failure_reason = "timeout"
             raise HTTPException(
@@ -398,42 +431,114 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                 store.discard(uid)
                 store.events.write("upload_failed", uid, reason=failure_reason)
 
+    def status_data(job, owner: str | None):
+        is_owner = owns(owner, job)
+        return {
+            "status": job["status"],
+            "is_owner": is_owner,
+            "can_download": job["status"] == "ready" and bool(job["has_fit"]) and is_owner,
+            "expires_at": job["expires"],
+            "message": ERROR_MESSAGES.get(job["error"], "") if job["status"] == "failed" else "",
+        }
+
     async def status(request):
-        job = job_for(request)
-        return JSONResponse(
-            {
-                "status": job["status"],
-                "is_owner": owns(request, job),
-                "can_download": job["status"] == "ready"
-                and bool(job["has_fit"])
-                and owns(request, job),
-                "expires_at": job["expires"],
-                "message": ERROR_MESSAGES.get(job["error"], "")
-                if job["status"] == "failed"
-                else "",
-            }
-        )
+        return JSONResponse(status_data(job_for(request), browser_owner(request)))
 
     async def result(request):
-        job = job_for(request)
+        return FileResponse(ready_report_path(job_for(request)), media_type="application/json")
+
+    def ready_report_path(job):
         if job["status"] != "ready":
             raise HTTPException(409, "Результат ещё не готов.")
-        return FileResponse(
-            config.data_dir / job["uid"] / "result.json", media_type="application/json"
-        )
+        return config.data_dir / job["uid"] / "result.json"
 
     async def download(request):
         job = job_for(request)
-        if not owns(request, job):
+        if not owns(browser_owner(request), job):
             raise HTTPException(
                 403, "Скачать FIT может только загрузивший файлы — в исходном браузере."
             )
+        return corrected_fit(job)
+
+    def corrected_fit(job):
         if job["status"] != "ready" or not job["has_fit"]:
             raise HTTPException(409, "Исправленный FIT недоступен для этого результата.")
         return FileResponse(
             config.data_dir / job["uid"] / "corrected.fit",
             media_type="application/octet-stream",
             filename="warpbuster-corrected.fit",
+        )
+
+    def api_links(uid: str):
+        status_url = f"{config.public_origin}{REPAIR_API_PREFIX}/jobs/{uid}"
+        return {
+            "uid": uid,
+            "web_url": f"{config.public_origin}/res/{uid}",
+            "status_url": status_url,
+            "report_url": f"{status_url}/report",
+            "fit_url": f"{status_url}/fit",
+        }
+
+    async def api_session(request):
+        check_origin(request)
+        return JSONResponse(
+            {
+                "access_token": store.new_session(api=True),
+                "token_type": "Bearer",
+                "expires_in": config.session_seconds,
+                "file_limit_bytes": config.file_limit_bytes,
+                "retention_seconds": config.retention_seconds,
+            },
+            status_code=201,
+        )
+
+    async def api_submit(request):
+        owner = require_api_owner(request)
+        check_upload_length(request)
+        uid = await queue_upload(request, owner, str(uuid.uuid4()))
+        links = api_links(uid)
+        return JSONResponse(links, status_code=202, headers={"Location": links["status_url"]})
+
+    async def api_status(request):
+        job = job_for(request)
+        return JSONResponse(
+            {
+                **api_links(job["uid"]),
+                **status_data(job, api_owner(request)),
+                "error_code": job["error"] if job["error"] in ERROR_MESSAGES else None,
+            },
+            headers={"Retry-After": "5"} if job["status"] in {"queued", "processing"} else None,
+        )
+
+    def api_report(request):
+        job = job_for(request)
+        payload = json.loads(ready_report_path(job).read_bytes())
+        web_url = api_links(job["uid"])["web_url"]
+        payload["web_url"] = web_url
+        payload["expires_at"] = job["expires"]
+        return JSONResponse(
+            payload,
+            headers={
+                "Content-Disposition": 'attachment; filename="warpbuster-report.json"',
+                "Link": f'<{web_url}>; rel="alternate"; type="text/html"',
+            },
+        )
+
+    async def api_fit(request):
+        job = job_for(request)
+        if not owns(require_api_owner(request), job):
+            raise HTTPException(403, "Скачать FIT может только API-сессия загрузившего.")
+        return corrected_fit(job)
+
+    async def api_docs(request):
+        return FileResponse(config.static_dir / "api-docs" / "index.html")
+
+    async def repair_docs(request):
+        return RedirectResponse(f"{API_DOCS_PATH}?section=repair", status_code=302)
+
+    async def repair_openapi(request):
+        return FileResponse(
+            config.static_dir / "api-docs" / "repair.openapi.json", media_type="application/json"
         )
 
     async def favicon(request):
@@ -544,7 +649,9 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                 status_code=404,
                 headers={"X-Robots-Tag": "noindex, nofollow"},
             )
-        return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+        return JSONResponse(
+            {"detail": error.detail}, status_code=error.status_code, headers=error.headers
+        )
 
     async def capacity_error(request, error):
         return JSONResponse(
@@ -581,6 +688,14 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
             Route("/api/results/{uid}/status", status),
             Route("/api/results/{uid}", result),
             Route("/api/results/{uid}/download", download),
+            Route(API_DOCS_PATH, api_docs),
+            Route(f"{REPAIR_API_PREFIX}/docs", repair_docs),
+            Route(f"{REPAIR_API_PREFIX}/openapi.json", repair_openapi),
+            Route(f"{REPAIR_API_PREFIX}/sessions", api_session, methods=["POST"]),
+            Route(f"{REPAIR_API_PREFIX}/jobs", api_submit, methods=["POST"]),
+            Route(f"{REPAIR_API_PREFIX}/jobs/{{uid}}", api_status),
+            Route(f"{REPAIR_API_PREFIX}/jobs/{{uid}}/report", api_report),
+            Route(f"{REPAIR_API_PREFIX}/jobs/{{uid}}/fit", api_fit),
             Mount(MAPS_PREFIX, routes=maps.routes()),
             Mount("/assets", StaticFiles(directory=config.static_dir / "assets")),
         ],

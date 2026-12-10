@@ -12,7 +12,7 @@ import warpbuster.report.html
 
 def test_package_imports() -> None:
     """The package and bootstrap namespaces are importable."""
-    assert warpbuster.__version__ == "0.1.0"
+    assert warpbuster.__version__ == "1.1.0"
 
 
 def test_html_template_is_packaged() -> None:

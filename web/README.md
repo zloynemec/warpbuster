@@ -467,8 +467,8 @@ TrailSnap один раз передаёт исходный GPX по HTTPS, за
 использует ячейки планировщика `osm-manager` для сборки в том же задании.
 Сценарий работает с пустым каталогом. Для локальных проверок используется HTTP на loopback.
 
-Интерактивная документация [Scalar](http://127.0.0.1:8000/api/maps/v1/docs) и
-[OpenAPI JSON](http://127.0.0.1:8000/api/maps/v1/openapi.json) доступны на том же сервере.
+В общем справочнике [Scalar](http://127.0.0.1:8000/api/docs) выберите «Карты».
+[OpenAPI JSON](http://127.0.0.1:8000/api/maps/v1/openapi.json) доступен на том же сервере.
 Интерфейс Scalar загружается с jsDelivr по закреплённой версии с проверкой
 целостности. Запросы из `Test Request` идут напрямую в WarpBuster.
 
@@ -734,6 +734,61 @@ public, max-age=604800, immutable` и сильным `ETag`. Запрос с с�
 исходных данных для области получает `MAP_NO_COVERAGE`, сбой поставщика —
 `MAP_SOURCE_UNAVAILABLE`, превышение ограничения — `MAP_LIMIT_EXCEEDED`.
 ZIP не содержат GPX. Расчёт высотного профиля остаётся отдельной задачей.
+
+## Публичный API восстановления FIT
+
+Базовый путь `/api/repair/v1`. В общем справочнике
+[Scalar](http://127.0.0.1:8000/api/docs) выберите «Восстановление FIT».
+[OpenAPI JSON](http://127.0.0.1:8000/api/repair/v1/openapi.json) доступен отдельно.
+Старые ссылки `/api/repair/v1/docs` и `/api/maps/v1/docs` открывают соответствующие
+разделы общего справочника. Вне локальной среды используется HTTPS. API обрабатывает
+файлы в той же очереди и применяет те же лимиты загрузки, ZIP и хранения, что и веб.
+
+| Метод | Путь относительно `/api/repair/v1` | Результат |
+| --- | --- | --- |
+| `POST` | `/sessions` | `201`, анонимный `access_token`, `expires_in`, `file_limit_bytes`, `retention_seconds` |
+| `POST` | `/jobs` | `202`, UID и ссылки `status_url`, `report_url`, `fit_url`, `web_url`. Нужен Bearer-токен |
+| `GET` | `/jobs/{uid}` | Статус, ссылки и срок хранения `expires_at` (Unix timestamp в секундах) |
+| `GET` | `/jobs/{uid}/report` | `warpbuster-report.json` с данными веб-отчёта и `web_url` |
+| `GET` | `/jobs/{uid}/fit` | `warpbuster-corrected.fit`. Нужен Bearer-токен загрузившего |
+
+`POST /jobs` принимает `multipart/form-data`. Передайте FIT или ZIP с одним FIT
+в поле `activity`. При наличии GPX передайте отдельный файл в поле `course`.
+После `202` опрашивайте `status_url` с интервалом из `Retry-After`. При `ready`
+скачайте отчёт, а при `can_download: true` также FIT. Чтобы увидеть собственный
+`can_download`, передайте токен при запросе статуса. При `failed` смотрите
+`error_code` и `message`. `409` означает, что файл пока недоступен или для этого
+задания не создан. `410` означает, что срок хранения истёк. Ошибки API возвращают
+`detail` в JSON, а ответ при заполнении очереди (`429`) даёт `Retry-After`.
+
+`web_url` ведёт на `/res/{uid}`. Любой, у кого есть UID, может открыть страницу,
+проверить статус и скачать JSON. В JSON входят исходный и исправленный треки, GPX,
+статистика, сведения о пропусках и FIT diff при наличии изменений. Срок хранения
+указан в `expires_at`, а ссылка на страницу есть в самом файле и в заголовке `Link`.
+FIT скачивается через API с токеном владельца, в том числе при `HEAD` и `Range`.
+Токен API действует отдельно от браузерной сессии, поэтому браузер открывает
+ссылку API-задания как гость.
+
+Переиспользуйте токен для нескольких загрузок в пределах его срока действия и
+лимитов сессии. Повтор `POST /jobs` создаёт новое задание. Сохраняйте полученные
+ссылки и после `202` проверяйте статус уже созданного задания.
+
+```bash
+repair_api=http://127.0.0.1:8000/api/repair/v1
+token=$(curl -fsS -X POST "$repair_api/sessions" | jq -er '.access_token')
+# Для FIT-only уберите параметр -F с полем course. В activity можно передать ZIP.
+job=$(curl -fsS "$repair_api/jobs" -H "Authorization: Bearer $token" \
+  -F 'activity=@run.fit' -F 'course=@route.gpx')
+
+curl -fsS -i -H "Authorization: Bearer $token" "$(jq -r '.status_url' <<< "$job")"
+jq -r '.web_url' <<< "$job"
+
+# После ready
+curl -fsS "$(jq -r '.report_url' <<< "$job")" -o warpbuster-report.json
+# При can_download: true
+curl -fsS -H "Authorization: Bearer $token" "$(jq -r '.fit_url' <<< "$job")" \
+  -o warpbuster-corrected.fit
+```
 
 ## Проверки
 

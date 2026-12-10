@@ -1,0 +1,224 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WarpBuster Repair API",
+    "version": "1.0.0",
+    "description": "Асинхронное восстановление FIT по тем же правилам, что и в веб-интерфейсе. Создайте API-сессию, отправьте файлы и опрашивайте status_url. Страница и JSON-отчёт доступны по публичному UID. Для скачивания исправленного FIT нужен токен API-сессии, которая создала задание."
+  },
+  "servers": [{"url": "/api/repair/v1"}],
+  "paths": {
+    "/sessions": {
+      "post": {
+        "operationId": "createRepairSession",
+        "summary": "Создать анонимную API-сессию",
+        "description": "Запрос без тела. Сохраните токен и используйте его для нескольких заданий в пределах срока действия. При повторе создаётся новая сессия.",
+        "responses": {
+          "201": {
+            "description": "Токен, срок действия и лимиты",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Session"}}}
+          },
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "429": {"$ref": "#/components/responses/Capacity"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/jobs": {
+      "post": {
+        "operationId": "createRepairJob",
+        "summary": "Загрузить FIT или ZIP с FIT и необязательный GPX",
+        "description": "Архив содержит ровно один непустой FIT. GPX передаётся отдельно. Чтение FIT и GPX выполняется в очереди после 202. Повтор POST может создать дубликат задания.",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["activity"],
+                "additionalProperties": false,
+                "properties": {
+                  "activity": {"type": "string", "format": "binary", "description": "Файл .fit или .zip с одним FIT"},
+                  "course": {"type": "string", "format": "binary", "description": "Файл маршрута .gpx"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Задание в очереди",
+            "headers": {"Location": {"schema": {"type": "string", "format": "uri"}, "description": "URL статуса задания"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobLinks"}}}
+          },
+          "400": {"description": "Некорректная форма или ZIP", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "408": {"description": "Истёк таймаут загрузки", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "413": {"description": "Превышен лимит загрузки или архива", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+          "429": {"$ref": "#/components/responses/Capacity"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/jobs/{uid}": {
+      "parameters": [{"$ref": "#/components/parameters/Uid"}],
+      "get": {
+        "operationId": "getRepairJob",
+        "summary": "Получить статус и ссылки",
+        "description": "После ready доступен JSON-отчёт. Исправленный FIT доступен владельцу при can_download=true. При failed смотрите error_code и message.",
+        "security": [{}, {"bearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "Текущее состояние задания",
+            "headers": {"Retry-After": {"schema": {"type": "integer"}, "description": "Интервал опроса в секундах для queued и processing"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/JobStatus"}}}
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "410": {"$ref": "#/components/responses/Expired"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/jobs/{uid}/report": {
+      "parameters": [{"$ref": "#/components/parameters/Uid"}],
+      "get": {
+        "operationId": "downloadRepairReport",
+        "summary": "Скачать публичный JSON-отчёт",
+        "description": "Тот же набор данных, что на странице результата. Скачанный файл содержит ссылку на страницу и срок хранения результата.",
+        "responses": {
+          "200": {
+            "description": "Отчёт warpbuster-report.json",
+            "headers": {
+              "Content-Disposition": {"schema": {"type": "string"}},
+              "Link": {"schema": {"type": "string"}, "description": "Ссылка на HTML-страницу результата с rel=alternate"}
+            },
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Report"}}}
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "409": {"$ref": "#/components/responses/NotReady"},
+          "410": {"$ref": "#/components/responses/Expired"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    },
+    "/jobs/{uid}/fit": {
+      "parameters": [{"$ref": "#/components/parameters/Uid"}],
+      "get": {
+        "operationId": "downloadCorrectedFit",
+        "summary": "Скачать исправленный FIT",
+        "description": "HEAD проверяет те же права доступа. GET поддерживает Range. Для заданий без выходного FIT возвращается 409.",
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {"$ref": "#/components/responses/CorrectedFit"},
+          "206": {"description": "Запрошенная часть FIT"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "409": {"$ref": "#/components/responses/NotReady"},
+          "410": {"$ref": "#/components/responses/Expired"},
+          "416": {"description": "Диапазон за пределами файла"},
+          "503": {"$ref": "#/components/responses/Unavailable"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer"}},
+    "parameters": {
+      "Uid": {"name": "uid", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$"}}
+    },
+    "responses": {
+      "CorrectedFit": {
+        "description": "Файл warpbuster-corrected.fit",
+        "headers": {"Content-Disposition": {"schema": {"type": "string"}}},
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
+      },
+      "Unauthorized": {
+        "description": "Нужен действующий Bearer-токен API",
+        "headers": {"WWW-Authenticate": {"schema": {"type": "string", "const": "Bearer"}}},
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+      },
+      "Forbidden": {"description": "Нет доступа", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "NotFound": {"description": "Задание не найдено", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "NotReady": {"description": "Запрошенный файл недоступен в текущем состоянии задания", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Expired": {"description": "Срок хранения истёк", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "Capacity": {
+        "description": "Сервис достиг лимита сессий или заданий",
+        "headers": {"Retry-After": {"schema": {"type": "integer"}}},
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+      },
+      "Unavailable": {"description": "Сервис временно недоступен", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+    },
+    "schemas": {
+      "Session": {
+        "type": "object",
+        "required": ["access_token", "token_type", "expires_in", "file_limit_bytes", "retention_seconds"],
+        "properties": {
+          "access_token": {"type": "string"},
+          "token_type": {"type": "string", "const": "Bearer"},
+          "expires_in": {"type": "integer", "description": "Срок действия токена в секундах"},
+          "file_limit_bytes": {"type": "integer"},
+          "retention_seconds": {"type": "integer", "description": "Срок хранения задания в секундах"}
+        }
+      },
+      "JobLinks": {
+        "type": "object",
+        "required": ["uid", "web_url", "status_url", "report_url", "fit_url"],
+        "properties": {
+          "uid": {"type": "string"},
+          "web_url": {"type": "string", "format": "uri"},
+          "status_url": {"type": "string", "format": "uri"},
+          "report_url": {"type": "string", "format": "uri"},
+          "fit_url": {"type": "string", "format": "uri"}
+        }
+      },
+      "JobStatus": {
+        "allOf": [
+          {"$ref": "#/components/schemas/JobLinks"},
+          {
+            "type": "object",
+            "required": ["status", "is_owner", "can_download", "expires_at", "error_code", "message"],
+            "properties": {
+              "status": {"enum": ["uploading", "queued", "processing", "ready", "failed"]},
+              "is_owner": {"type": "boolean"},
+              "can_download": {"type": "boolean"},
+              "expires_at": {"type": "number", "description": "Unix timestamp в секундах"},
+              "error_code": {"type": ["string", "null"]},
+              "message": {"type": "string"}
+            }
+          }
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "required": ["web_url", "expires_at"],
+        "properties": {
+          "web_url": {"type": "string", "format": "uri"},
+          "expires_at": {"type": "number", "description": "Unix timestamp в секундах"},
+          "schema_version": {"type": "integer", "description": "Версия схемы публичного веб-отчёта"},
+          "mode": {"enum": ["fit_only", "fit_with_course"]},
+          "outcome": {"enum": ["repaired", "unchanged", "unresolved"]},
+          "partial": {"type": "boolean"},
+          "summary": {"type": "object"},
+          "tracks": {"type": "object", "description": "Исходный и исправленный FIT и GPX. Каждый трек содержит сегменты из пар [широта, долгота]."},
+          "performance": {"type": "object", "description": "Сводка и показатели по километрам"},
+          "intervals": {"type": "array", "items": {"type": "object"}},
+          "gaps": {"type": "array", "items": {"type": "object"}},
+          "observed_gps_coverage": {"type": "object"},
+          "osm": {"type": "object"},
+          "distance": {"type": "object"},
+          "fit_diff": {"type": ["object", "null"], "description": "Изменения полей FIT при наличии исправленного файла"},
+          "coordinate_free_reconstruction": {"type": "object"},
+          "course_endpoint_assumptions": {"type": "object"},
+          "altitude_completion": {"type": "object"},
+          "approximate_osm": {"type": "object"}
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {"detail": {"type": "string"}}
+      }
+    }
+  }
+}

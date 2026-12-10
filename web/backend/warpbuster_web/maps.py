@@ -24,7 +24,7 @@ from shapely.geometry import LineString, box, mapping
 from shapely.ops import unary_union
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect, Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 from warpbuster.gpx.course import (
     GpxCoursePointLimitError,
@@ -331,7 +331,7 @@ class MapsAPI:
         ]
 
     def docs(self, request):
-        return FileResponse(self.store.config.static_dir / "api-docs" / "maps.html")
+        return RedirectResponse("/api/docs?section=maps", status_code=302)
 
     def openapi(self, request):
         return FileResponse(self.store.config.static_dir / "api-docs" / "maps.openapi.json")

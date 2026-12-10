@@ -1791,7 +1791,11 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
     published_zip = publish_region(root).read_bytes()
     app = create_app(WebConfig(data_dir=root), start_worker=False)
     with TestClient(app, base_url=ORIGIN) as client:
-        page = client.get(f"{BASE}/docs")
+        entry = client.get(f"{BASE}/docs", follow_redirects=False)
+        assert entry.status_code == 302
+        assert entry.headers["location"] == "/api/docs?section=maps"
+        assert "cdn.jsdelivr.net" not in entry.headers["content-security-policy"]
+        page = client.get(entry.headers["location"])
         spec_response = client.get(f"{BASE}/openapi.json")
         assert page.status_code == spec_response.status_code == 200
         regional = spec_response.json()["paths"]
@@ -1865,7 +1869,8 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
         assert f"script-src 'self' {bundle[1]};" in policy and "connect-src 'self'" in policy
         assert "cdn.jsdelivr.net" not in spec_response.headers["content-security-policy"]
         assert "cdn.jsdelivr.net" not in client.get("/fix").headers["content-security-policy"]
-        assert client.get("/assets/maps-docs.js").status_code == 200
+        assert 'href="/api/maps/v1/openapi.json" data-openapi="maps"' in page.text
+        assert client.get("/assets/api-docs.js").status_code == 200
 
         assert spec_response.headers["content-type"] == "application/json"
         spec = spec_response.json()
