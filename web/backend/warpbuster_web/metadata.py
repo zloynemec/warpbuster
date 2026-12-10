@@ -7,7 +7,7 @@ from pathlib import Path
 
 META_START = "<!-- social-meta:start -->"
 META_END = "<!-- social-meta:end -->"
-HOME_TITLE = "WarpBuster — твой трейл. Без GPS-сбоев."
+HOME_TITLE = "Восстановление GPS-трека пробежки из FIT | WarpBuster"
 HOME_DESCRIPTION = (
     "Исправь GPS-сбои в записи пробежки, сравни треки и скачай исправленный FIT "
     "для Strava или приложения часов с поддержкой импорта FIT."

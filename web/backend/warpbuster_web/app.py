@@ -198,7 +198,14 @@ class PrivacyMiddleware:
                         headers.append((b"cache-control", b"private, no-store"))
                     headers.append((b"x-robots-tag", b"noindex, nofollow, noarchive"))
                 elif scope["path"].startswith("/assets/"):
-                    headers.append((b"cache-control", b"no-cache"))
+                    cache_control = b"no-cache"
+                    if scope["path"].startswith("/assets/optimized/") and message["status"] in (
+                        200,
+                        206,
+                        304,
+                    ):
+                        cache_control = b"public, max-age=31536000, immutable"
+                    headers.append((b"cache-control", cache_control))
                 message = {**message, "headers": headers}
             await send(message)
 
@@ -585,7 +592,18 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
         )
 
     async def fix(request):
-        return page_response((config.static_dir / "fix" / "index.html").read_text(encoding="utf-8"))
+        return page_response(
+            render_page(
+                config.static_dir / "fix" / "index.html",
+                origin=config.public_origin,
+                route="/fix",
+                title="Исправить GPS-трек из FIT онлайн | WarpBuster",
+                description=(
+                    "Загрузи FIT-запись пробежки или ZIP с одним FIT. "
+                    "Добавь GPX маршрута, если он есть, и проверь трек на GPS-сбои."
+                ),
+            )
+        )
 
     async def faq(request):
         return page_response(
@@ -593,7 +611,7 @@ def create_app(config: WebConfig | None = None, *, start_worker: bool = True):
                 config.static_dir / "faq" / "index.html",
                 origin=config.public_origin,
                 route="/faq",
-                title="FAQ — как работает WarpBuster",
+                title="FAQ: экспорт FIT и восстановление GPS-трека | WarpBuster",
                 description=(
                     "Как WarpBuster восстанавливает GPS-трек, сохраняет исходные данные "
                     "и защищает файлы. Этапы обработки и доступ по публичной ссылке."

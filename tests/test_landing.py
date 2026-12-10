@@ -141,7 +141,7 @@ def test_shared_branding_on_both_pages(route: str) -> None:
         attrs for tag, attrs in page.nodes if tag == "img" and attrs.get("class") == "brand-logo"
     ]
     assert len(logos) == 2  # Header and footer.
-    assert all(logo.get("src") == "/assets/warpbuster-logo.svg" for logo in logos)
+    assert all(logo.get("src") == "/assets/optimized/v1/warpbuster-logo.webp" for logo in logos)
     assert any(
         tag == "link"
         and attrs.get("rel") == "icon"

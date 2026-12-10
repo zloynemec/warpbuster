@@ -4,8 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#203e31">
-    <meta name="description" content="Загрузите FIT-запись пробежки. Если есть GPX маршрута, добавьте его — он значительно поможет восстановлению.">
-    <title>Исправить трек — WarpBuster</title>
+    <!-- social-meta:start -->
+    <meta name="description" content="Загрузи FIT-запись пробежки или ZIP с одним FIT. Добавь GPX маршрута, если он есть, и проверь трек на GPS-сбои.">
+    <title>Исправить GPS-трек из FIT онлайн | WarpBuster</title>
+    <!-- social-meta:end -->
     <link rel="icon" href="/favicon.png" type="image/png" sizes="120x120">
     <link rel="stylesheet" href="/assets/styles.css">
     <link rel="stylesheet" href="/assets/fix.css?v=023b">
@@ -14,13 +16,13 @@
   <body class="fix-page">
     <a class="skip-link" href="#main">К содержимому</a>
     <header class="header page-width">
-      <a class="brand" href="/" aria-label="WarpBuster — главная"><img class="brand-logo" src="/assets/warpbuster-logo.svg" width="48" height="32" alt="Логотип WarpBuster">WarpBuster</a>
+      <a class="brand" href="/" aria-label="WarpBuster — главная"><img class="brand-logo" src="/assets/optimized/v1/warpbuster-logo.webp" width="48" height="32" alt="Логотип WarpBuster">WarpBuster</a>
       <nav aria-label="Основная навигация"><a href="/">← На главную</a></nav>
     </header>
     <main id="main" class="fix-workspace page-width">
       <div class="fix-heading">
         <p class="eyebrow"><span class="trail-mark" aria-hidden="true"></span> Восстановление трека</p>
-        <h1>Каждый метр — <span>твой.</span></h1>
+        <h1>Исправить GPS-трек из FIT</h1>
         <p class="fix-intro">Добавь запись своей пробежки. Если есть GPX маршрута, загрузи и его — он значительно поможет восстановлению.</p>
       </div>
 
@@ -33,7 +35,7 @@
             <h3 id="fit-title">Запись с часов</h3>
             <p class="file-requirement">Обязательно</p>
             <p class="file-explanation" id="fit-help">Оригинальный FIT твоей пробежки с GPS-точками, временем и данными датчиков. Можно загрузить ZIP с одним FIT-файлом.</p>
-            <p class="file-source">Где взять: экспортируй активность с часов или из приложения производителя в формате FIT.</p>
+            <p class="file-source"><a href="/faq#fit-file">Где взять FIT-файл?</a></p>
             <div class="drop-zone" data-drop-zone="fit">
               <label class="file-picker" for="fit-file">
                 <input id="fit-file" type="file" accept=".fit,.zip" aria-labelledby="fit-title fit-action" aria-describedby="fit-help fit-error" disabled>
@@ -75,7 +77,7 @@
 
       <aside class="fix-principle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg><p><strong>Твой путь остаётся твоим.</strong> Уход с маршрута не считается сбоем. GPX помогает восстановить повреждённые участки и заполнить пропуски координат.</p></aside>
     </main>
-    <footer class="footer page-width"><a class="footer-brand" href="/"><img class="brand-logo" src="/assets/warpbuster-logo.svg" width="36" height="24" alt="Логотип WarpBuster">WarpBuster</a><span>Сохраняем путь. Убираем помехи.</span><a href="/faq">FAQ</a><a href="/#how-it-works">Как это работает</a><a class="footer-telegram" href="https://t.me/taraskozlov" aria-label="Тарас Козлов в Telegram" title="Написать в Telegram" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m21 3-4 18-6-5-4 3 1-6L21 3ZM8 13l9-6M2 10l19-7-13 10-6-3Z"/></svg></a></footer>
+    <footer class="footer page-width"><a class="footer-brand" href="/"><img class="brand-logo" src="/assets/optimized/v1/warpbuster-logo.webp" width="36" height="24" alt="Логотип WarpBuster">WarpBuster</a><span>Сохраняем путь. Убираем помехи.</span><a href="/faq">FAQ</a><a href="/#how-it-works">Как это работает</a><a class="footer-telegram" href="https://t.me/taraskozlov" aria-label="Тарас Козлов в Telegram" title="Написать в Telegram" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m21 3-4 18-6-5-4 3 1-6L21 3ZM8 13l9-6M2 10l19-7-13 10-6-3Z"/></svg></a></footer>
     <!-- analytics -->
   </body>
 </html>
