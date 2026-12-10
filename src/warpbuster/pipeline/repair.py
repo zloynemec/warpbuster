@@ -14,7 +14,7 @@ from warpbuster.gpx.course import GpxCourseReadError, read_gpx_course
 from warpbuster.integrity import analyze_integrity
 from warpbuster.models.activity import ActivityData
 from warpbuster.models.fit import FitWriteResult
-from warpbuster.models.integrity import IntegrityReport
+from warpbuster.models.integrity import IntegrityConfidence, IntegrityReport
 from warpbuster.models.reconstruction import (
     CandidateRankingResult,
     CourseData,
@@ -34,6 +34,7 @@ from warpbuster.reconstruction.altitude_completion import (
     AltitudeCompletionStatus,
 )
 from warpbuster.reconstruction.endpoints import EndpointHints, note_unused_endpoints
+from warpbuster.reconstruction.local import apply_course_gap_fallback
 
 from .config import DEFAULT_REPAIR_POLICY, PipelineConfig, RepairPolicy
 from .coverage import (
@@ -266,6 +267,12 @@ def run_repair(
         if course is not None or osm.discovery is not None
         else None
     )
+    if (
+        course is not None
+        and effective_policy.fill_missing_from_course
+        and effective_policy.minimum_confidence is not IntegrityConfidence.HIGH
+    ):
+        plan = apply_course_gap_fallback(activity, integrity, plan, course, reconstruction)
     selection = select_repair_intervals(plan, effective_policy.minimum_confidence)
     written = None
     fixed = None

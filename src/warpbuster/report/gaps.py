@@ -10,6 +10,7 @@ from typing import cast
 from warpbuster.models.reconstruction import (
     CoordinateState,
     GapRepairPlan,
+    MissingCourseRunKind,
     ReconstructionGap,
     ReconstructionReason,
     RepairIntervalAction,
@@ -65,7 +66,7 @@ def gap_candidate_report(
             list(bounds) for bounds in candidate.reconstruction_scope_ranges
         ],
         "preserve_recorded_distance": candidate.preserve_recorded_distance,
-        "existing_coordinate_update_count": gap.invalidated_count,
+        "existing_coordinate_update_count": gap.record_count - gap.original_missing_count,
         "missing_coordinate_update_count": gap.original_missing_count,
         "fields_to_change": list(candidate.fields_to_change),
         "dependent_fields_to_recalculate": list(candidate.dependent_fields_to_recalculate),
@@ -110,6 +111,30 @@ def coordinate_free_reconstruction(
             ),
         }
     return None
+
+
+def course_endpoint_assumptions(plan: RepairPlan) -> dict[str, object] | None:
+    if plan.course_path is None:
+        return None
+    finish_unreachable = any(
+        item.interval.kind in {MissingCourseRunKind.SUFFIX, MissingCourseRunKind.WHOLE_ACTIVITY}
+        and any(
+            reason in item.reasons
+            for reason in (
+                ReconstructionReason.COURSE_TRAVERSAL_IMPLAUSIBLE,
+                ReconstructionReason.ACTIVE_TIME_TRAVERSAL_IMPLAUSIBLE,
+            )
+        )
+        for item in plan.unresolved_gaps
+    )
+    return {
+        "finish_unreachable": finish_unreachable,
+        "message": (
+            "GPX reconstruction assumes the route endpoints are the activity start and finish. "
+            "The assumed finish must be reachable within the recorded time."
+            + (" The finish failed the time check and was not used." if finish_unreachable else "")
+        ),
+    }
 
 
 def distance_policy(selection: RepairSelection) -> dict[str, object]:
@@ -230,6 +255,12 @@ def gap_audit(plan: RepairPlan, selection: RepairSelection) -> dict[str, object]
                 "candidate_available": candidate is not None,
                 "path_confidence": candidate.confidence.value if candidate else None,
                 "filled_count": gap.record_count if is_selected else 0,
+                "course_replacement_count": sum(
+                    item.state is CoordinateState.COURSE_REPLACEMENT
+                    for item in plan.coordinate_mask[
+                        gap.start_record_index : gap.end_record_index + 1
+                    ]
+                ),
                 "unresolved_count": 0 if is_selected else gap.record_count,
                 "context_ranges": candidate.provenance.context_ranges
                 if candidate and candidate.provenance
@@ -280,6 +311,7 @@ def gap_audit(plan: RepairPlan, selection: RepairSelection) -> dict[str, object]
             json_value(asdict(item))
             for item in plan.coordinate_mask
             if item.proof_ranges
+            or item.state is CoordinateState.COURSE_REPLACEMENT
             or (item.original_latitude is None) != (item.original_longitude is None)
         ],
         "coordinate_coverage": {

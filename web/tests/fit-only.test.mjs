@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { coverageDetails, coverageMessage, coverageRefused, coordinateFreeMessage, endpointMessage, gapCells, openSubmittedResult, returnToUpload, finishResultNavigation } from "../dist/assets/fit-only.mjs";
+import { coverageDetails, coverageMessage, coverageRefused, coordinateFreeMessage, endpointMessage, gapCells, osmStatusMessage, openSubmittedResult, returnToUpload, finishResultNavigation } from "../dist/assets/fit-only.mjs";
 
 test("full GPX reconstruction explains the assumption and preserved telemetry", () => {
   const report = { mode: "fit_with_course", outcome: "repaired", coordinate_free_reconstruction: {
@@ -30,7 +30,7 @@ test("full GPX reconstruction explains the assumption and preserved telemetry", 
   assert.match(noDistances, /всей записи восстановлены по GPX/);
   assert.doesNotMatch(noDistances, /NaN|undefined|км|%/);
   assert.deepEqual(gapCells({ number: 1, kind: "whole_activity", provider: "gpx", action: "applied", filled_points: 100 }), [
-    "1", "Вся запись", "Восстановлен по GPX", "100", "Полное восстановление по GPX; фактический путь не подтверждён",
+    "1", "Вся запись", "—", "Восстановлен по GPX", "100", "Полное восстановление по GPX; фактический путь не подтверждён",
   ]);
 });
 
@@ -83,6 +83,32 @@ test("endpoint and gap text distinguishes partial repairs and missing ends", () 
   assert.match(endpointMessage(report), /Начало и конец/);
   assert.equal(endpointMessage({ ...report, mode: "fit_with_course" }), "");
   assert.equal(endpointMessage({ mode: "fit_only", gaps: [{ kind: "internal", action: "unresolved" }] }), "");
-  assert.deepEqual(gapCells({ number: 2, kind: "internal", provider: "osm", action: "applied", filled_points: 51 }), ["2", "Внутренний участок", "Восстановлен по OSM", "51", "Вариант прошёл проверки"]);
+  assert.deepEqual(gapCells({ number: 2, kind: "internal", provider: "osm", action: "applied", filled_points: 51 }), ["2", "Внутренний участок", "—", "Восстановлен по OSM", "51", "Вариант прошёл проверки"]);
   assert.doesNotMatch(gapCells({ reasons: ["SECRET"], action: "unresolved" }).join(" "), /SECRET/);
+});
+
+test("gap rows show elapsed time and explain a missing GPS anchor", () => {
+  assert.deepEqual(gapCells({
+    number: 5, kind: "internal", action: "unresolved", unresolved_points: 3407,
+    elapsed_range_seconds: [4052, 7458], reasons: ["no_trusted_local_anchor"],
+  }), ["5", "Внутренний участок", "1:07:32–2:04:18", "Не восстановлен", "3407", "Не хватает надёжных GPS-опор"]);
+  assert.equal(gapCells({ elapsed_range_seconds: [0, 0] })[2], "0:00");
+  assert.equal(gapCells({ elapsed_range_seconds: null })[2], "—");
+  assert.match(gapCells({ reasons: ["local_course_match_not_found"] }).at(-1), /привязать.*GPX/);
+});
+
+test("OSM status explains an unresolved track with no eligible gaps", () => {
+  const report = { osm: { status: "not_needed", eligible_gaps: 0 }, summary: { unresolved_gaps: 5 } };
+  assert.match(osmStatusMessage(report), /поиск не запущен.*GPS-опор/);
+  assert.equal(osmStatusMessage({ ...report, ...refusal("below_threshold") }), "OSM-поиск не запущен");
+  assert.equal(osmStatusMessage({ ...report, summary: { unresolved_gaps: 0 } }), "OSM не потребовался");
+  assert.equal(osmStatusMessage({ ...report, osm: { status: "disabled" } }), "OSM отключён оператором");
+});
+
+test("GPX reports disclose endpoint assumptions and replacements across gaps", () => {
+  const report = { mode: "fit_with_course", course_endpoint_assumptions: { finish_unreachable: false } };
+  assert.match(endpointMessage(report), /границы GPX стартом и финишем/);
+  assert.doesNotMatch(endpointMessage(report), /не использован/);
+  assert.match(endpointMessage({ ...report, course_endpoint_assumptions: { finish_unreachable: true } }), /финиш недостижим.*не использован/);
+  assert.match(gapCells({ action: "applied", reasons: ["course_gap_fallback"], course_replacement_points: 4 }).at(-1), /Заменено недостижимых GPS-точек — 4/);
 });

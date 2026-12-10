@@ -63,11 +63,13 @@ def test_coordinate_free_course_reconstruction_public_report(tmp_path):
     report = json.loads((tmp_path / "result.json").read_text())
     assert report["outcome"] == "repaired"
     assert report["gaps"][0]["kind"] == "whole_activity"
+    assert report["gaps"][0]["elapsed_range_seconds"] == [0, 99]
     assert report["gaps"][0]["reasons"] == [
         "whole_course_assumption",
         "recorded_distance_preserved",
     ]
     assert report["coordinate_free_reconstruction"]["status"] == "applied"
+    assert report["course_endpoint_assumptions"] == {"finish_unreachable": False}
     assert "no coordinates" in report["coordinate_free_reconstruction"]["message"]
     assert str(tmp_path) not in json.dumps(report)
     assert report["fit_diff"]["timestamps_unchanged"]
@@ -397,10 +399,11 @@ def test_public_coverage_and_gap_schema_is_explicit(tmp_path, case):
     if case == "not_applicable":
         _repairable_fixture(tmp_path)
     else:
+        times = {"passed": list(range(10, 812, 2)), "unavailable": [0, 0, 1]}
         fit_file(
             tmp_path / "original.fit",
             range(250) if case == "below_threshold" else range(100, 151),
-            times=[0, 0, 1] if case == "unavailable" else None,
+            times=times.get(case),
         )
     process_job(
         tmp_path,
@@ -425,6 +428,8 @@ def test_public_coverage_and_gap_schema_is_explicit(tmp_path, case):
     assert public["status"] == case
     if case == "unavailable":
         assert public["observed_gps_coverage_percent"] is None
+    if case == "passed":
+        assert report["gaps"][0]["elapsed_range_seconds"] == [200, 300]
     for gap in report["gaps"]:
         assert gap["kind"] in {"prefix", "internal", "suffix"}
         assert isinstance(gap["filled_points"], int)
@@ -433,6 +438,8 @@ def test_public_coverage_and_gap_schema_is_explicit(tmp_path, case):
     assert str(tmp_path) not in serialized
     assert "endpoint_hints" not in serialized
     assert "maximum_observed_gps_interval_seconds" not in serialized
+    assert "start_timestamp" not in serialized
+    assert "end_timestamp" not in serialized
 
 
 @pytest.mark.parametrize(

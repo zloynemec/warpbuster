@@ -29,6 +29,7 @@ from warpbuster.models.reconstruction import (
     CoordinateState,
     GapOrigin,
     GapRepairPlan,
+    ReconstructionReason,
     RepairPlan,
     RepairSelection,
 )
@@ -104,12 +105,23 @@ def write_repaired_fit(
     ):
         raise FitWriteError("coordinate mask does not match the source activity")
     for candidate in selection.selected_interval_plans:
+        course_fallback = (
+            isinstance(candidate, GapRepairPlan)
+            and candidate.provenance is not None
+            and ReconstructionReason.COURSE_GAP_FALLBACK in candidate.reasons
+        )
         for update in candidate.coordinate_updates:
             if (
                 not 0 <= update.record_index < len(plan.coordinate_mask)
                 or plan.coordinate_mask[update.record_index].state is CoordinateState.PRESERVED
             ):
                 raise FitWriteError("coordinate update is outside the independent edit mask")
+            if (
+                plan.coordinate_mask[update.record_index].state
+                is CoordinateState.COURSE_REPLACEMENT
+                and not course_fallback
+            ):
+                raise FitWriteError("course replacement requires a selected GPX fallback")
     _validate_composed_geometry(activity, plan, selection)
     unresolved_invalidated = selection.unresolved_invalidated_indices
     requests = list(_patch_requests(activity, selection))

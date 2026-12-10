@@ -53,6 +53,10 @@ export function finishResultNavigation(uid, browser = window) {
 }
 
 export function endpointMessage(report) {
+  if (report.mode === "fit_with_course" && report.course_endpoint_assumptions) {
+    return "При восстановлении считаем границы GPX стартом и финишем активности. Финиш используем, если до него можно добраться за записанное время."
+      + (report.course_endpoint_assumptions.finish_unreachable ? " В этой записи финиш недостижим за оставшееся время и не использован." : "");
+  }
   if (report.mode !== "fit_only") return "";
   const kinds = new Set((report.gaps || []).filter(gap => gap.action !== "applied").map(gap => gap.kind));
   const prefix = kinds.has("prefix"), suffix = kinds.has("suffix");
@@ -85,6 +89,22 @@ export function resultMessage(report) {
   return ["Нужно больше уверенности.", "Безопасного варианта исправления не найдено. Исходный FIT не изменён, исправленный файл не создавался. На карте показан исходный трек."];
 }
 
+export function osmStatusMessage(report) {
+  const osm = report.osm;
+  if (osm?.status === "not_needed" && osm.eligible_gaps === 0 && report.summary?.unresolved_gaps > 0) {
+    return coverageRefused(report)
+      ? "OSM-поиск не запущен"
+      : "OSM-поиск не запущен из-за отсутствия подходящих GPS-опор";
+  }
+  return {
+    not_needed: "OSM не потребовался",
+    disabled: "OSM отключён оператором",
+    complete: "OSM-проверка завершена",
+    partial: "OSM-проверка завершена частично",
+    unavailable: "Сбой при обработке OSM",
+  }[osm?.status] || "";
+}
+
 export function osmFailureMessage(report) {
   if (report.osm?.status !== "unavailable") return "";
   const stages = {
@@ -114,12 +134,28 @@ const gapReasons = {
   observed_gps_coverage_unavailable: "Покрытие GPS не определено",
   missing_start_hint: "Недостаточно данных для начала записи",
   missing_finish_hint: "Недостаточно данных для конца записи",
+  no_trusted_local_anchor: "Не хватает надёжных GPS-опор",
+  local_course_match_not_found: "Не удалось привязать участок к GPX",
+  local_course_match_ambiguous: "Найдено несколько подходящих участков GPX",
+  timing_unusable: "Временные метки участка не позволяют восстановить координаты",
+  course_traversal_implausible: "Участок GPX нельзя пройти за записанное время",
+  active_time_traversal_implausible: "Для прохождения участка GPX не хватает активного времени",
 };
 export function gapCells(gap) {
   const applied = gap.action === "applied";
   const provider = { gpx: "GPX", osm: "OSM" }[gap.provider];
   const reasons = [...new Set((gap.reasons || []).map(reason => gapReasons[reason]).filter(Boolean))];
-  return [String(gap.number), gapKinds[gap.kind] || "Участок", applied ? `Восстановлен${provider ? ` по ${provider}` : ""}` : "Не восстановлен",
+  const [start, end] = gap.elapsed_range_seconds ?? [];
+  const elapsed = Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end >= start
+    ? (start === end ? formatDuration(start) : `${formatDuration(start)}–${formatDuration(end)}`) : "—";
+  const replacement = gap.course_replacement_points > 0
+    ? ` Заменено недостижимых GPS-точек — ${number.format(gap.course_replacement_points)}.` : "";
+  const explanation = gap.reasons?.includes("course_gap_fallback")
+    ? `GPX соединил соседние разрывы.${replacement}`
+    : gap.kind === "whole_activity" && gap.provider === "gpx"
+      ? "Полное восстановление по GPX; фактический путь не подтверждён"
+      : gap.estimated ? "Распределение по времени" : "Вариант прошёл проверки";
+  return [String(gap.number), gapKinds[gap.kind] || "Участок", elapsed, applied ? `Восстановлен${provider ? ` по ${provider}` : ""}` : "Не восстановлен",
     String(applied ? gap.filled_points ?? "—" : gap.unresolved_points ?? "—"),
-    applied ? (gap.kind === "whole_activity" && gap.provider === "gpx" ? "Полное восстановление по GPX; фактический путь не подтверждён" : gap.estimated ? "Распределение по времени" : "Вариант прошёл проверки") : reasons.join(". ") || "Недостаточно данных или уверенности"];
+    applied ? explanation : reasons.join(". ") || "Недостаточно данных или уверенности"];
 }

@@ -240,6 +240,47 @@ def test_stable_reachable_run_releases_quarantine_without_extending_deletion(
     assert mask[135].state is CoordinateState.PRESERVED and mask[135].anchor_eligible
 
 
+def test_tail_recovery_requires_a_fresh_stable_run_after_a_proven_island() -> None:
+    distances = [float(index * 2) for index in range(20)]
+    anchor_distance = distances[-1]
+    # Three unreachable fixes, three reachable fixes, then a short classic island.
+    distances.extend(
+        anchor_distance + offset for offset in (80, 110, 135, 145, 147, 149, 225, 227, 229)
+    )
+    distances.extend(anchor_distance + 151 + step * 2 for step in range(17))
+    activity = make_activity(
+        eastward_observations([float(index) for index in range(len(distances))], distances)
+    )
+    config = replace(IntegrityConfig.running(), island_search_max_elapsed_seconds=5)
+    integrity = analyze_integrity(activity, config)
+
+    tail, island = integrity.corrupted_intervals
+    assert (tail.detection_kind, tail.start_record_index, tail.end_record_index) == (
+        IntervalDetectionKind.UNREACHABLE_TAIL,
+        20,
+        22,
+    )
+    assert (island.detection_kind, island.start_record_index, island.end_record_index) == (
+        IntervalDetectionKind.CLASSIC_ISLAND,
+        26,
+        28,
+    )
+    assert tail.reachability is not None
+    assert tail.reachability.recovered_anchor_record_index == 44  # 29 + 15 normal transitions
+
+    mask = coordinate_mask(activity, integrity, IntegrityConfidence.MEDIUM)
+    assert [item.record_index for item in mask if item.state is CoordinateState.INVALIDATED] == [
+        20,
+        21,
+        22,
+        26,
+        27,
+        28,
+    ]
+    assert all(not item.anchor_eligible for item in mask[23:44])
+    assert all(item.anchor_eligible for item in mask[44:])
+
+
 def test_tail_html_has_auditable_proof_and_course_does_not_change_it(tmp_path: Path) -> None:
     activity, course = tail_fixture(tmp_path)
     integrity = analyze_integrity(activity)

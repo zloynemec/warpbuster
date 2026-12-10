@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/result.css">
     <script defer src="/assets/vendor/leaflet/leaflet.js"></script>
-    <script type="module" src="/assets/result.mjs?v=034"></script>
+    <script type="module" src="/assets/result.mjs?v=036"></script>
   </head>
   <body class="fix-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -51,7 +51,7 @@
             <div><span>Осталось без восстановления</span><strong id="metric-unresolved-gaps">0</strong></div>
           </div>
           <p id="endpoint-note" class="viewer-note" hidden></p>
-          <details id="gap-details" hidden><summary>Подробности по участкам</summary><div class="table-scroll"><table><thead><tr><th scope="col">№</th><th scope="col">Участок</th><th scope="col">Результат</th><th scope="col">Точек</th><th scope="col">Пояснение</th></tr></thead><tbody id="gap-rows"></tbody></table></div></details>
+          <details id="gap-details" hidden><summary>Подробности по участкам</summary><div class="table-scroll" tabindex="0" role="region" aria-label="Результаты по участкам"><table><thead><tr><th scope="col">№</th><th scope="col">Участок</th><th scope="col">От начала записи</th><th scope="col">Результат</th><th scope="col">Точек</th><th scope="col">Пояснение</th></tr></thead><tbody id="gap-rows"></tbody></table></div></details>
           <p id="allocation-note" class="distance-warning" hidden>Для части участка распределение по времени приблизительное; исходные временные метки сохранены.</p>
           <p id="osm-warning" class="distance-warning" hidden></p>
           <p id="approximate-warning" class="distance-warning" hidden></p>

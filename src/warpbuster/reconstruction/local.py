@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from itertools import pairwise, product
+from itertools import groupby, pairwise, product
 from math import cos, isclose, isfinite, radians
 
 from warpbuster.config import CourseReconstructionConfig, IntegrityConfig
@@ -26,6 +26,7 @@ from warpbuster.models.reconstruction import (
     CourseDirection,
     CoursePathProvenance,
     CourseSegment,
+    GapOrigin,
     GapRepairPlan,
     LocalAlignmentEvidence,
     MissingCourseRunKind,
@@ -346,7 +347,7 @@ def _reconstruct_coordinate_free(
     if ratio > threshold and not isclose(ratio, threshold):
         return UnresolvedGap(gap, (Reason.OBSERVED_DISTANCE_INCONSISTENT,))
     if segment.length_m < config.minimum_course_span_m:
-        return UnresolvedGap(gap, (Reason.COURSE_TRAVERSAL_IMPLAUSIBLE,))
+        return UnresolvedGap(gap, (Reason.LOCAL_DISTANCE_INCONSISTENT,))
     path = _Path(
         _endpoint(segment, False), _endpoint(segment, True), CourseDirection.FORWARD, 0.0, ()
     )
@@ -376,6 +377,184 @@ def _reconstruct_coordinate_free(
         reasons=(Reason.WHOLE_COURSE_ASSUMPTION, Reason.RECORDED_DISTANCE_PRESERVED),
         provenance=replace(candidate.provenance, endpoint_source="whole_course_assumption"),
     )
+
+
+def apply_course_gap_fallback(
+    activity: ActivityData,
+    integrity: IntegrityReport,
+    plan: RepairPlan,
+    course: CourseData,
+    config: CourseReconstructionConfig,
+) -> RepairPlan:
+    """Bridge unresolved gaps only if all intervening fixes violate physical reachability."""
+    if len(plan.unresolved_gaps) < 2 or integrity.config.absolute_impossible_speed_mps is None:
+        return plan
+    index = _CourseIndex(course, config)
+    mask = list(plan.coordinate_mask)
+    gaps = {gap.start_record_index: gap for gap in plan.gaps}
+    unresolved = {item.interval.gap_id: item for item in plan.unresolved_gaps}
+    candidates = list(plan.interval_plans)
+    transitions = {
+        (item.from_record_index, item.to_record_index): item.classification
+        for item in integrity.transitions
+    }
+    timeline = timer_timeline(activity)
+    attempts = 0
+    for _, component in groupby(activity.records, key=lambda record: record.continuity_id):
+        block = tuple(component)
+        boundaries = (
+            None,
+            *(record.index for record in block if mask[record.index].anchor_eligible),
+            None,
+        )
+        for left, right in pairwise(boundaries):
+            if left is None and (right is None or block[0].index != 0):
+                continue
+            if right is None and block[-1].index != len(activity.records) - 1:
+                continue
+            start = left + 1 if left is not None else block[0].index
+            end = right - 1 if right is not None else block[-1].index
+            parts = [gaps[i] for i in range(start, end + 1) if i in gaps]
+            if len(parts) < 2 or any(part.gap_id not in unresolved for part in parts):
+                continue
+            if any(
+                Reason.RECONSTRUCTION_INTERVAL_LIMIT_EXCEEDED in unresolved[part.gap_id].reasons
+                for part in parts
+            ):
+                continue
+            if (
+                any(part.reasons for part in parts)
+                or end - start + 1 > config.missing_completion_max_run_records
+            ):
+                continue
+            if attempts >= config.maximum_reconstruction_intervals:
+                break
+            attempts += 1
+            original_missing = sum(part.original_missing_count for part in parts)
+            gap = replace(
+                parts[0],
+                gap_id=f"gap-{start}-{end}",
+                start_record_index=start,
+                end_record_index=end,
+                start_timestamp=activity.records[start].timestamp,
+                end_timestamp=activity.records[end].timestamp,
+                kind=MissingCourseRunKind.PREFIX
+                if left is None
+                else (
+                    MissingCourseRunKind.SUFFIX if right is None else MissingCourseRunKind.INTERNAL
+                ),
+                origin=GapOrigin.MIXED if original_missing else GapOrigin.INVALIDATED,
+                anchor_before_record_index=left,
+                anchor_after_record_index=right,
+                original_missing_count=original_missing,
+                invalidated_count=sum(part.invalidated_count for part in parts),
+            )
+            if not position_fields_patchable(activity, gap):
+                continue
+            clock = allocation_clock(
+                activity.records[
+                    (left if left is not None else start) : (right if right is not None else end)
+                    + 1
+                ],
+                timeline.pauses,
+                open_starts=timeline.open_starts,
+            )
+            candidate = _reconstruct_gap(
+                activity,
+                plan.coordinate_mask,
+                transitions,
+                gap,
+                index,
+                config,
+                integrity.config,
+                clock=clock,
+            )
+            if isinstance(candidate, UnresolvedGap):
+                if right is None and any(
+                    reason in candidate.reasons
+                    for reason in (
+                        Reason.COURSE_TRAVERSAL_IMPLAUSIBLE,
+                        Reason.ACTIVE_TIME_TRAVERSAL_IMPLAUSIBLE,
+                    )
+                ):
+                    previous = unresolved[parts[-1].gap_id]
+                    unresolved[parts[-1].gap_id] = replace(previous, reasons=candidate.reasons)
+                continue
+            provenance = candidate.provenance
+            assert provenance is not None
+            if provenance.allocation_method is AllocationMethod.TIMESTAMPS:
+                continue
+            positioned = [
+                activity.records[i]
+                for i in range(start, end + 1)
+                if mask[i].state is CoordinateState.PRESERVED
+            ]
+            bounds = (
+                (activity.records[start], provenance.anchor_before)
+                if left is None
+                else (activity.records[left], None),
+                (activity.records[end], provenance.anchor_after)
+                if right is None
+                else (activity.records[right], None),
+            )
+            if not all(
+                _unreachable_from_bounds(record, bounds, integrity.config) for record in positioned
+            ):
+                continue
+            for record in positioned:
+                mask[record.index] = replace(
+                    mask[record.index],
+                    state=CoordinateState.COURSE_REPLACEMENT,
+                    reasons=(Reason.COURSE_GAP_FALLBACK,),
+                )
+            for part in parts:
+                del gaps[part.start_record_index]
+                del unresolved[part.gap_id]
+            gaps[start] = gap
+            candidates.append(
+                replace(
+                    candidate,
+                    confidence=IntegrityConfidence.MEDIUM,
+                    reasons=(*candidate.reasons, Reason.COURSE_GAP_FALLBACK),
+                )
+            )
+    if len(candidates) == len(plan.interval_plans):
+        return replace(plan, unresolved_gaps=tuple(unresolved.values()))
+    ordered = tuple(sorted(candidates, key=lambda candidate: candidate.interval.start_record_index))
+    return replace(
+        plan,
+        coordinate_mask=tuple(mask),
+        gaps=tuple(gaps[start] for start in sorted(gaps)),
+        interval_plans=ordered,
+        unresolved_gaps=tuple(unresolved.values()),
+        status=RepairPlanStatus.PARTIAL if unresolved else RepairPlanStatus.READY,
+        reasons=(Reason.SOME_INTERVALS_UNRESOLVED if unresolved else Reason.ALL_INTERVALS_READY,),
+        confidence=min(
+            (candidate.confidence for candidate in ordered), key=CONFIDENCE_RANK.__getitem__
+        ),
+    )
+
+
+def _unreachable_from_bounds(
+    record: ActivityRecord,
+    bounds: tuple[tuple[ActivityRecord, CourseAnchorMatch | None], ...],
+    config: IntegrityConfig,
+) -> bool:
+    if record.timestamp is None or record.latitude is None or record.longitude is None:
+        return False
+    speed = config.absolute_impossible_speed_mps
+    assert speed is not None
+    for anchor, endpoint in bounds:
+        latitude = endpoint.latitude if endpoint is not None else anchor.latitude
+        longitude = endpoint.longitude if endpoint is not None else anchor.longitude
+        if anchor.timestamp is None or latitude is None or longitude is None:
+            continue
+        elapsed = abs((anchor.timestamp - record.timestamp).total_seconds())
+        if geodesic_distance_m(record.latitude, record.longitude, latitude, longitude) > (
+            speed * elapsed + config.tail_position_error_budget_m
+        ):
+            return True
+    return False
 
 
 def _context(
@@ -785,7 +964,9 @@ def _allocate_path(
         > config.missing_completion_max_course_speed_mps
     ):
         return Reason.ACTIVE_TIME_TRAVERSAL_IMPLAUSIBLE
-    if path.length <= 0 or path.length / elapsed > config.missing_completion_max_course_speed_mps:
+    if path.length <= 0:
+        return Reason.LOCAL_DISTANCE_INCONSISTENT
+    if path.length / elapsed > config.missing_completion_max_course_speed_mps:
         return Reason.COURSE_TRAVERSAL_IMPLAUSIBLE
     allocation = _fractions(records, path.length, config, integrity_config, clock=clock)
     if isinstance(allocation, Reason):

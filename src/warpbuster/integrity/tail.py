@@ -142,6 +142,11 @@ def detect_unreachable_tails(
                 break
             previous = record
             if index in covered:
+                if uncertain_start is not None:
+                    # The tail proof is closed; restart recovery after the covered records.
+                    reachable_normal_count = 0
+                    previous_reachable = False
+                    continue
                 stop_reason = "existing_proof_boundary"
                 consumed_through = index
                 break

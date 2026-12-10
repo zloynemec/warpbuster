@@ -36,7 +36,11 @@ from warpbuster.pipeline.coverage import ObservedGpsCoverage
 from warpbuster.reconstruction.selection import select_repair_intervals
 from warpbuster.report.analyze import analyze_report
 from warpbuster.report.fit import write_result_report
-from warpbuster.report.gaps import coordinate_free_reconstruction, distance_policy
+from warpbuster.report.gaps import (
+    coordinate_free_reconstruction,
+    course_endpoint_assumptions,
+    distance_policy,
+)
 from warpbuster.report.inspect import inspect_report
 from warpbuster.report.repair import repair_report
 
@@ -209,6 +213,11 @@ def write_repair_html(
         notes = comparison["notes"]
         assert isinstance(notes, list)
         notes.insert(0, notice["message"])
+    assumptions = course_endpoint_assumptions(plan)
+    if assumptions is not None:
+        notes = comparison["notes"]
+        assert isinstance(notes, list)
+        notes.insert(0, assumptions["message"])
     payload["missing_position_runs"] = (
         _missing_position_runs(fixed_activity)
         if fixed_activity is not None
