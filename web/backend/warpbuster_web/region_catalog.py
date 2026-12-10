@@ -87,6 +87,15 @@ CREATE TABLE IF NOT EXISTS region_package_names (
 CREATE TABLE IF NOT EXISTS region_version_counters (
     region_id TEXT PRIMARY KEY, last_version INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS region_previews (
+    region_id TEXT NOT NULL,
+    region_version INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    metadata TEXT NOT NULL,
+    image BLOB NOT NULL,
+    PRIMARY KEY (region_id, region_version),
+    FOREIGN KEY (region_id, region_version) REFERENCES region_packages ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS region_catalog_meta (key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS region_cleanup_pending (sha256 TEXT PRIMARY KEY);
 """
@@ -402,6 +411,27 @@ class MapCatalog(MapArchives):
         except CATALOG_ERRORS as error:
             raise PackageUnavailable from error
 
+    def preview(self, region_id, version, *, digest=None):
+        try:
+            self.initialize()
+            with self._database() as db:
+                row = db.execute(
+                    f"""
+                    SELECT v.sha256, v.metadata{", v.image" if digest is not None else ""}
+                    FROM region_previews v JOIN region_packages p USING (region_id, region_version)
+                    WHERE region_id=? AND region_version=? AND {AVAILABLE_VERSION}
+                    AND (? IS NULL OR v.sha256=?)
+                    """,
+                    (region_id, version, self.clock(), digest, digest),
+                ).fetchone()
+        except CATALOG_ERRORS as error:
+            raise PackageUnavailable from error
+        if row is None:
+            return None
+        if digest is not None:
+            return row["image"]
+        return json.loads(row["metadata"]), row["sha256"]
+
     @contextmanager
     def select(self, required_geometry, *, geojson, extended):
         bounds = BoundingBox(*required_geometry.bounds)
@@ -462,6 +492,13 @@ class MapCatalog(MapArchives):
                 os.fsync(stream.fileno())
             _check_package(entry, staged, staged.stat().st_size, info, bounds)
             names = _names(entry, _pinned_names(staged, snapshot, info))
+            preview = None
+            if snapshot is not None:
+                basemap = json.loads((snapshot / "manifest.json").read_bytes()).get("basemap")
+                if basemap is not None:
+                    from .admin.region_preview import render_preview
+
+                    preview = render_preview(info["coverage"], basemap, Path(work))
             digest = info["sha256"]
             destination = self.directory / f"{digest}.zip"
             with self._writer(), self._database() as db:
@@ -479,6 +516,21 @@ class MapCatalog(MapArchives):
                     else:
                         self.archive(digest, size=info["sizeBytes"])
                     result = self._activate(db, info, names, self.clock())
+                    if preview is not None:
+                        metadata, image = preview
+                        db.execute(
+                            """
+                            INSERT INTO region_previews VALUES (?, ?, ?, ?, ?)
+                            ON CONFLICT (region_id, region_version) DO NOTHING
+                            """,
+                            (
+                                info["id"],
+                                result,
+                                hashlib.sha256(image).hexdigest(),
+                                json.dumps(metadata),
+                                image,
+                            ),
+                        )
                     db.execute("DELETE FROM region_cleanup_pending WHERE sha256=?", (digest,))
                     db.commit()
                     return result

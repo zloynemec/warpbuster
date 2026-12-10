@@ -1,13 +1,18 @@
 """Local, checksummed inputs for the operator's regional preparation command."""
 
 import hashlib
+import io
 import json
+import time
 from pathlib import Path
 
 import osmium
 import pytest
+from shapely.geometry import box
+from warpbuster_osm_manager.models import BoundingBox
 from warpbuster_web.admin import map_sources
 from warpbuster_web.admin.__main__ import main
+from warpbuster_web.maps_generation import _write_map_points, _write_pinned_map_points
 
 OSM_VERSION = "2026-12-08T22:21:00Z"
 
@@ -97,6 +102,30 @@ def test_prepare_retains_geometry_and_named_osm_way_on_replay(tmp_path, capsys):
     pbf.write_bytes(b"\x00" * pbf.stat().st_size)
     assert main(args) == 2
     assert "SHA-256 mismatch" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_volcano_on_region_boundary_is_a_summit_in_both_source_formats(tmp_path):
+    tags = {"natural": "volcano", "name:ru": "Вулкан", "ele": "4100"}
+    pbf = tmp_path / "source.osm.pbf"
+    with osmium.SimpleWriter(pbf) as writer:
+        writer.add_node(osmium.osm.mutable.Node(id=1, location=(0, 0.5), tags=tags))
+    xml = tmp_path / "source.osm"
+    xml.write_text(
+        '<osm><node id="1" lon="0" lat="0.5">'
+        '<tag k="natural" v="volcano"/><tag k="name:ru" v="Вулкан"/><tag k="ele" v="4100"/>'
+        '</node></osm>'
+    )
+
+    pbf_summits, xml_summits, trail_points = io.StringIO(), io.StringIO(), io.StringIO()
+    _write_pinned_map_points(pbf, box(0, 0, 1, 1), pbf_summits, trail_points, time.monotonic() + 10)
+    _write_map_points(xml, BoundingBox(0, 0, 1, 1), xml_summits, trail_points)
+
+    assert json.loads(pbf_summits.getvalue()) == json.loads(xml_summits.getvalue()) == {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [0, 0.5]},
+        "properties": {"name:ru": "Вулкан", "ele": "4100"},
+    }
+    assert not trail_points.getvalue()
 
 
 def test_publish_cli_indexes_the_prepared_osm_pbf(tmp_path, capsys):

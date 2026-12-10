@@ -21,6 +21,7 @@ from warpbuster_osm_manager.osm_validation import OsmValidationResult, validate_
 OVERPASS_QUERY_TEMPLATE_VERSION = "pedestrian-routing-v1-overpass-ql-v1"
 MAP_POINT_KINDS = {
     ("natural", "peak"): "peak",
+    ("natural", "volcano"): "peak",
     ("natural", "spring"): "spring",
     ("natural", "saddle"): "pass",
     ("mountain_pass", "yes"): "pass",

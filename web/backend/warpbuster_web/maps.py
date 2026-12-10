@@ -38,7 +38,7 @@ from warpbuster_osm_manager.coverage import (
 )
 from warpbuster_osm_manager.errors import InvalidInputError, RequestLimitError
 
-from .maps_catalog import REGION_ID, PackageUnavailable
+from .maps_catalog import REGION_ID, SHA256, PackageUnavailable
 from .maps_generation import BuildError, MapGenerator
 from .maps_store import MapsError, MapsStore
 from .region_catalog import MapCatalog, client_compatible
@@ -58,6 +58,7 @@ REQUESTED_AT = re.compile(
 BYTE_RANGE = re.compile(r"bytes=([0-9]*)-([0-9]*)", re.IGNORECASE)
 REGIONS_QUERY_LENGTH = 120
 REGIONS_VARY = "X-Maps-Coverage, X-Maps-Region-Profile"
+REGION_PREVIEW_CACHE_CONTROL = "public, max-age=604800, immutable"
 INVALID_PERCENT = re.compile(rb"%(?![0-9a-fA-F]{2})")
 REGION_VERSION = re.compile(r"[1-9][0-9]{0,18}")
 CORRIDOR_BUFFER_M = 1000
@@ -90,6 +91,13 @@ def _region_links(entry):
         "detailsUrl": f"{MAPS_PREFIX}/regions/{entry['id']}/versions/{entry['regionVersion']}",
         "url": f"{MAPS_PREFIX}/regions/{entry['sha256']}.zip",
     }
+
+
+def _region_version(request):
+    region_id, version = request.path_params["regionId"], request.path_params["regionVersion"]
+    if not REGION_ID.fullmatch(region_id) or not REGION_VERSION.fullmatch(version):
+        raise MapsError(404, "NOT_FOUND")
+    return region_id, version
 
 
 def _region_query(request):
@@ -315,6 +323,10 @@ class MapsAPI:
             Route("/regions", self.regions),
             Route("/regions/search", self.regions),
             Route("/regions/{regionId}/versions/{regionVersion}", self.region_details),
+            Route(
+                "/regions/{regionId}/versions/{regionVersion}/preview/{digest}.webp",
+                self.region_preview,
+            ),
             Route("/regions/{digest}.zip", self.region_archive),
         ]
 
@@ -514,11 +526,10 @@ class MapsAPI:
         return response
 
     def region_details(self, request):
-        region_id, version = request.path_params["regionId"], request.path_params["regionVersion"]
-        if not REGION_ID.fullmatch(region_id) or not REGION_VERSION.fullmatch(version):
-            raise MapsError(404, "NOT_FOUND")
+        region_id, version = _region_version(request)
         try:
             entry = self.catalog.available_version(region_id, version)
+            preview = self.catalog.preview(region_id, version) if entry is not None else None
         except PackageUnavailable:
             raise MapsError(503, "SERVICE_UNAVAILABLE") from None
         if entry is None:
@@ -527,7 +538,38 @@ class MapsAPI:
             self.catalog.archive(entry["sha256"], size=entry["sizeBytes"])
         except PackageUnavailable:
             raise MapsError(404, "NOT_FOUND") from None
-        return JSONResponse(entry | _region_links(entry))
+        details = entry | _region_links(entry)
+        if preview is not None:
+            metadata, digest = preview
+            details["preview"] = metadata | {
+                "url": f"{details['detailsUrl']}/preview/{digest}.webp"
+            }
+        return JSONResponse(details)
+
+    def region_preview(self, request):
+        region_id, version = _region_version(request)
+        digest = request.path_params["digest"]
+        if not SHA256.fullmatch(digest):
+            raise MapsError(404, "NOT_FOUND")
+        try:
+            image = self.catalog.preview(region_id, version, digest=digest)
+        except PackageUnavailable:
+            raise MapsError(503, "SERVICE_UNAVAILABLE") from None
+        if image is None:
+            raise MapsError(404, "NOT_FOUND")
+        etag = f'"{digest}"'
+        headers = {"ETag": etag, "Cache-Control": REGION_PREVIEW_CACHE_CONTROL}
+        validators = request.headers.getlist("if-none-match")
+        if any(
+            tag.strip().removeprefix("W/") in {etag, "*"}
+            for value in validators
+            for tag in value.split(",")
+        ):
+            return Response(status_code=304, headers=headers)
+        headers["Content-Length"] = str(len(image))
+        return Response(
+            image if request.method == "GET" else b"", media_type="image/webp", headers=headers
+        )
 
     def region_archive(self, request):
         try:

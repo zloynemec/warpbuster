@@ -67,6 +67,7 @@ def test_map_points_query_sends_only_bounds_and_requests_tags_and_area_centres(
     assert query.startswith(f"[out:xml][timeout:{timeout}];(")
     for selector in (
         'node["natural"="peak"]',
+        'node["natural"="volcano"]',
         'nwr["natural"="spring"]',
         'nwr["natural"="saddle"]',
         'nwr["mountain_pass"="yes"]',

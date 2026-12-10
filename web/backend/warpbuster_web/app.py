@@ -30,7 +30,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from .config import WebConfig
-from .maps import MAPS_PREFIX, MapsAPI, maps_error_response
+from .maps import MAPS_PREFIX, REGION_PREVIEW_CACHE_CONTROL, MapsAPI, maps_error_response
 from .maps_store import MapsError
 from .metadata import HOME_DESCRIPTION, HOME_TITLE, render_page, result_metadata
 from .store import CapacityError, Store, valid_token
@@ -183,12 +183,14 @@ class PrivacyMiddleware:
                     ]
                 )
                 if scope["path"].startswith(("/api/", "/res/")):
-                    headers.extend(
-                        [
-                            (b"cache-control", b"private, no-store"),
-                            (b"x-robots-tag", b"noindex, nofollow, noarchive"),
-                        ]
+                    public_preview = (
+                        scope["path"].startswith(f"{MAPS_PREFIX}/regions/")
+                        and (b"cache-control", REGION_PREVIEW_CACHE_CONTROL.encode("ascii"))
+                        in headers
                     )
+                    if not public_preview:
+                        headers.append((b"cache-control", b"private, no-store"))
+                    headers.append((b"x-robots-tag", b"noindex, nofollow, noarchive"))
                 elif scope["path"].startswith("/assets/"):
                     headers.append((b"cache-control", b"no-cache"))
                 message = {**message, "headers": headers}

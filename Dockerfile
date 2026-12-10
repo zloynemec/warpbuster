@@ -39,7 +39,7 @@ LABEL org.opencontainers.image.title="WarpBuster Web" \
       org.opencontainers.image.source="https://github.com/zloynemec/warpbuster"
 
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libexpat1 tippecanoe \
+    && apt-get install --yes --no-install-recommends fonts-dejavu-core libexpat1 tippecanoe \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid "${APP_GID}" warpbuster \
     && useradd --uid "${APP_UID}" --gid "${APP_GID}" --no-create-home --shell /usr/sbin/nologin warpbuster \

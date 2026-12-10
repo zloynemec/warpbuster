@@ -2,7 +2,7 @@ import { requestJson, ApiError } from "./api.mjs";
 import { createResultPoller } from "./polling.mjs";
 import { createTrackMap } from "./result-map.mjs?v=023b";
 import { renderRunSummary } from "./run-summary.mjs?v=034";
-import { altitudeMessage, coverageDetails, coverageMessage, coverageRefused, endpointMessage, gapCells, osmFailureMessage, resultMessage, returnToUpload, finishResultNavigation } from "./fit-only.mjs?v=027";
+import { altitudeMessage, coverageDetails, coverageMessage, coverageRefused, endpointMessage, gapCells, osmFailureMessage, osmStatusMessage, resultMessage, returnToUpload, finishResultNavigation } from "./fit-only.mjs?v=036";
 
 let trackMap;
 let runSummary;
@@ -49,14 +49,7 @@ function renderReport(data, status) {
   byId("metric-gpx-gaps").textContent = numeric.format(data.summary.applied_gpx_gaps || 0);
   byId("metric-osm-gaps").textContent = numeric.format(data.summary.applied_osm_gaps || 0);
   byId("metric-unresolved-gaps").textContent = numeric.format(data.summary.unresolved_gaps || 0);
-  const osmLabels = {
-    not_needed: "OSM не потребовался",
-    disabled: "OSM отключён оператором",
-    complete: "OSM-проверка завершена",
-    partial: "OSM-проверка завершена частично",
-    unavailable: "Сбой при обработке OSM",
-  };
-  byId("osm-status").textContent = osmLabels[data.osm?.status] || "";
+  byId("osm-status").textContent = osmStatusMessage(data);
   byId("allocation-note").hidden = !(data.gaps || []).some(gap => gap.estimated);
   byId("osm-warning").textContent = osmFailureMessage(data);
   byId("osm-warning").hidden = !byId("osm-warning").textContent;

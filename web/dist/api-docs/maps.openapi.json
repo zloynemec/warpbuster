@@ -1209,7 +1209,7 @@
           "Каталог"
         ],
         "summary": "Получить полные метаданные и покрытие версии",
-        "description": "Путь detailsUrl из каталога или поиска указывает на конкретную опубликованную версию.",
+        "description": "Путь detailsUrl из каталога или поиска указывает на конкретную опубликованную версию. При наличии готового обзорного изображения ответ содержит preview.  Контур этой версии уже нанесён на изображение.",
         "security": [],
         "responses": {
           "200": {
@@ -1278,6 +1278,170 @@
                 "$ref": "#/components/headers/RetryAfter"
               }
             }
+          }
+        }
+      }
+    },
+    "/regions/{regionId}/versions/{regionVersion}/preview/{digest}.webp": {
+      "parameters": [
+        {
+          "name": "regionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "example": "ru-kb"
+        },
+        {
+          "name": "regionVersion",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        },
+        {
+          "name": "digest",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        {
+          "name": "If-None-Match",
+          "in": "header",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getRegionPreview",
+        "summary": "Получить обзорное изображение региона",
+        "tags": [
+          "Каталог"
+        ],
+        "description": "Обзорная подложка и точный контур опубликованной версии. URL возвращается в preview.url. Поддерживает If-None-Match.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Готовое обзорное изображение.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=604800, immutable"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Сильный ETag с SHA‑256 изображения в кавычках."
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Кешированное изображение актуально.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=604800, immutable"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Сильный ETag с SHA‑256 изображения в кавычках."
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headRegionPreview",
+        "summary": "Проверить доступность обзорного изображения",
+        "x-scalar-ignore": true,
+        "tags": [
+          "Каталог"
+        ],
+        "description": "Обзорная подложка и точный контур опубликованной версии. URL возвращается в preview.url. Поддерживает If-None-Match.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Готовое обзорное изображение.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=604800, immutable"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Сильный ETag с SHA‑256 изображения в кавычках."
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Кешированное изображение актуально.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=604800, immutable"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Сильный ETag с SHA‑256 изображения в кавычках."
+              }
+            }
+          },
+          "404": {
+            "description": "Изображение недоступно."
+          },
+          "503": {
+            "description": "Каталог временно недоступен."
           }
         }
       }
@@ -1958,6 +2122,9 @@
               "sourceVersion": {
                 "type": "string",
                 "description": "Версия источника границы при наличии в манифесте."
+              },
+              "preview": {
+                "$ref": "#/components/schemas/RegionPreview"
               }
             }
           }
@@ -1992,6 +2159,63 @@
           }
         },
         "description": "Округлый буфер линии в локальной проекции WGS 84 AEQD с центром в первой точке. Геометрия возвращается в WGS 84."
+      },
+      "RegionPreview": {
+        "type": "object",
+        "description": "Готовое обзорное изображение с контуром этой версии. Поле отсутствует у версий без превью.",
+        "required": [
+          "url",
+          "contentType",
+          "width",
+          "height",
+          "sizeBytes",
+          "bbox",
+          "projection",
+          "attribution"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Относительный URL на том же сервере. SHA‑256 в URL идентифицирует байты изображения."
+          },
+          "contentType": {
+            "type": "string",
+            "const": "image/webp"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Ширина изображения в пикселях."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Высота изображения в пикселях."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Размер готового изображения в байтах."
+          },
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Запад, юг, восток и север изображения в метрах EPSG:3857."
+          },
+          "projection": {
+            "type": "string",
+            "const": "EPSG:3857"
+          },
+          "attribution": {
+            "type": "string",
+            "description": "Атрибуция данных, также нанесена на изображение."
+          }
+        }
       }
     }
   }

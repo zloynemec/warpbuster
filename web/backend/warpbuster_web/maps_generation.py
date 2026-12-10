@@ -482,6 +482,34 @@ def _run(command, deadline, *, source=False):
         ) from error
 
 
+def extract_basemap(source, path, extent, min_zoom, max_zoom, deadline):
+    if source.etag is not None:
+        request = urllib.request.Request(
+            source.url,
+            method="HEAD",
+            headers={"If-Match": source.etag, "User-Agent": MAPS_USER_AGENT},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=min(15, _remaining(deadline))) as response:
+                if response.headers.get("ETag") != source.etag:
+                    raise BuildError("MAP_SOURCE_UNAVAILABLE")
+        except OSError as error:
+            raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
+    _run(
+        [
+            "pmtiles",
+            "extract",
+            source.url,
+            str(path),
+            extent,
+            f"--minzoom={min_zoom}",
+            f"--maxzoom={max_zoom}",
+        ],
+        deadline,
+        source=True,
+    )
+
+
 class MapGenerator:
     def __init__(self, config, private_directory):
         self.config = config
@@ -749,33 +777,7 @@ class MapGenerator:
             region_file.write_text(json.dumps(region_geometry))
             extent = f"--region={region_file}"
         with _stage("protomaps_extract"):
-            if source.etag is not None:
-                request = urllib.request.Request(
-                    source.url,
-                    method="HEAD",
-                    headers={"If-Match": source.etag, "User-Agent": MAPS_USER_AGENT},
-                )
-                try:
-                    with urllib.request.urlopen(
-                        request, timeout=min(15, _remaining(deadline))
-                    ) as response:
-                        if response.headers.get("ETag") != source.etag:
-                            raise BuildError("MAP_SOURCE_UNAVAILABLE")
-                except OSError as error:
-                    raise BuildError("MAP_SOURCE_UNAVAILABLE") from error
-            _run(
-                [
-                    "pmtiles",
-                    "extract",
-                    source.url,
-                    str(basemap),
-                    extent,
-                    f"--minzoom={MIN_ZOOM}",
-                    f"--maxzoom={MAX_ZOOM}",
-                ],
-                deadline,
-                source=True,
-            )
+            extract_basemap(source, basemap, extent, MIN_ZOOM, MAX_ZOOM, deadline)
             basemap_size = basemap.stat().st_size
             if basemap_size > profile.zip_bytes:
                 raise BuildError("MAP_LIMIT_EXCEEDED")

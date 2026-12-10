@@ -16,7 +16,12 @@ from warpbuster.pipeline import (
     run_repair,
 )
 from warpbuster.pipeline.coverage import CoverageStatus
-from warpbuster.report.gaps import coordinate_free_reconstruction, distance_policy, gap_audit
+from warpbuster.report.gaps import (
+    coordinate_free_reconstruction,
+    course_endpoint_assumptions,
+    distance_policy,
+    gap_audit,
+)
 from warpbuster.report.repair import coverage_report
 
 from .config import WebConfig
@@ -107,23 +112,41 @@ def process_job(
     # repair_report, local HTML, exception text, source filenames or preservation objects.
     written_plan = result.plan if result is not None and result.plan is not None else plan
     audit = gap_audit(written_plan, selection)
-    public_gaps = [
-        {
-            "number": item["number"],
-            "start": item["start_record_index"],
-            "end": item["end_record_index"],
-            "kind": item["kind"],
-            "filled_points": item["filled_count"],
-            "unresolved_points": item["unresolved_count"],
-            "provider": item["provider"],
-            "action": item["status"],
-            "confidence": item["path_confidence"],
-            "allocation_method": (item.get("provenance") or {}).get("allocation_method"),
-            "estimated": (item.get("provenance") or {}).get("allocation_method") == "timestamps",
-            "reasons": [str(reason) for reason in item["reasons"]],
-        }
-        for item in audit["gap_inventory"]
-    ]
+    recording_start = activity.records[0].timestamp
+    public_gaps = []
+    for item in audit["gap_inventory"]:
+        start_index, end_index = item["start_record_index"], item["end_record_index"]
+        start = activity.records[start_index].timestamp
+        end = activity.records[end_index].timestamp
+        elapsed_range = (
+            [(start - recording_start).total_seconds(), (end - recording_start).total_seconds()]
+            if recording_start is not None
+            and start is not None
+            and end is not None
+            and recording_start <= start <= end
+            else None
+        )
+        allocation = (item.get("provenance") or {}).get("allocation_method")
+        public_gaps.append(
+            {
+                "number": item["number"],
+                "start": start_index,
+                "end": end_index,
+                "elapsed_range_seconds": elapsed_range,
+                "kind": item["kind"],
+                "filled_points": item["filled_count"],
+                "course_replacement_points": item["course_replacement_count"]
+                if item["status"] == "applied"
+                else 0,
+                "unresolved_points": item["unresolved_count"],
+                "provider": item["provider"],
+                "action": item["status"],
+                "confidence": item["path_confidence"],
+                "allocation_method": allocation,
+                "estimated": allocation == "timestamps",
+                "reasons": [str(reason) for reason in item["reasons"]],
+            }
+        )
     applied_gpx = sum(
         item["action"] == "applied" and item["provider"] == "gpx" for item in public_gaps
     )
@@ -226,6 +249,11 @@ def process_job(
     notice = coordinate_free_reconstruction(written_plan, selection)
     if notice is not None:
         report["coordinate_free_reconstruction"] = notice
+    assumptions = course_endpoint_assumptions(written_plan)
+    if assumptions is not None:
+        report["course_endpoint_assumptions"] = {
+            "finish_unreachable": assumptions["finish_unreachable"]
+        }
     if web_config.complete_missing_altitude:
         report["altitude_completion"] = run.dem.altitude.public_summary()
     if web_config.approximate_osm:

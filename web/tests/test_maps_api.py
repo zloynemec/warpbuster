@@ -521,6 +521,94 @@ def test_region_details_are_specific_to_the_catalog_entry_even_with_shared_zip(t
             assert result.json() == {"error": {"code": "NOT_FOUND"}}
 
 
+def test_region_preview_is_optional_immutable_and_bound_to_the_version(tmp_path, monkeypatch):
+    from PIL import Image
+    from warpbuster_web.admin import region_preview
+
+    entry, package = catalog_fixture(tmp_path / "input")
+    entry["names"] = [{"name": "Терскол", "kind": "TOPONYM"}]
+    region = box(*entry["bbox"])
+    entry["coverage"] = {"bbox": entry["bbox"], "geometry": mapping(region)}
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    (snapshot / "manifest.json").write_text(
+        json.dumps(
+            {
+                "regionId": entry["id"],
+                "basemap": {
+                    "url": "pinned",
+                    "version": BASEMAP_VERSION,
+                    "blake3": "a" * 64,
+                    "etag": "a",
+                },
+            }
+        )
+    )
+
+    def fake_extract(source, path, extent, min_zoom, max_zoom, deadline):
+        assert source.url == "pinned"
+        assert min_zoom == max_zoom
+        bounds = [float(value) for value in extent.removeprefix("--bbox=").split(",")]
+        assert box(*bounds).contains_properly(region)
+        path.write_bytes(pmtiles(bounds, layers=["places"]))
+
+    monkeypatch.setattr(region_catalog, "extract_region_names", lambda *args: ())
+    monkeypatch.setattr(region_preview, "extract_basemap", fake_extract)
+    x, y = region_preview.project(10, 45)
+    features = [("places", {"name:ru": "Терскол", "kind_detail": "town"}, Point(x, y))]
+    monkeypatch.setattr(region_preview, "_features", lambda *args: iter(features))
+    app = create_app(WebConfig(data_dir=tmp_path / "data"), start_worker=False)
+    catalog = app.state.maps.catalog
+    clock = [time.time()]
+    catalog.clock = lambda: clock[0]
+    assert catalog.publish(entry, package) == 1
+    with TestClient(app, base_url=ORIGIN) as client:
+        (result,) = client.get(
+            f"{BASE}/regions/search", params={"q": "Терскол"}, headers=REGION_HEADERS
+        ).json()["regions"]
+        details_url = result["detailsUrl"]
+        assert "preview" not in result and "preview" not in client.get(details_url).json()
+        assert catalog.publish(entry, package, snapshot=snapshot) == 1
+        details = client.get(details_url).json()
+        preview = details["preview"]
+        assert details["sha256"] == entry["sha256"] and details["regionVersion"] == 1
+        assert preview["projection"] == "EPSG:3857" and preview["attribution"]
+        west, south, east, north = region.bounds
+        assert box(*preview["bbox"]).contains_properly(
+            box(*region_preview.project(west, south), *region_preview.project(east, north))
+        )
+        assert client.get(f"{BASE}/regions", headers=REGION_HEADERS).json()["regions"] == [
+            {key: value for key, value in result.items() if key != "matchedName"}
+        ]
+        url = preview["url"]
+        image = client.get(url)
+        assert image.status_code == 200 and image.headers["content-type"] == "image/webp"
+        assert len(image.content) == preview["sizeBytes"] < region_preview.MAX_IMAGE_BYTES
+        with Image.open(io.BytesIO(image.content)) as raster:
+            assert raster.size == (preview["width"], preview["height"])
+        digest = hashlib.sha256(image.content).hexdigest()
+        assert image.headers["etag"] == f'"{digest}"' and url.endswith(f"/{digest}.webp")
+        assert image.headers["cache-control"] == "public, max-age=604800, immutable"
+        head = client.head(url)
+        assert head.status_code == 200 and not head.content
+        assert head.headers["content-length"] == str(preview["sizeBytes"])
+        assert client.get(url, headers={"If-None-Match": f'W/"{digest}"'}).status_code == 304
+        assert client.get(url.replace(digest, "0" * 64)).status_code == 404
+        assert client.get(url.replace("versions/1", "versions/2")).status_code == 404
+
+        assert catalog.publish({**entry, "description": "Second"}, package) == 2
+        assert "preview" not in client.get(details_url.replace("versions/1", "versions/2")).json()
+        assert client.get(url).content == image.content
+        assert catalog.rollback(entry["id"]) == 1
+        catalog.unpublish(entry["id"])
+        assert client.get(url).status_code == 200
+        clock[0] += RETENTION_SECONDS + 1
+        assert client.get(url).status_code == 404
+        assert catalog.prune() == 2
+        with open_database(catalog.path) as db:
+            assert not db.execute("SELECT 1 FROM region_previews").fetchall()
+
+
 @pytest.mark.parametrize("failure", ["disk", "transaction"])
 def test_failed_catalog_publish_preserves_live_zip_and_names(tmp_path, monkeypatch, failure):
     root = tmp_path / "private"
@@ -1725,6 +1813,7 @@ def test_scalar_serves_the_documented_gpx_exchange_with_a_scoped_browser_policy(
             ("/regions", "head"),
             ("/regions/search", "head"),
             ("/regions/{regionId}/versions/{regionVersion}", "head"),
+            ("/regions/{regionId}/versions/{regionVersion}/preview/{digest}.webp", "head"),
         }
         for path, operations in regional.items():
             for method, operation in operations.items():

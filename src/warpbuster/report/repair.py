@@ -34,6 +34,7 @@ from warpbuster.reconstruction.selection import select_repair_intervals
 from warpbuster.report.candidate_ranking import candidate_ranking_console, candidate_ranking_report
 from warpbuster.report.gaps import (
     coordinate_free_reconstruction,
+    course_endpoint_assumptions,
     gap_audit,
     gap_candidate_report,
     gap_console,
@@ -129,6 +130,9 @@ def repair_report(
     notice = coordinate_free_reconstruction(plan, selection)
     if notice is not None:
         report["coordinate_free_reconstruction"] = notice
+    assumptions = course_endpoint_assumptions(plan)
+    if assumptions is not None:
+        report["course_endpoint_assumptions"] = assumptions
     if ranking_result is not None:
         report["candidate_ranking"] = candidate_ranking_report(ranking_result)
     if plan.automatic_osm_json is not None:
@@ -232,6 +236,9 @@ def repair_console(
     notice = coordinate_free_reconstruction(plan, selection)
     if notice is not None:
         lines.append(str(notice["message"]))
+    assumptions = course_endpoint_assumptions(plan)
+    if assumptions is not None:
+        lines.append(str(assumptions["message"]))
     lines.extend(
         _interval_console(
             interval,

@@ -126,6 +126,7 @@ class ReconstructionReason(StrEnum):
     POSITION_FIELDS_UNPATCHABLE = "position_fields_unpatchable"
     INDEPENDENT_CORRUPTION_PROOF = "independent_corruption_proof"
     COURSE_ASSUMPTION = "course_assumption"
+    COURSE_GAP_FALLBACK = "course_gap_fallback"
     OSM_ROUTE_UNCONFIRMED = "osm_route_unconfirmed"
     OSM_CONFIRMATION_CONFLICT = "osm_confirmation_conflict"
     OSM_CONFIRMATION_STALE = "osm_confirmation_stale"
@@ -550,11 +551,12 @@ class RepairSelection:
 
 
 class CoordinateState(StrEnum):
-    """Geometry state established without a reconstruction provider."""
+    """Original geometry evidence, plus replacements scoped to a GPX candidate."""
 
     ORIGINAL_MISSING = "original_missing"
     INVALIDATED = "invalidated"
     PRESERVED = "preserved"
+    COURSE_REPLACEMENT = "course_replacement"
 
 
 class GapOrigin(StrEnum):
