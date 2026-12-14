@@ -45,6 +45,11 @@ test("ordinary, legacy, coverage and whole-course results retain accurate messag
   assert.match(altitudeMessage({ altitude_completion: { status: "applied", completed_records: 10 } }), /10 записей/);
   const full = { mode: "fit_with_course", outcome: "repaired", coordinate_free_reconstruction: { status: "applied" } };
   assert.match(resultMessage(full)[1], /Координаты всей записи восстановлены по GPX/);
+  const blackout = { ...full, coordinate_free_reconstruction: {
+    status: "applied", distance_source: "gpx", allocation_method: "recorded_speed",
+  } };
+  assert.match(resultMessage(blackout)[1], /оценено по записанной скорости FIT/);
+  assert.match(resultMessage(blackout)[1], /Итоговая дистанция рассчитана по GPX/);
 });
 
 test("formats elapsed time and pace without clock-time leakage or rounding errors", () => {

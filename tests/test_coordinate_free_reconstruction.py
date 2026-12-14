@@ -1,4 +1,4 @@
-"""Whole-course assumptions are limited to originally coordinate-free FIT inputs."""
+"""Whole-course reconstruction and its safeguards for missing or unusable GNSS."""
 
 import json
 from dataclasses import replace
@@ -6,16 +6,111 @@ from pathlib import Path
 
 import pytest
 
+from tests.fit_factory import write_trajectory_activity
 from tests.local_reconstruction_factory import local_fixture
 from warpbuster.cli import main
 from warpbuster.config import CourseReconstructionConfig
 from warpbuster.integrity import analyze_integrity
 from warpbuster.models.integrity import IntegrityConfidence
 from warpbuster.models.reconstruction import AllocationMethod, GapRepairPlan
-from warpbuster.pipeline import PipelineConfig, run_repair
+from warpbuster.pipeline import OSMMode, PipelineConfig, run_repair
 from warpbuster.reconstruction import build_repair_plan, select_repair_intervals
 from warpbuster.report.html import write_repair_html
 from warpbuster.report.repair import repair_console, repair_report
+
+
+@pytest.mark.parametrize("reachable", [False, True])
+def test_full_blackout_uses_physical_bounds(tmp_path: Path, reachable: bool) -> None:
+    activity, course = local_fixture(tmp_path, count=100, missing=((0, 99),))
+    records = tuple(replace(r, distance=r.index * 1.4) for r in activity.records)
+    records = (
+        *records[:50],
+        replace(records[50], latitude=55.001 if reachable else 54.0, longitude=37.0),
+        *records[51:],
+    )
+    activity = replace(activity, records=records)
+    integrity = analyze_integrity(activity)
+    plan = build_repair_plan(activity, integrity, course, fill_missing_from_course=True)
+    assert not integrity.corrupted_intervals
+    if reachable:
+        assert not plan.interval_plans
+        assert plan.coordinate_mask[50].state.value == "preserved"
+        return
+    (candidate,) = plan.interval_plans
+    assert candidate.interval.kind.value == "whole_activity"
+    assert len(candidate.coordinate_updates) == 100
+    assert plan.coordinate_mask[50].state.value == "course_replacement"
+    assert not candidate.preserve_recorded_distance
+    assert candidate.provenance is not None
+    assert candidate.provenance.allocation_method is AllocationMethod.RECORDED_DISTANCE
+    assert candidate.provenance.signal_quality == "estimated"
+
+
+def test_full_blackout_falls_back_to_active_time_without_source_distance(tmp_path: Path) -> None:
+    _, course = local_fixture(tmp_path, count=100)
+    source = tmp_path / "no_signals.fit"
+    original = write_trajectory_activity(
+        source, [(n, None, None) for n in range(100)], timer_events=[(40, "stop"), (50, "start")]
+    )
+    run = run_repair(source, course.source_path, config=PipelineConfig(osm_mode=OSMMode.AUTO))
+    assert run.osm.status == "not_needed"
+    assert run.write_result is not None and run.write_result.validation.valid
+    assert run.fixed_activity is not None
+    (candidate,) = run.plan.interval_plans
+    assert candidate.provenance.allocation_method is AllocationMethod.TIMESTAMPS
+    records = run.fixed_activity.records
+    assert records[0].distance == 0
+    assert records[-1].distance == pytest.approx(course.total_distance_m, abs=0.01)
+    assert len({(r.latitude, r.longitude, r.distance) for r in records[40:51]}) == 1
+    assert [m.fields for m in run.fixed_activity.events] == [m.fields for m in run.activity.events]
+    assert source.read_bytes() == original
+
+
+@pytest.mark.private
+def test_full_blackout_real_regression(tmp_path: Path) -> None:
+    fixture = Path(__file__).parent / "private" / "full-gnss-blackout"
+    source, course = fixture / "original.fit", fixture / "course.gpx"
+    if not source.is_file() or not course.is_file():
+        pytest.skip("private blackout FIT/GPX fixture unavailable")
+    original_bytes = source.read_bytes()
+    run = run_repair(
+        source, course, tmp_path / "corrected.fit", config=PipelineConfig(osm_mode=OSMMode.AUTO)
+    )
+    written, fixed = run.write_result, run.fixed_activity
+    assert written is not None and written.validation.valid and written.post_write_verified
+    assert fixed is not None and run.course is not None
+    assert run.osm.status == "not_needed"
+    assert not run.integrity.corrupted_intervals
+    assert run.integrity.position_record_count == 13
+    assert len(fixed.records) == 3600
+    original_positions = {
+        (r.latitude, r.longitude) for r in run.activity.records if r.latitude is not None
+    }
+    assert all(
+        r.latitude is not None
+        and r.longitude is not None
+        and (r.latitude, r.longitude) not in original_positions
+        for r in fixed.records
+    )
+    (segment,) = run.course.segments
+    for r, point in zip(
+        (fixed.records[0], fixed.records[-1]), (segment.points[0], segment.points[-1]), strict=True
+    ):
+        assert (r.latitude, r.longitude) == pytest.approx(
+            (point.latitude, point.longitude), abs=1e-7
+        )
+    assert fixed.recorded_distance_m == pytest.approx(segment.length_m, abs=0.01)
+    assert sum(m.fields["total_distance"] for m in fixed.laps) == pytest.approx(
+        segment.length_m, abs=0.03
+    )
+    session = fixed.sessions[0].fields
+    assert session["start_position_lat"] == round(segment.points[0].latitude * (1 << 31) / 180)
+    assert session["end_position_long"] == round(segment.points[-1].longitude * (1 << 31) / 180)
+    assert fixed.duration_seconds == run.activity.duration_seconds
+    assert [m.fields for m in fixed.events] == [m.fields for m in run.activity.events]
+    assert written.diff.timestamps.percentage == written.diff.sensors.percentage == 100
+    assert written.diff.unexpected_changed_field_count == 0
+    assert source.read_bytes() == original_bytes
 
 
 @pytest.mark.parametrize("position_fields", [True, False])
@@ -103,6 +198,12 @@ def test_distance_threshold_rejects_invalid_configuration(value: float) -> None:
         CourseReconstructionConfig(coordinate_free_max_distance_ratio_error=value)
 
 
+@pytest.mark.parametrize("value", [0.0, -1.0, float("nan"), float("inf"), True])
+def test_full_blackout_reachability_speed_rejects_invalid_configuration(value: float) -> None:
+    with pytest.raises(ValueError, match="full_blackout_running_max_speed_mps"):
+        CourseReconstructionConfig(full_blackout_running_max_speed_mps=value)
+
+
 @pytest.mark.parametrize("distance_factor", [0.8, 1.2])
 def test_distance_difference_is_checked_in_both_directions(
     tmp_path: Path, distance_factor: float
@@ -169,22 +270,22 @@ def test_pauses_freeze_progress_and_conflicts_refuse(
 
 
 @pytest.mark.parametrize(
-    "bad",
+    "bad, can_reconstruct",
     [
-        "no_course",
-        "segments",
-        "missing_distance",
-        "zero_distance",
-        "reset",
-        "timestamp",
-        "continuity",
-        "latitude",
-        "longitude",
-        "position",
-        "session_position",
+        ("no_course", False),
+        ("segments", False),
+        ("missing_distance", True),
+        ("zero_distance", True),
+        ("reset", True),
+        ("timestamp", False),
+        ("continuity", False),
+        ("latitude", False),
+        ("longitude", False),
+        ("position", True),
+        ("session_position", True),
     ],
 )
-def test_ineligible_inputs_do_not_get_whole_course_assumption(tmp_path: Path, bad: str) -> None:
+def test_full_blackout_eligibility(tmp_path: Path, bad: str, can_reconstruct: bool) -> None:
     activity, course = local_fixture(tmp_path, count=100, missing=((0, 99),))
     records = list(activity.records)
     if bad == "no_course":
@@ -221,7 +322,11 @@ def test_ineligible_inputs_do_not_get_whole_course_assumption(tmp_path: Path, ba
     plan = build_repair_plan(
         activity, analyze_integrity(activity), course, fill_missing_from_course=True
     )
-    assert not plan.interval_plans
+    assert bool(plan.interval_plans) is can_reconstruct
+    if bad in {"missing_distance", "zero_distance", "reset"}:
+        assert (
+            plan.interval_plans[0].provenance.allocation_method is AllocationMethod.RECORDED_SPEED
+        )
 
 
 def test_cli_and_reports_explain_full_course_assumption(
@@ -244,7 +349,8 @@ def test_cli_and_reports_explain_full_course_assumption(
     assert notice["confidence"] == "medium"
     assert notice["recorded_distance_m"] == 198
     assert notice["course_distance_m"] == pytest.approx(course.total_distance_m)
-    assert "no coordinates" in notice["message"]
+    assert notice["distance_source"] == "gpx"
+    assert notice["estimated"] is True
     assert "first to last" in notice["message"]
     run = run_repair(
         activity.preservation.source_path, course.source_path, dry_run=True, config=PipelineConfig()

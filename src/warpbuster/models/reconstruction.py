@@ -127,6 +127,7 @@ class ReconstructionReason(StrEnum):
     INDEPENDENT_CORRUPTION_PROOF = "independent_corruption_proof"
     COURSE_ASSUMPTION = "course_assumption"
     COURSE_GAP_FALLBACK = "course_gap_fallback"
+    FULL_GNSS_BLACKOUT = "full_gnss_blackout"
     OSM_ROUTE_UNCONFIRMED = "osm_route_unconfirmed"
     OSM_CONFIRMATION_CONFLICT = "osm_confirmation_conflict"
     OSM_CONFIRMATION_STALE = "osm_confirmation_stale"
@@ -809,6 +810,8 @@ class CoursePathProvenance:
     signal_distance_error_budget_m: float | None = None
     timing: ReconstructionTiming | None = None
     signal_path_score_penalty_m: float = 0.0
+    endpoint_reachability_speed_mps: float | None = None
+    endpoint_reachability_error_budget_m: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

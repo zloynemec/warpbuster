@@ -481,19 +481,20 @@
     {
       "id": "coordinate_free_course",
       "implementation": [
+        "src/warpbuster/reconstruction/local.py::_full_blackout",
         "src/warpbuster/reconstruction/local.py::_reconstruct_coordinate_free",
-        "src/warpbuster/reconstruction/local.py::build_repair_plan"
+        "src/warpbuster/reconstruction/local.py::build_repair_plan",
+        "src/warpbuster/fit/writer.py::_whole_course_distance_requests"
       ],
       "preconditions": [
-        "Один WHOLE_ACTIVITY gap.",
-        "У всех records обе normalized coordinates равны None.",
-        "Session/lap metadata не содержат известных start/end/bounds coordinates.",
-        "GPX содержит ровно один continuous segment.",
-        "Clock пригоден; recorded distance profile plausible.",
-        "Relative GPX/observed length error не превышает coordinate_free_max_distance_ratio_error с inclusive isclose границей.",
-        "Course span и весь allocated traversal проходят physical checks."
+        "При включённом GPX missing completion полное восстановление требует одного непрерывного сегмента GPX и пригодных timestamps в одном FIT continuity block.",
+        "Каждое сохранившееся наблюдение должно быть недостижимо хотя бы от одной предполагаемой границы GPX за доступное календарное время с учётом физического предела и запаса точности.",
+        "Для потенциальной замены исходных наблюдений в FIT должен быть хотя бы один исходный пропуск. Границы session/lap не используются как опоры.",
+        "Устойчивый ряд последовательных нормальных наблюдений оставляет обычную реконструкцию. Это защищает целый наблюдаемый фрагмент при загрузке GPX другого маршрута.",
+        "Course span и распределение по активному времени проходят физические проверки.",
+        "Узкий legacy-режим сохраняет прежний порог согласования дистанции для FIT без координат."
       ],
-      "result": "Один полный FORWARD traversal всего GPX как явно помеченное предположение, MEDIUM. Требуется allocation RECORDED_DISTANCE; исходные timestamps/distance/speed/датчики сохраняются. Нет manufactured observed anchors и доказательства истинного пути/направления."
+      "result": "Один полный FORWARD traversal GPX с MEDIUM confidence. При полном сбое GNSS решение о замене точек зависит от предположения о границах GPX и отражено в provenance. Расхождение дистанции диагностическое. Прогресс оценён по нормализованной FIT-дистанции, скорости или активному времени. Итоговая дистанция записывается по GPX, зависимые поля session/lap пересчитываются, timestamps, события таймера и датчики сохраняются. OSM и DEM не требуются."
     },
     {
       "id": "allocate_progress",

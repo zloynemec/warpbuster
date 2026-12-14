@@ -23,6 +23,7 @@ def allocate_signal_progress(
     *,
     error_budget_m: float,
     maximum_speed_mps: float,
+    normalize_to_path: bool = False,
 ) -> tuple[AllocationMethod, tuple[float, ...], tuple[str, ...]] | Reason:
     """Choose a usable progress profile; unverified path mismatch is advisory.
 
@@ -56,14 +57,19 @@ def allocate_signal_progress(
             active == 0 and b > a
             for (a, b), active in zip(pairwise(signal.cumulative), clock.active_deltas, strict=True)
         ):
-            return Reason.PAUSE_DISTANCE_CONFLICT
+            if not normalize_to_path:
+                return Reason.PAUSE_DISTANCE_CONFLICT
+            diagnostics.append(f"{label}_pause_conflict")
+            continue
         total = signal.cumulative[-1]
         if total <= 0:
             diagnostics.append(f"{label}_zero")
-        elif abs(total - length_m) > error_budget_m:
+            continue
+        if abs(total - length_m) > error_budget_m:
             diagnostics.append(f"{label}_path_mismatch")
-        else:
-            usable.append((label, method, tuple(value / total for value in signal.cumulative)))
+            if not normalize_to_path:
+                continue
+        usable.append((label, method, tuple(value / total for value in signal.cumulative)))
     for label, method, fractions in usable:
         if all(
             (b == a if active == 0 else (b - a) * length_m / active <= maximum_speed_mps)

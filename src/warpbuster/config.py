@@ -331,6 +331,8 @@ class CourseReconstructionConfig:
     # Dimensionless: maximum abs(GPX length - FIT distance delta) / FIT delta
     # for an assumed full traversal when the original FIT contains no coordinates.
     coordinate_free_max_distance_ratio_error: float = 0.10
+    # m/s: generous sustained running ceiling (54 km/h) for GPX endpoint reachability only.
+    full_blackout_running_max_speed_mps: float = 15.0
     # Metres: absolute floor for path/signal length comparison on short gaps.
     # This is a reconstruction tolerance, never evidence of coordinate corruption.
     signal_distance_absolute_tolerance_m: float = 3.0
@@ -358,6 +360,7 @@ class CourseReconstructionConfig:
             "signal_distance_absolute_tolerance_m": self.signal_distance_absolute_tolerance_m,
             "signal_path_score_penalty_m": self.signal_path_score_penalty_m,
             "local_alignment_max_context_seconds": self.local_alignment_max_context_seconds,
+            "full_blackout_running_max_speed_mps": self.full_blackout_running_max_speed_mps,
             "anchor_match_tolerance_m": self.anchor_match_tolerance_m,
             "high_confidence_anchor_distance_m": self.high_confidence_anchor_distance_m,
             "anchor_candidate_deduplication_m": self.anchor_candidate_deduplication_m,
@@ -385,6 +388,8 @@ class CourseReconstructionConfig:
                 raise ValueError(f"{name} must be finite")
             if value <= 0:
                 raise ValueError(f"{name} must be greater than zero")
+        if isinstance(self.full_blackout_running_max_speed_mps, bool):
+            raise ValueError("full_blackout_running_max_speed_mps must be a speed in m/s")
         if self.high_confidence_anchor_distance_m > self.anchor_match_tolerance_m:
             raise ValueError(
                 "high_confidence_anchor_distance_m must not exceed anchor_match_tolerance_m"

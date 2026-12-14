@@ -19,6 +19,7 @@ from warpbuster.models.reconstruction import (
     CandidateRankingResult,
     CourseData,
     GapRepairPlan,
+    ReconstructionReason,
     RepairPlan,
     RepairPlanStatus,
     RepairSelection,
@@ -164,9 +165,15 @@ def run_repair(
             coverage,
         )
     osm_eligible_gaps = eligible_gap_count(activity, base_plan, integrity, endpoint_hints)
+    whole_course = any(
+        ReconstructionReason.FULL_GNSS_BLACKOUT in candidate.reasons
+        for candidate in base_plan.interval_plans
+    )
     remaining = execution.process_timeout_seconds - (time.monotonic() - started)
     osm_started = time.monotonic()
-    if remaining <= execution.publish_reserve_seconds:
+    if whole_course:
+        osm = OSMResult(base_plan, "not_needed")
+    elif remaining <= execution.publish_reserve_seconds:
         osm = OSMResult(base_plan, "unavailable", "setup", "osm_timeout")
     else:
         bounded = replace(
@@ -190,15 +197,19 @@ def run_repair(
             osm = osm_failure(base_plan, "routing", "routing_failed", error)
     osm_duration_seconds = time.monotonic() - osm_started
     remaining = execution.process_timeout_seconds - (time.monotonic() - started)
-    dem = run_dem_stage(
-        activity,
-        integrity,
-        base_plan,
-        osm.plan,
-        osm.discovery,
-        execution,
-        effective_policy,
-        budget_seconds=max(0.0, remaining - execution.publish_reserve_seconds),
+    dem = (
+        DEMResult(osm.plan, "not_needed")
+        if whole_course
+        else run_dem_stage(
+            activity,
+            integrity,
+            base_plan,
+            osm.plan,
+            osm.discovery,
+            execution,
+            effective_policy,
+            budget_seconds=max(0.0, remaining - execution.publish_reserve_seconds),
+        )
     )
     if (
         execution.complete_missing_altitude

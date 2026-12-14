@@ -2,7 +2,7 @@ import { requestJson, ApiError } from "./api.mjs";
 import { createResultPoller } from "./polling.mjs";
 import { createTrackMap } from "./result-map.mjs?v=023b";
 import { renderRunSummary } from "./run-summary.mjs?v=034";
-import { altitudeMessage, coverageDetails, coverageMessage, coverageRefused, endpointMessage, gapCells, osmFailureMessage, osmStatusMessage, resultMessage, returnToUpload, finishResultNavigation } from "./fit-only.mjs?v=036";
+import { altitudeMessage, coverageDetails, coverageMessage, coverageRefused, endpointMessage, gapCells, osmFailureMessage, osmStatusMessage, resultMessage, returnToUpload, finishResultNavigation } from "./fit-only.mjs?v=full-gnss-blackout";
 
 let trackMap;
 let runSummary;

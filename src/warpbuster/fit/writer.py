@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import struct
 import tempfile
+from bisect import bisect_left
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -108,7 +109,10 @@ def write_repaired_fit(
         course_fallback = (
             isinstance(candidate, GapRepairPlan)
             and candidate.provenance is not None
-            and ReconstructionReason.COURSE_GAP_FALLBACK in candidate.reasons
+            and (
+                ReconstructionReason.COURSE_GAP_FALLBACK in candidate.reasons
+                or ReconstructionReason.FULL_GNSS_BLACKOUT in candidate.reasons
+            )
         )
         for update in candidate.coordinate_updates:
             if (
@@ -155,15 +159,15 @@ def write_repaired_fit(
         validation = validate_fit(temporary_path)
         if not validation.valid:
             raise FitWriteError("patched FIT failed validation")
+        extra_fields = frozenset(
+            (request.message_type, request.field_name)
+            for request in requests
+            if request.category == "altitude"
+            or (request.category == "summary" and request.raw_value)
+        )
         diff = (
-            diff_fit(
-                source_path,
-                temporary_path,
-                expected_extra_fields=frozenset(
-                    {("record", "altitude"), ("record", "enhanced_altitude")}
-                ),
-            )
-            if altitude_completion is not None and altitude_completion.updates
+            diff_fit(source_path, temporary_path, expected_extra_fields=extra_fields)
+            if extra_fields
             else diff_fit(source_path, temporary_path)
         )
         if not diff.structure_compatible:
@@ -399,6 +403,10 @@ def _patch_requests(
                 ),
             )
         )
+
+    if any(ReconstructionReason.FULL_GNSS_BLACKOUT in item.reasons for item in interval_plans):
+        requests.extend(_whole_course_distance_requests(activity, coordinate_updates))
+        return tuple(requests)
 
     distance_recalculation_indices = {
         update.record_index
@@ -668,6 +676,95 @@ def _summary_requests(
     return tuple(requests)
 
 
+def _whole_course_distance_requests(
+    activity: ActivityData, updates: Mapping[int, CandidateCoordinate]
+) -> tuple[_PatchRequest, ...]:
+    records = activity.records
+    if len(updates) != len(records):
+        raise FitWriteError("full GPX distance requires replacement coordinates for every record")
+    points = tuple(updates[r.index] for r in records)
+    distances = tuple(
+        point.course_distance_m for point in points if point.course_distance_m is not None
+    )
+    if (
+        len(distances) != len(points)
+        or distances[0] != 0
+        or any(not isfinite(d) for d in distances)
+        or any(b < a for a, b in pairwise(distances))
+    ):
+        raise FitWriteError("invalid cumulative GPX distance")
+    requests = [
+        _record_request(
+            record,
+            "distance",
+            round(distance / _DISTANCE_QUANTIZATION_M),
+            raw_value=True,
+            category="distance",
+        )
+        for record, distance in zip(records, distances, strict=True)
+    ]
+    stamps = tuple(r.timestamp for r in records if r.timestamp is not None)
+    if len(stamps) != len(records):
+        raise FitWriteError("full GPX distance requires all record timestamps")
+    final_summaries = {group[-1].index for group in (activity.laps, activity.sessions) if group}
+    for message in (*activity.laps, *activity.sessions):
+        start_time = message.fields.get("start_time")
+        if not isinstance(start_time, datetime):
+            continue
+        end_time = _summary_end_time(message.fields, start_time)
+        first = _nearest_record(stamps, start_time)
+        last = _nearest_record(stamps, end_time)
+        if (
+            message.index in final_summaries
+            and abs((stamps[-1] - end_time).total_seconds())
+            <= _SUMMARY_END_ALIGNMENT_TOLERANCE_SECONDS
+        ):
+            last = len(stamps) - 1
+        portion = points[first : last + 1]
+        if not portion:
+            raise FitWriteError("cannot align GPX geography with FIT summary")
+        distance = distances[last] - distances[first]
+        timer = _number(message.fields.get("total_timer_time"))
+        measures = {"total_distance": distance}
+        if timer is not None and timer > 0:
+            measures.update(avg_speed=distance / timer, enhanced_avg_speed=distance / timer)
+        geography = {
+            "start_position_lat": portion[0].candidate_latitude,
+            "start_position_long": portion[0].candidate_longitude,
+            "end_position_lat": portion[-1].candidate_latitude,
+            "end_position_long": portion[-1].candidate_longitude,
+            "nec_lat": max(p.candidate_latitude for p in portion),
+            "nec_long": max(p.candidate_longitude for p in portion),
+            "swc_lat": min(p.candidate_latitude for p in portion),
+            "swc_long": min(p.candidate_longitude for p in portion),
+        }
+        requests.extend(
+            _PatchRequest(
+                message.index,
+                message.message_type,
+                message.occurrence_index,
+                key,
+                value,
+                raw_value,
+                "summary",
+            )
+            for raw_value, fields in (
+                (False, measures),
+                (True, {k: round(v * _SEMICIRCLES_PER_DEGREE) for k, v in geography.items()}),
+            )
+            for key, value in fields.items()
+            if key in message.stored_field_names
+        )
+    return tuple(requests)
+
+
+def _nearest_record(stamps: tuple[datetime, ...], stamp: datetime) -> int:
+    index = min(bisect_left(stamps, stamp), len(stamps) - 1)
+    if index and abs(stamp - stamps[index - 1]) < abs(stamps[index] - stamp):
+        return index - 1
+    return index
+
+
 def _summary_correction(
     activity: ActivityData,
     fields: Mapping[str | int, object],
@@ -832,32 +929,32 @@ def _coordinate_extension(
     fields = definition.field_defs
     field_numbers = {field.def_num for field in fields}
     known_fields = {
-        "position_lat": (0, 0x85),
-        "position_long": (1, 0x85),
-        "enhanced_altitude": (78, 0x86),  # Standard record uint32, scale 5, offset 500 m.
+        ("coordinate", "position_lat"): (0, 0x85),
+        ("coordinate", "position_long"): (1, 0x85),
+        ("altitude", "enhanced_altitude"): (78, 0x86),  # scale 5, offset 500 m
+        ("distance", "distance"): (5, 0x86),  # centimetres
     }
     descriptors = bytearray()
     values = bytearray()
     for request in requests:
-        specification = known_fields.get(request.field_name)
+        specification = known_fields.get((request.category, request.field_name))
         if (
             frame.name != "record"  # type: ignore[attr-defined]
             or specification is None
             or (number := specification[0]) in field_numbers
-            or request.category not in {"coordinate", "altitude"}
-            or (request.category == "altitude") != (request.field_name == "enhanced_altitude")
             or not request.raw_value
         ):
             raise FitWriteError(f"cannot add FIT field {request.message_type}.{request.field_name}")
-        minimum = 0 if request.category == "altitude" else -0x80000000
-        maximum = 0xFFFFFFFE if request.category == "altitude" else 0x7FFFFFFE
+        unsigned = specification[1] == 0x86
+        minimum = 0 if unsigned else -0x80000000
+        maximum = 0xFFFFFFFE if unsigned else 0x7FFFFFFE
         if not minimum <= request.value <= maximum:
             raise FitWriteError("native FIT field value is outside encodable range")
         field_numbers.add(number)
         descriptors.extend((number, 4, specification[1]))
         values.extend(
             struct.pack(
-                f"{definition.endian}{'I' if request.category == 'altitude' else 'i'}",
+                f"{definition.endian}{'I' if unsigned else 'i'}",
                 round(request.value),
             )
         )
@@ -911,6 +1008,16 @@ def _apply_request(
             or getattr(field, "offset", None) != 500
         ):
             raise FitWriteError("FIT altitude field semantics are not the standard profile")
+    if (
+        request.category == "distance"
+        and request.raw_value
+        and (
+            field_definition.base_type.name != "uint32"
+            or getattr(field_data.field, "scale", None) != 100
+            or getattr(field_data.field, "offset", None) not in (None, 0)
+        )
+    ):
+        raise FitWriteError("FIT distance field semantics are not the standard profile")
     payload_offset = int(frame.chunk.offset) + 1  # type: ignore[attr-defined]
     for definition in frame.def_mesg.all_field_defs:  # type: ignore[attr-defined]
         if definition is field_definition:

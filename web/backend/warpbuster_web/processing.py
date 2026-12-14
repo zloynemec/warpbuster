@@ -143,7 +143,7 @@ def process_job(
                 "action": item["status"],
                 "confidence": item["path_confidence"],
                 "allocation_method": allocation,
-                "estimated": allocation == "timestamps",
+                "estimated": allocation == "timestamps" or "full_gnss_blackout" in item["reasons"],
                 "reasons": [str(reason) for reason in item["reasons"]],
             }
         )

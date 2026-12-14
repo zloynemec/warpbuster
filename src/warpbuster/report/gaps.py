@@ -85,13 +85,47 @@ def coordinate_free_reconstruction(
         ):
             continue
         provenance = candidate.provenance
-        assert provenance is not None and provenance.recorded_distance_delta_m is not None
+        assert provenance is not None
         recorded = provenance.recorded_distance_delta_m
         course = provenance.course_span_distance_m
+        ratio = abs(course - recorded) / recorded if recorded else None
         selected = candidate in selection.selected_interval_plans
         status = (
             "applied" if selected and plan.output_written else "planned" if selected else "skipped"
         )
+        if ReconstructionReason.FULL_GNSS_BLACKOUT in candidate.reasons:
+            replaced = sum(
+                item.state is CoordinateState.COURSE_REPLACEMENT for item in plan.coordinate_mask
+            )
+            progress = {
+                "recorded_distance": "normalized FIT distance",
+                "recorded_speed": "integrated FIT speed",
+                "timestamps": "active time",
+            }[provenance.allocation_method.value]
+            distance_note = (
+                f" FIT distance {recorded:.2f} m; GPX {course:.2f} m; difference {ratio:.1%}."
+                if ratio is not None
+                else ""
+            )
+            return {
+                "status": status,
+                "confidence": candidate.confidence.value,
+                "recorded_distance_m": recorded,
+                "course_distance_m": course,
+                "distance_ratio_error": ratio,
+                "direction": provenance.direction.value,
+                "allocation_method": provenance.allocation_method.value,
+                "distance_source": "gpx",
+                "course_replacement_points": replaced,
+                "estimated": True,
+                "message": (
+                    f"Whole-course reconstruction ({status}) uses the GPX from first to last point. "
+                    f"Positions over time are estimated using {progress}. "
+                    f"GPX endpoint reachability excluded {replaced} original observations. "
+                    "The final distance comes from the GPX." + distance_note
+                ),
+            }
+        assert recorded is not None and ratio is not None
         return {
             "status": status,
             "confidence": candidate.confidence.value,

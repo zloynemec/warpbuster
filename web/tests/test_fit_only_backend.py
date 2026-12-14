@@ -66,11 +66,12 @@ def test_coordinate_free_course_reconstruction_public_report(tmp_path):
     assert report["gaps"][0]["elapsed_range_seconds"] == [0, 99]
     assert report["gaps"][0]["reasons"] == [
         "whole_course_assumption",
-        "recorded_distance_preserved",
+        "full_gnss_blackout",
     ]
     assert report["coordinate_free_reconstruction"]["status"] == "applied"
     assert report["course_endpoint_assumptions"] == {"finish_unreachable": False}
-    assert "no coordinates" in report["coordinate_free_reconstruction"]["message"]
+    assert report["coordinate_free_reconstruction"]["distance_source"] == "gpx"
+    assert report["gaps"][0]["estimated"] is True
     assert str(tmp_path) not in json.dumps(report)
     assert report["fit_diff"]["timestamps_unchanged"]
     assert report["fit_diff"]["distance_fields"] == 0

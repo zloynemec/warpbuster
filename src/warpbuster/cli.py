@@ -761,7 +761,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json and (complete or args.osm_graph_id is not None):
             document = write_result_report(result)
             document["repair_plan"] = repair_report(
-                plan,
+                result.plan or plan,
                 course,
                 config,
                 minimum_confidence=args.min_confidence,

@@ -72,6 +72,15 @@ export function coordinateFreeMessage(report) {
   const distances = [reconstruction.recorded_distance_m, reconstruction.course_distance_m, reconstruction.distance_ratio_error].every(Number.isFinite)
     ? ` Дистанция FIT: ${number.format(reconstruction.recorded_distance_m / 1000)} км; GPX: ${number.format(reconstruction.course_distance_m / 1000)} км; расхождение: ${percent(reconstruction.distance_ratio_error * 100)}.`
     : "";
+  if (reconstruction.distance_source === "gpx") {
+    const progress = {
+      recorded_distance: "по накопленной дистанции FIT",
+      recorded_speed: "по записанной скорости FIT",
+      timestamps: "по активному времени",
+    }[reconstruction.allocation_method];
+    return "Координаты всей записи восстановлены по GPX от первой до последней точки. Положение во времени оценено "
+      + progress + ". Итоговая дистанция рассчитана по GPX." + distances;
+  }
   return "В исходном FIT не было координат. Координаты всей записи восстановлены по GPX от первой до последней точки в порядке их записи. Положение в каждый момент рассчитано по накопленной дистанции FIT."
     + distances + " Временные метки, записанные дистанция и скорость, высота и показания датчиков сохранены. Это предполагаемый маршрут: фактический путь и направление прохождения не подтверждены.";
 }

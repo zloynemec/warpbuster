@@ -8,7 +8,7 @@ from hashlib import sha256
 from itertools import groupby, pairwise, product
 from math import cos, isclose, isfinite, radians
 
-from warpbuster.config import CourseReconstructionConfig, IntegrityConfig
+from warpbuster.config import CourseReconstructionConfig, IntegrityConfig, IntegrityProfile
 from warpbuster.geo import geodesic_distance_m
 from warpbuster.models.activity import ActivityData, ActivityRecord
 from warpbuster.models.integrity import (
@@ -57,6 +57,7 @@ from warpbuster.reconstruction.signals import (
 )
 from warpbuster.reconstruction.timing import (
     AllocationClock,
+    TimerTimeline,
     activity_clock,
     allocation_clock,
     timer_timeline,
@@ -227,9 +228,18 @@ def build_repair_plan(
         for item in integrity.transitions
     }
     timeline = timer_timeline(activity)
+    blackout = (
+        _full_blackout(activity, mask, index, config, integrity, timeline)
+        if fill_missing_from_course and index is not None
+        else None
+    )
     candidates = []
     unresolved = []
-    for number, gap in enumerate(gaps):
+    if blackout is not None:
+        mask, candidate = blackout
+        gaps = (candidate.interval,)
+        candidates.append(candidate)
+    for number, gap in enumerate(gaps if blackout is None else ()):
         start = gap.anchor_before_record_index
         end = gap.anchor_after_record_index
         clock = allocation_clock(
@@ -318,7 +328,94 @@ def build_repair_plan(
         unresolved_gaps=tuple(unresolved),
         minimum_invalidation_confidence=minimum_invalidation_confidence,
         maximum_new_transition_speed_mps=config.missing_completion_max_connector_speed_mps,
-        distance_spike_repairs=integrity.distance_spike_evidence,
+        distance_spike_repairs=integrity.distance_spike_evidence if blackout is None else (),
+    )
+
+
+def _full_blackout(
+    activity: ActivityData,
+    mask: tuple[CoordinateDisposition, ...],
+    index: _CourseIndex,
+    config: CourseReconstructionConfig,
+    integrity: IntegrityReport,
+    timeline: TimerTimeline,
+) -> tuple[tuple[CoordinateDisposition, ...], GapRepairPlan] | None:
+    records = activity.records
+    integrity_config = integrity.config
+    if (
+        not 2 <= len(records) <= config.missing_completion_max_run_records
+        or len(index.course.segments) != 1
+        or (
+            all(item.state is not CoordinateState.ORIGINAL_MISSING for item in mask)
+            and any(item.state is CoordinateState.PRESERVED for item in mask)
+        )
+        or any(r.continuity_id != records[0].continuity_id for r in records)
+        or any((r.latitude is None) != (r.longitude is None) for r in records)
+    ):
+        return None
+    clock = allocation_clock(records, timeline.pauses, open_starts=timeline.open_starts)
+    if clock is None or clock.audit.open_pause:
+        return None
+    segment = index.course.segments[0]
+    if segment.length_m < config.minimum_course_span_m:
+        return None
+    normal_run = 0
+    for transition in integrity.transitions:
+        before, after = transition.from_record_index, transition.to_record_index
+        if (
+            after == before + 1
+            and transition.classification is TransitionClassification.NORMAL
+            and mask[before].state is CoordinateState.PRESERVED
+            and mask[after].state is CoordinateState.PRESERVED
+        ):
+            normal_run += 1
+            if normal_run >= integrity_config.tail_anchor_min_normal_transitions:
+                # A stable observed run can belong to a real activity paired with the wrong GPX.
+                return None
+        else:
+            normal_run = 0
+    speed = integrity_config.absolute_impossible_speed_mps
+    if speed is not None and integrity_config.profile is IntegrityProfile.RUNNING:
+        speed = min(speed, config.full_blackout_running_max_speed_mps)
+    budget = integrity_config.tail_position_error_budget_m
+    replacement = list(mask)
+    bounds = ((records[0], _endpoint(segment, False)), (records[-1], _endpoint(segment, True)))
+    for record, item in zip(records, mask, strict=True):
+        if item.state is not CoordinateState.PRESERVED:
+            continue
+        # A stopped FIT timer does not prove that the athlete could not move.
+        if speed is None or not _unreachable_from_bounds(record, bounds, speed, budget):
+            return None
+        replacement[record.index] = replace(
+            item,
+            state=CoordinateState.COURSE_REPLACEMENT,
+            anchor_eligible=False,
+            reasons=(Reason.FULL_GNSS_BLACKOUT,),
+        )
+    replacement_mask = tuple(replacement)
+    (gap,) = inventory_gaps(activity, replacement_mask)
+    # Keep GPX-conditioned replacements separate from independently invalidated points.
+    gap = replace(
+        gap,
+        invalidated_count=sum(
+            item.state is CoordinateState.INVALIDATED for item in replacement_mask
+        ),
+    )
+    if not position_fields_patchable(activity, gap):
+        return None
+    candidate = _reconstruct_coordinate_free(
+        activity, gap, index, config, integrity_config, clock, full_blackout=True
+    )
+    if isinstance(candidate, UnresolvedGap):
+        return None
+    assert candidate.provenance is not None
+    return replacement_mask, replace(
+        candidate,
+        provenance=replace(
+            candidate.provenance,
+            endpoint_reachability_speed_mps=speed,
+            endpoint_reachability_error_budget_m=budget,
+        ),
     )
 
 
@@ -329,6 +426,8 @@ def _reconstruct_coordinate_free(
     config: CourseReconstructionConfig,
     integrity_config: IntegrityConfig,
     clock: AllocationClock | None,
+    *,
+    full_blackout: bool = False,
 ) -> GapRepairPlan | UnresolvedGap:
     """Assume one full forward traversal, without manufacturing observed anchors."""
     if len(index.course.segments) != 1:
@@ -336,15 +435,15 @@ def _reconstruct_coordinate_free(
     if clock is None:
         return UnresolvedGap(gap, (Reason.TIMING_UNUSABLE,))
     distance = qualify_distance(activity.records, integrity_config)
-    if distance.status != "plausible":
+    if not full_blackout and distance.status != "plausible":
         return UnresolvedGap(gap, (Reason.OBSERVED_DISTANCE_INCONSISTENT,))
     segment = index.course.segments[0]
-    observed = distance.cumulative[-1]
+    observed = distance.cumulative[-1] if distance.cumulative else 0
     error = abs(segment.length_m - observed)
-    ratio = error / observed
+    ratio = error / observed if observed else 0
     threshold = config.coordinate_free_max_distance_ratio_error
     # Decimal FIT distances and geodesic lengths can round across an inclusive boundary.
-    if ratio > threshold and not isclose(ratio, threshold):
+    if not full_blackout and ratio > threshold and not isclose(ratio, threshold):
         return UnresolvedGap(gap, (Reason.OBSERVED_DISTANCE_INCONSISTENT,))
     if segment.length_m < config.minimum_course_span_m:
         return UnresolvedGap(gap, (Reason.LOCAL_DISTANCE_INCONSISTENT,))
@@ -357,7 +456,9 @@ def _reconstruct_coordinate_free(
         path,
         index,
         (),
-        replace(
+        config
+        if full_blackout
+        else replace(
             config,
             signal_distance_absolute_tolerance_m=max(
                 config.signal_distance_absolute_tolerance_m, error
@@ -365,10 +466,34 @@ def _reconstruct_coordinate_free(
         ),
         integrity_config,
         clock=clock,
+        normalize_to_path=full_blackout,
     )
     if isinstance(candidate, Reason):
         return UnresolvedGap(gap, (candidate,))
     assert candidate.provenance is not None
+    if full_blackout:
+        return replace(
+            candidate,
+            reasons=(Reason.WHOLE_COURSE_ASSUMPTION, Reason.FULL_GNSS_BLACKOUT),
+            preserve_recorded_distance=False,
+            dependent_fields_to_recalculate=(
+                "record.distance",
+                "lap.total_distance",
+                "lap.avg_speed",
+                "lap.start_position",
+                "lap.end_position",
+                "session.total_distance",
+                "session.avg_speed",
+                "session.start_position",
+                "session.end_position",
+                "session.coordinate_bounds",
+            ),
+            provenance=replace(
+                candidate.provenance,
+                endpoint_source="whole_course_assumption",
+                signal_quality="estimated",
+            ),
+        )
     if candidate.provenance.allocation_method is not AllocationMethod.RECORDED_DISTANCE:
         return UnresolvedGap(gap, (Reason.ACTIVE_TIME_TRAVERSAL_IMPLAUSIBLE,))
     return replace(
@@ -387,7 +512,8 @@ def apply_course_gap_fallback(
     config: CourseReconstructionConfig,
 ) -> RepairPlan:
     """Bridge unresolved gaps only if all intervening fixes violate physical reachability."""
-    if len(plan.unresolved_gaps) < 2 or integrity.config.absolute_impossible_speed_mps is None:
+    speed = integrity.config.absolute_impossible_speed_mps
+    if len(plan.unresolved_gaps) < 2 or speed is None:
         return plan
     index = _CourseIndex(course, config)
     mask = list(plan.coordinate_mask)
@@ -498,7 +624,10 @@ def apply_course_gap_fallback(
                 else (activity.records[right], None),
             )
             if not all(
-                _unreachable_from_bounds(record, bounds, integrity.config) for record in positioned
+                _unreachable_from_bounds(
+                    record, bounds, speed, integrity.config.tail_position_error_budget_m
+                )
+                for record in positioned
             ):
                 continue
             for record in positioned:
@@ -538,12 +667,11 @@ def apply_course_gap_fallback(
 def _unreachable_from_bounds(
     record: ActivityRecord,
     bounds: tuple[tuple[ActivityRecord, CourseAnchorMatch | None], ...],
-    config: IntegrityConfig,
+    speed: float,
+    error_budget_m: float,
 ) -> bool:
     if record.timestamp is None or record.latitude is None or record.longitude is None:
         return False
-    speed = config.absolute_impossible_speed_mps
-    assert speed is not None
     for anchor, endpoint in bounds:
         latitude = endpoint.latitude if endpoint is not None else anchor.latitude
         longitude = endpoint.longitude if endpoint is not None else anchor.longitude
@@ -551,7 +679,7 @@ def _unreachable_from_bounds(
             continue
         elapsed = abs((anchor.timestamp - record.timestamp).total_seconds())
         if geodesic_distance_m(record.latitude, record.longitude, latitude, longitude) > (
-            speed * elapsed + config.tail_position_error_budget_m
+            speed * elapsed + error_budget_m
         ):
             return True
     return False
@@ -934,6 +1062,7 @@ def _allocate_path(
     integrity_config: IntegrityConfig,
     *,
     clock: AllocationClock | None = None,
+    normalize_to_path: bool = False,
 ) -> GapRepairPlan | Reason:
     start = (
         gap.anchor_before_record_index
@@ -968,7 +1097,14 @@ def _allocate_path(
         return Reason.LOCAL_DISTANCE_INCONSISTENT
     if path.length / elapsed > config.missing_completion_max_course_speed_mps:
         return Reason.COURSE_TRAVERSAL_IMPLAUSIBLE
-    allocation = _fractions(records, path.length, config, integrity_config, clock=clock)
+    allocation = _fractions(
+        records,
+        path.length,
+        config,
+        integrity_config,
+        clock=clock,
+        normalize_to_path=normalize_to_path,
+    )
     if isinstance(allocation, Reason):
         return allocation
     method, fractions, diagnostics = allocation
@@ -1114,6 +1250,7 @@ def _fractions(
     integrity_config: IntegrityConfig,
     *,
     clock: AllocationClock | None = None,
+    normalize_to_path: bool = False,
 ) -> tuple[AllocationMethod, tuple[float, ...], tuple[str, ...]] | Reason:
     clock = clock or allocation_clock(records, ())
     if clock is None:
@@ -1128,6 +1265,7 @@ def _fractions(
             config.missing_completion_max_course_speed_mps,
             config.missing_completion_max_connector_speed_mps,
         ),
+        normalize_to_path=normalize_to_path,
     )
 
 
